@@ -237,12 +237,12 @@ export default function MacBookCanvas() {
     grain.magFilter = THREE.LinearFilter
     grain.needsUpdate = true
     const aluminumMat = new THREE.MeshStandardMaterial({
-      color: 0x949aa5,
-      metalness: 0.95,
-      roughness: 0.32,
+      color: 0x262930,
+      metalness: 0.92,
+      roughness: 0.28,
       bumpMap: grain,
       bumpScale: 0.0006,
-      envMapIntensity: 0.95,
+      envMapIntensity: 1.45,
     })
 
     // Dark trim material for interior wells & port cavities
@@ -281,9 +281,9 @@ export default function MacBookCanvas() {
     const underside = new THREE.Mesh(
       undersideGeometry,
       new THREE.MeshStandardMaterial({
-        color: 0x9096a2,
-        metalness: 1,
-        roughness: 0.36,
+        color: 0x202329,
+        metalness: 0.95,
+        roughness: 0.34,
       }),
     )
     underside.position.y = -baseThickness / 2 - 0.012
@@ -643,10 +643,10 @@ export default function MacBookCanvas() {
     tpGeom.center()
     tpGeom.rotateX(Math.PI / 2)
     const tpMat = new THREE.MeshStandardMaterial({
-      color: 0xb1b6c1,
-      metalness: 0.9,
-      roughness: 0.4,
-      envMapIntensity: 0.85,
+      color: 0x1b1e24,
+      metalness: 0.72,
+      roughness: 0.28,
+      envMapIntensity: 1.0,
     })
     const trackpad = new THREE.Mesh(tpGeom, tpMat)
     trackpad.position.set(0, 0.049, 0.62)
@@ -836,10 +836,10 @@ export default function MacBookCanvas() {
     mark.bezierCurveTo(0.24, -0.16, 0.13, -0.32, 0.06, -0.27)
     mark.bezierCurveTo(0.03, -0.25, 0.01, -0.25, 0, -0.25)
     const logoMaterial = new THREE.MeshStandardMaterial({
-      color: 0x171b23,
+      color: 0x090a0d,
       metalness: 1,
-      roughness: 0.12,
-      envMapIntensity: 1.2,
+      roughness: 0.08,
+      envMapIntensity: 1.65,
     })
     const logo = new THREE.Mesh(new THREE.ShapeGeometry(mark, 48), logoMaterial)
     logo.rotation.set(-Math.PI / 2, 0, Math.PI)
@@ -867,16 +867,160 @@ export default function MacBookCanvas() {
     chinMesh.position.set(0, -0.025, 0.03)
     lidContent.add(chinMesh)
 
-    // Liquid Retina XDR Display with authentic Apple 4K Wallpaper & Menu Bar
+    // Liquid Retina XDR Display with Dark-Mode Safari Resume Preview
     const textureLoader = new THREE.TextureLoader()
-    const screenTexture = textureLoader.load("/macbook-desktop.png", (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.generateMipmaps = true
-      tex.minFilter = THREE.LinearMipmapLinearFilter
-      tex.magFilter = THREE.LinearFilter
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
-      tex.needsUpdate = true
-      renderer.render(scene, camera)
+    const screenCanvas = document.createElement("canvas")
+    screenCanvas.width = 2048
+    screenCanvas.height = 1280
+    const sCtx = screenCanvas.getContext("2d")!
+    const paintScreenCanvas = () => {
+      // Crisp white inner website background
+      sCtx.fillStyle = "#ffffff"
+      sCtx.fillRect(0, 0, 2048, 1280)
+
+      // Sky-blue hero gradient matching the inner portfolio theme
+      const skyGrad = sCtx.createLinearGradient(0, 118, 0, 920)
+      skyGrad.addColorStop(0, "#4b97f5")
+      skyGrad.addColorStop(0.48, "#8dc4fb")
+      skyGrad.addColorStop(0.84, "#e8f1fe")
+      skyGrad.addColorStop(1, "#ffffff")
+      sCtx.fillStyle = skyGrad
+      sCtx.fillRect(0, 118, 2048, 820)
+
+      // macOS Menu Bar (light)
+      sCtx.fillStyle = "rgba(246, 248, 252, 0.94)"
+      sCtx.fillRect(0, 0, 2048, 44)
+      sCtx.fillStyle = "#111827"
+      sCtx.font = '600 20px "Geist Variable", -apple-system, sans-serif'
+      sCtx.textAlign = "left"
+      sCtx.fillText("Safari", 36, 29)
+      sCtx.fillStyle = "#6b7280"
+      sCtx.font = '400 18px "Geist Variable", -apple-system, sans-serif'
+      sCtx.textAlign = "right"
+      sCtx.fillText("adriancardona.tech", 2012, 29)
+
+      // Light Safari Chrome Bar
+      sCtx.fillStyle = "#f4f6fa"
+      sCtx.fillRect(0, 44, 2048, 74)
+      sCtx.fillStyle = "rgba(15, 23, 42, 0.08)"
+      sCtx.fillRect(0, 117, 2048, 1)
+
+      // Traffic lights
+      const tlColors = ["#ff5f57", "#febc2e", "#28c840"]
+      tlColors.forEach((c, idx) => {
+        sCtx.beginPath()
+        sCtx.arc(46 + idx * 32, 81, 9, 0, Math.PI * 2)
+        sCtx.fillStyle = c
+        sCtx.fill()
+      })
+
+      // URL pill
+      sCtx.fillStyle = "#ffffff"
+      sCtx.beginPath()
+      sCtx.roundRect(624, 58, 800, 46, 12)
+      sCtx.fill()
+      sCtx.strokeStyle = "rgba(15, 23, 42, 0.08)"
+      sCtx.lineWidth = 2
+      sCtx.stroke()
+      sCtx.fillStyle = "#1e293b"
+      sCtx.font = '500 20px "Geist Variable", -apple-system, sans-serif'
+      sCtx.textAlign = "center"
+      sCtx.fillText("Resume — adriancardona.tech", 1024, 88)
+
+      // Subnav inside sky-blue hero
+      sCtx.fillStyle = "#ffffff"
+      sCtx.font = '600 24px "Geist Variable", -apple-system, sans-serif'
+      sCtx.textAlign = "left"
+      sCtx.fillText("Adrian Cardona", 110, 174)
+      sCtx.fillStyle = "rgba(255, 255, 255, 0.9)"
+      sCtx.font = '500 20px "Geist Variable", -apple-system, sans-serif'
+      sCtx.textAlign = "right"
+      sCtx.fillText("Education    Experience    Projects    Skills", 1938, 174)
+
+      // Hero Content
+      sCtx.textAlign = "center"
+      sCtx.fillStyle = "#ffffff"
+      sCtx.font = '600 108px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("Adrian Cardona", 1024, 370)
+
+      sCtx.fillStyle = "rgba(255, 255, 255, 0.92)"
+      sCtx.font = '500 32px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("Computer Science @ Cal Poly San Luis Obispo", 1024, 440)
+
+      // White CTA pill
+      sCtx.fillStyle = "#1d4ed8"
+      sCtx.beginPath()
+      sCtx.roundRect(884, 488, 280, 56, 28)
+      sCtx.fill()
+      sCtx.fillStyle = "#ffffff"
+      sCtx.font = '600 22px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("Download Resume", 1024, 524)
+
+      // Floating white Education / Overview card preview
+      sCtx.fillStyle = "#ffffff"
+      sCtx.beginPath()
+      sCtx.roundRect(220, 620, 1608, 560, 32)
+      sCtx.fill()
+      sCtx.strokeStyle = "rgba(15, 23, 42, 0.08)"
+      sCtx.lineWidth = 2
+      sCtx.stroke()
+
+      sCtx.textAlign = "left"
+      sCtx.fillStyle = "#2563eb"
+      sCtx.font = '600 20px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("EDUCATION", 288, 700)
+
+      sCtx.fillStyle = "#0f172a"
+      sCtx.font = '600 40px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("California Polytechnic State University, San Luis Obispo", 288, 762)
+
+      sCtx.fillStyle = "#475569"
+      sCtx.font = '400 28px "Geist Variable", -apple-system, sans-serif'
+      sCtx.fillText("B.S. in Computer Science  ·  GPA: 3.5 / 4.0  ·  Expected May 2027", 288, 818)
+
+      // Two preview cards inside
+      const cards = [
+        {
+          x: 288,
+          eyebrow: "EXPERIENCE",
+          title: "Software Engineering Intern",
+          sub: "Cal Poly Bailey College · TypeScript, SharePoint",
+        },
+        {
+          x: 1044,
+          eyebrow: "RESEARCH",
+          title: "Undergraduate Researcher",
+          sub: "Cal Poly CSSE · Python, Ray RLlib, Multi-Agent RL",
+        },
+      ]
+      cards.forEach((card) => {
+        sCtx.fillStyle = "#f4f7fc"
+        sCtx.beginPath()
+        sCtx.roundRect(card.x, 876, 720, 240, 24)
+        sCtx.fill()
+        sCtx.strokeStyle = "rgba(15, 23, 42, 0.07)"
+        sCtx.lineWidth = 2
+        sCtx.stroke()
+
+        sCtx.textAlign = "left"
+        sCtx.fillStyle = "#2563eb"
+        sCtx.font = '600 18px "Geist Variable", -apple-system, sans-serif'
+        sCtx.fillText(card.eyebrow, card.x + 38, 934)
+
+        sCtx.fillStyle = "#0f172a"
+        sCtx.font = '600 30px "Geist Variable", -apple-system, sans-serif'
+        sCtx.fillText(card.title, card.x + 38, 986)
+
+        sCtx.fillStyle = "#475569"
+        sCtx.font = '400 22px "Geist Variable", -apple-system, sans-serif'
+        sCtx.fillText(card.sub, card.x + 38, 1036)
+      })
+    }
+    paintScreenCanvas()
+    const screenTexture = new THREE.CanvasTexture(screenCanvas)
+    document.fonts.ready.then(() => {
+      paintScreenCanvas()
+      screenTexture.needsUpdate = true
     })
     screenTexture.colorSpace = THREE.SRGBColorSpace
     screenTexture.generateMipmaps = true
@@ -1147,19 +1291,21 @@ export default function MacBookCanvas() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     const state = {
       x: 0,
-      y: -0.42,
+      y: -0.38,
       scale: 1.22,
-      rx: 0.16,
-      ry: 0.36,
+      rx: 0.22,
+      ry: 0.42,
       rz: -0.05,
-      lid: -1.82,
+      lid: 0,
       cy: 0.65,
       cz: 5.3,
       lookY: 0.1,
-      dark: 0,
+      dark: 1,
       light: 1,
       stage: 0,
       screenIndex: 0,
+      zoom: 0,
+      resumeScroll: 0,
     }
     const lightWorld = document.querySelector<HTMLElement>(".light-world")
     const darkWorld = document.querySelector<HTMLElement>(".dark-world")
@@ -1204,132 +1350,113 @@ export default function MacBookCanvas() {
         (match) => {
           const mobile = !!match.conditions?.mobile
           const reduced = !!match.conditions?.reduce
-          const side = mobile ? 0 : 0.14
-          const lower = mobile ? -0.75 : -0.42
-          const size = mobile ? 1.05 : 1.18
+          const lower = mobile ? -0.14 : -0.12
+          const size = mobile ? 1.0 : 1.18
           const initial = {
             x: 0,
-            y: mobile ? -0.55 : -0.42,
-            scale: mobile ? 1.08 : 1.22,
-            rx: 0.16,
-            ry: 0.36,
+            y: lower,
+            scale: size,
+            rx: 0.24,
+            ry: 0.44,
             rz: -0.05,
-            lid: -1.82,
+            lid: 0,
             cy: 0.65,
             cz: 5.3,
             lookY: 0.1,
-            dark: 0,
+            dark: 1,
             light: 1,
             stage: 0,
             screenIndex: 0,
+            zoom: 0,
+            resumeScroll: 0,
           }
+          // Normal front-hinge open -> Zoom In -> Resume Scroll -> Zoom Out -> Normal front-hinge close
           const shots = [
             initial,
             {
-              x: side,
+              x: 0,
               y: lower,
               scale: size,
-              rx: 0.14,
-              ry: -0.22,
-              rz: 0.04,
-              lid: -1.8,
-              cy: 0.65,
+              rx: 0.08,
+              ry: 0,
+              rz: 0,
+              lid: -1.68,
+              cy: 0.42,
               cz: 5.3,
               lookY: 0.1,
+              dark: 1,
+              light: 1,
               stage: 1,
+              zoom: 0,
+              resumeScroll: 0,
             },
             {
-              x: -side * 0.5,
+              x: 0,
               y: lower,
               scale: size,
-              rx: 0.15,
-              ry: 0.22,
-              rz: -0.04,
-              lid: -1.82,
-              cy: 0.65,
+              rx: 0.06,
+              ry: 0,
+              rz: 0,
+              lid: -1.64,
+              cy: 0.35,
               cz: 5.3,
               lookY: 0.1,
+              dark: 1,
+              light: 1,
               stage: 2,
+              zoom: 1,
+              resumeScroll: 0,
             },
             {
-              x: side,
+              x: 0,
               y: lower,
               scale: size,
-              rx: 0.14,
-              ry: -0.18,
-              rz: 0.03,
-              lid: -1.8,
-              cy: 0.65,
+              rx: 0.06,
+              ry: 0,
+              rz: 0,
+              lid: -1.64,
+              cy: 0.35,
               cz: 5.3,
               lookY: 0.1,
+              dark: 1,
+              light: 1,
               stage: 3,
+              zoom: 1,
+              resumeScroll: 1,
             },
             {
-              x: -side * 0.5,
+              x: 0,
               y: lower,
               scale: size,
-              rx: 0.15,
-              ry: 0.2,
-              rz: -0.03,
-              lid: -1.82,
-              cy: 0.65,
+              rx: 0.08,
+              ry: 0,
+              rz: 0,
+              lid: -1.68,
+              cy: 0.42,
               cz: 5.3,
               lookY: 0.1,
+              dark: 1,
+              light: 1,
               stage: 4,
+              zoom: 0,
+              resumeScroll: 1,
             },
             {
               x: 0,
-              y: mobile ? -0.45 : -0.36,
-              scale: mobile ? 1.04 : 1.18,
-              rx: 0.14,
-              ry: 0.28,
-              rz: -0.04,
-              lid: -1.78,
-              cy: 0.65,
-              cz: 5.3,
-              lookY: 0.1,
-              stage: 5,
-            },
-            {
-              x: mobile ? 0 : 0.06,
               y: lower,
               scale: size,
-              rx: 0.12,
-              ry: -0.14,
-              rz: 0.02,
-              lid: -1.8,
-              cy: 0.65,
-              cz: 5.3,
-              lookY: 0.1,
-              stage: 6,
-            },
-            {
-              x: mobile ? 0 : -0.06,
-              y: lower,
-              scale: size,
-              rx: 0.12,
-              ry: 0.14,
-              rz: -0.02,
-              lid: -1.8,
-              cy: 0.65,
-              cz: 5.3,
-              lookY: 0.1,
-              stage: 7,
-            },
-            {
-              x: 0,
-              y: mobile ? -0.58 : -0.44,
-              scale: mobile ? 1.06 : 1.2,
-              rx: 0.15,
-              ry: 0.28,
-              rz: -0.04,
-              lid: -1.82,
+              rx: 0.22,
+              ry: -0.42,
+              rz: 0.05,
+              lid: 0,
               cy: 0.65,
               cz: 5.3,
               lookY: 0.1,
               dark: 1,
-              light: 0.55,
-              stage: 8,
+              light: 0.9,
+              stage: 5,
+              zoom: 0,
+              resumeScroll: 1,
             },
           ]
           Object.assign(state, initial)
@@ -1403,54 +1530,86 @@ export default function MacBookCanvas() {
     const productBounds = new THREE.Box3()
     const viewDirection = new THREE.Vector3()
     const shadowCenter = new THREE.Vector3()
+    const screenWorldCenter = new THREE.Vector3()
+    const screenWorldQuat = new THREE.Quaternion()
+    const screenNormal = new THREE.Vector3()
+    const framedCamPos = new THREE.Vector3()
+    const framedTarget = new THREE.Vector3()
+    const zoomCamPos = new THREE.Vector3()
+    const lookTarget = new THREE.Vector3()
     const update = () => {
       frame = requestAnimationFrame(update)
       if (!visible) return
       const t = (performance.now() - startedAt) / 1000
-      const float = motion.matches ? 0 : Math.sin(t * 0.85) * 0.018
+      const floatAmt = (motion.matches ? 0 : Math.sin(t * 0.85) * 0.016) * (1 - state.zoom)
       const mobile = viewWidth <= 760
-      laptopGroup.position.set(state.x, state.y + float, 0)
+      laptopGroup.position.set(state.x, state.y + floatAmt, 0)
       laptopGroup.scale.setScalar(state.scale)
       laptopGroup.rotation.set(state.rx, state.ry, state.rz)
       lidGroup.rotation.x = state.lid
       screenMesh.visible = true
       glass.visible = true
       const stage = state.stage
-      // Anticipate incoming text while it is still invisible, so framing moves smoothly.
-      let textBottom = mobile ? 52 : 72
-      textClearance.forEach((bottom, index) => {
-        const anticipation =
-          1 - THREE.MathUtils.smoothstep(Math.abs(stage - index), 0.48, 0.9)
-        textBottom = Math.max(
-          textBottom,
-          THREE.MathUtils.lerp(mobile ? 52 : 72, bottom, anticipation),
-        )
-      })
-      // Keep ample room for the MacBook so it stays heroically sized and close to the user
-      const maxSceneTop = viewHeight * (mobile ? 0.36 : 0.28)
-      const sceneTop = Math.ceil(Math.min(textBottom, maxSceneTop))
-      const sceneHeight = Math.max(
-        Math.floor(viewHeight * (mobile ? 0.64 : 0.74)),
-        viewHeight - sceneTop,
-      )
+      // Full-viewport centered framing (no words at the top)
+      const sceneHeight = viewHeight
+
       laptopGroup.updateMatrixWorld(true)
       productBounds.setFromObject(laptopGroup)
       camera.fov = 38
+      const activeAspect = viewWidth / Math.max(1, sceneHeight)
       viewDirection.set(0, state.cy - state.lookY, state.cz)
-      frameMacBook(
-        camera,
-        productBounds,
-        viewWidth / Math.max(1, sceneHeight),
-        viewDirection,
+      frameMacBook(camera, productBounds, activeAspect, viewDirection)
+
+      if (state.zoom > 0.001) {
+        framedCamPos.copy(camera.position)
+        productBounds.getCenter(framedTarget)
+
+        screenMesh.getWorldPosition(screenWorldCenter)
+        screenMesh.getWorldQuaternion(screenWorldQuat)
+        screenNormal.set(0, -1, 0).applyQuaternion(screenWorldQuat).normalize()
+
+        const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
+        const tanX = tanY * activeAspect
+        const worldScreenH = screenH * state.scale
+        const worldScreenW = screenW * state.scale
+        const coverDist =
+          Math.min(worldScreenH / (2 * tanY), worldScreenW / (2 * tanX)) * 0.94
+
+        zoomCamPos.copy(screenWorldCenter).addScaledVector(screenNormal, coverDist)
+        camera.position.lerpVectors(framedCamPos, zoomCamPos, state.zoom)
+        lookTarget.lerpVectors(framedTarget, screenWorldCenter, state.zoom)
+        camera.aspect = activeAspect
+        camera.lookAt(lookTarget)
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+      }
+
+      const zoomOverlayOpacity = THREE.MathUtils.clamp(
+        (state.zoom - 0.955) / 0.04,
+        0,
+        1,
       )
+      document.documentElement.style.setProperty(
+        "--zoom-opacity",
+        String(zoomOverlayOpacity),
+      )
+      document.documentElement.style.setProperty(
+        "--resume-scroll",
+        String(state.resumeScroll),
+      )
+      if (root) {
+        root.classList.toggle("is-zoomed", state.zoom >= 0.96)
+      }
+
       copies.forEach((copy, index) => {
         if (!copy) return
         const distance = Math.abs(stage - index)
-        const opacity = THREE.MathUtils.clamp(
+        const rawOpacity = THREE.MathUtils.clamp(
           1 - Math.max(0, distance - 0.18) / 0.3,
           0,
           1,
         )
+        const opacity = rawOpacity * (1 - THREE.MathUtils.clamp(state.zoom * 2.5, 0, 1))
         const roundedOpacity = Math.round(opacity * 1000) / 1000
         if (copyOpacity.get(copy) === roundedOpacity && roundedOpacity === 0)
           return
@@ -1461,35 +1620,21 @@ export default function MacBookCanvas() {
           ? "none"
           : `translateY(${THREE.MathUtils.clamp(index - stage, -1, 1) * 18}px)`
       })
-      // Ensure the display texture is always strictly synchronized with the current section
-      let screen = "wallpaper"
-      if (stage >= 0.55 && stage < 4.5) {
-        screen = `company-${Math.max(0, Math.min(3, Math.round(stage) - 1))}`
-      } else if (stage >= 5.5 && stage < 6.5) {
-        screen = "gitex"
-      } else if (stage >= 6.5 && stage < 7.5) {
-        screen = "guppty"
-      } else {
-        screen = "wallpaper"
-      }
-      setScreen(screen)
-      shadowMat.opacity = 0.7 * (1 - state.dark)
+      setScreen("wallpaper")
+      shadowMat.opacity = 0.45 * (1 - state.zoom)
       productBounds.getCenter(shadowCenter)
       shadowMesh.position.set(
         shadowCenter.x,
-        productBounds.min.y - 0.2,
+        productBounds.min.y - 0.18,
         shadowCenter.z,
       )
-      fillLight.color.copy(lightColor).lerp(nightColor, state.dark)
-      ambientLight.intensity = 0.65 * state.light
-      keyLight.intensity = 1.8 * state.light
-      rimLight.intensity = 2.4 + state.dark * 1.1
-      screenGlowLight.intensity = screen === "wallpaper" ? 0.55 : 0.25
-      if (darkWorld) darkWorld.style.opacity = String(state.dark)
-      if (lightWorld) {
-        lightWorld.style.opacity = String(1 - state.dark)
-        lightWorld.style.transform = `translateY(${-Math.min(stage, 5) * 1.3}%)`
-      }
+      fillLight.color.copy(nightColor)
+      ambientLight.intensity = 0.72 * state.light
+      keyLight.intensity = 2.0 * state.light
+      rimLight.intensity = 3.2
+      screenGlowLight.intensity = state.lid < -0.2 ? 0.65 : 0
+      if (darkWorld) darkWorld.style.opacity = "1"
+      if (lightWorld) lightWorld.style.opacity = "0"
       const nearest = Math.round(stage)
       if (nearest !== lastStage) {
         container.dataset.stage = String(nearest)

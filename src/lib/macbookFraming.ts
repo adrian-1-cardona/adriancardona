@@ -30,10 +30,10 @@ export function frameMacBook(
     }
   }
 
-  // Keep the MacBook nice, cool, and close to the user — clamp distance so it never zooms out too far
-  // Distance around 3.6 - 4.2 gives that tactile, immersive keynote feel.
-  const fittedDistance = distance * 0.94
-  const clampedDistance = Math.max(3.6, Math.min(fittedDistance, 4.25))
+  // Keep the MacBook centered and fully visible on both desktop and portrait iPhone screens
+  const fittedDistance = distance * (aspect < 1 ? 1.12 : 0.96)
+  const maxDist = aspect < 1 ? 18 : 4.4
+  const clampedDistance = Math.max(3.4, Math.min(fittedDistance, maxDist))
 
   camera.position
     .copy(center)
