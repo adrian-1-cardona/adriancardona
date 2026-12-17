@@ -1,57 +1,46 @@
-import MacBookCanvas from "@/components/MacBookCanvas"
-import ResumeScreen from "@/components/ResumeScreen"
+import { useCallback, useState } from "react"
+import MacBookCanvas, { type EntryStage } from "@/components/MacBookCanvas"
+import PortfolioDesktop from "@/components/PortfolioDesktop"
 
 export default function App() {
-  const navigateResumeSection = (sectionProgress: number) => {
-    const zoomInPanel = document.getElementById("zoom-in")
-    const resumePanel = document.getElementById("resume")
-    if (!zoomInPanel || !resumePanel) return
-    const start =
-      zoomInPanel.offsetTop +
-      zoomInPanel.offsetHeight * 0.5 -
-      window.innerHeight * 0.5
-    const end =
-      resumePanel.offsetTop +
-      resumePanel.offsetHeight * 0.5 -
-      window.innerHeight * 0.5
-    const y = start + (end - start) * Math.max(0, Math.min(1, sectionProgress))
-    window.scrollTo({ top: y, behavior: "smooth" })
-  }
+  const [stage, setStage] = useState<EntryStage>(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "inside"
+      : "entering",
+  )
+
+  const handleEnterComplete = useCallback(() => {
+    setStage("inside")
+  }, [])
+
+  const handleRequestEnter = useCallback(() => {
+    setStage("entering")
+  }, [])
+
+  const handleReplayIntro = useCallback(() => {
+    setStage("entering")
+  }, [])
+
+  const handleView3DMacBook = useCallback(() => {
+    setStage("outside")
+  }, [])
 
   return (
-    <div className="portfolio">
-      <div className="film-background" aria-hidden="true">
-        <div className="light-world" />
-        <div className="dark-world" />
-      </div>
+    <main className="portfolio-os-root">
+      <div className="studio-backdrop" aria-hidden="true" />
 
-      <MacBookCanvas />
-      <ResumeScreen onNavigateSection={navigateResumeSection} />
+      <MacBookCanvas
+        stage={stage}
+        onEnterComplete={handleEnterComplete}
+        onRequestEnter={handleRequestEnter}
+      />
 
-      <main id="story">
-        <section className="story-panel opening" id="top" data-shot="closed" />
-        <section className="story-panel open-panel" id="open" data-shot="open" />
-        <section
-          className="story-panel zoom-panel"
-          id="zoom-in"
-          data-shot="zoom-in"
-        />
-        <section
-          className="story-panel resume-scroll-panel"
-          id="resume"
-          data-shot="resume-scroll"
-        />
-        <section
-          className="story-panel zoom-panel"
-          id="zoom-out"
-          data-shot="zoom-out"
-        />
-        <section
-          className="story-panel contact-panel"
-          id="contact"
-          data-shot="contact"
-        />
-      </main>
-    </div>
+      <PortfolioDesktop
+        interactive={stage === "inside"}
+        onReplayIntro={handleReplayIntro}
+        onView3DMacBook={handleView3DMacBook}
+      />
+    </main>
   )
 }
