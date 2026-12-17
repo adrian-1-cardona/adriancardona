@@ -35,7 +35,7 @@ export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
   hasVisited: false,
-  startupMode: "auto",
+  startupMode: "skip",
   wallpaperMode: "auto",
   reducedMotionOverride: null,
   brightness: 100,
@@ -128,7 +128,7 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
 
   const startupMode = VALID_STARTUP_MODES.has(obj.startupMode as StartupMode)
     ? obj.startupMode as StartupMode
-    : "auto"
+    : DEFAULT_PERSISTED_STATE.startupMode
 
   const reducedMotionOverride =
     typeof obj.reducedMotionOverride === "boolean"

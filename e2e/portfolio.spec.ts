@@ -70,12 +70,37 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await mockPublicGitHubApi(page)
   })
 
+  test("opens the portfolio directly for first-time visitors by default", async ({
+    page,
+  }) => {
+    const requestedUrls: string[] = []
+    page.on("request", (req) => requestedUrls.push(req.url()))
+
+    await page.goto("/")
+    await expect(
+      page.getByRole("heading", { name: "About Adrian" }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /OPENING PORTFOLIOOS/i }),
+    ).toBeHidden()
+    expect(requestedUrls.some((url) => url.includes("MacBookCanvas"))).toBe(
+      false,
+    )
+  })
+
   test("startup sequence, keypress skip, and returning-visitor zero-3D reload", async ({
     page,
   }) => {
     const requestedUrls: string[] = []
     page.on("request", (req) => requestedUrls.push(req.url()))
 
+    await page.addInitScript(() => {
+      if (window.localStorage.getItem("portfolioOS.state.v1")) return
+      window.localStorage.setItem(
+        "portfolioOS.state.v1",
+        JSON.stringify({ version: 1, startupMode: "auto" }),
+      )
+    })
     await page.goto("/")
     const skipBtn = page.getByRole("button", { name: /OPENING PORTFOLIOOS/i })
     await expect(skipBtn).toBeVisible()
