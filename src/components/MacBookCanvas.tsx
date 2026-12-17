@@ -70,12 +70,21 @@ export default function MacBookCanvas({
       return
     }
 
+    const gl = renderer.getContext()
+    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info")
+    const rendererName = debugInfo
+      ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+      : ""
+    if (/swiftshader|llvmpipe|software/i.test(rendererName)) {
+      renderer.dispose()
+      onEnterCompleteRef.current()
+      return
+    }
+
     const renderLimit = Math.min(
       4096,
       renderer.capabilities.maxTextureSize,
-      renderer
-        .getContext()
-        .getParameter(renderer.getContext().MAX_RENDERBUFFER_SIZE),
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
     )
     let viewWidth = container.clientWidth || window.innerWidth
     let viewHeight = container.clientHeight || window.innerHeight
