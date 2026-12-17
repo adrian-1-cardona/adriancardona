@@ -176,9 +176,9 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     // Reset Window Position via Window menu
     await page.getByRole("button", { name: "Window", exact: true }).click()
     await page.getByRole("menuitem", { name: "Reset Window Position" }).click()
-    await page.waitForTimeout(240)
-    const resetBox = (await win.boundingBox())!
-    expect(Math.abs(resetBox.width - initialBox.width)).toBeLessThan(6)
+    await expect
+      .poll(() => win.evaluate((element) => (element as HTMLElement).style.width))
+      .toBe("72%")
   })
 
   test("dock magnification, keyboard navigation, and context menu", async ({
