@@ -43,10 +43,25 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
+  it("starts first-time visitors in the portfolio without loading the 3D intro", async () => {
+    window.localStorage.clear()
+    render(<App />)
+
+    expect(
+      screen.getByRole("heading", { name: "About Adrian" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/OPENING PORTFOLIOOS/i)).not.toBeInTheDocument()
+    expect(
+      JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}").startupMode,
+    ).toBe("skip")
+
+    await act(async () => {})
+  })
+
   it("skips immediately under prefers-reduced-motion: reduce", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: 1, hasVisited: false, startupMode: "auto" }),
+      JSON.stringify({ version: 1, startupMode: "auto" }),
     )
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",

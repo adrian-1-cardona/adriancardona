@@ -128,7 +128,7 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
 
   const startupMode = VALID_STARTUP_MODES.has(obj.startupMode as StartupMode)
     ? obj.startupMode as StartupMode
-    : "auto"
+    : DEFAULT_PERSISTED_STATE.startupMode
 
   const reducedMotionOverride =
     typeof obj.reducedMotionOverride === "boolean"

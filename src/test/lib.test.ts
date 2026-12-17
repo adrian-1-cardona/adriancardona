@@ -65,7 +65,7 @@ describe("persistence and window geometry validation", () => {
       windowGeometry: { left: -999, top: 999 },
     })
     expect(sanitized.wallpaperMode).toBe("auto")
-    expect(sanitized.startupMode).toBe("auto")
+    expect(sanitized.startupMode).toBe("skip")
     expect(sanitized.brightness).toBe(115)
     expect(sanitized.windowGeometry.top).toBeLessThanOrEqual(86)
   })
