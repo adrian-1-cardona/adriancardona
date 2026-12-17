@@ -4,7 +4,6 @@
       "staticDistDir": "./dist",
       "isSinglePageApplication": false,
       "url": [
-        "http://localhost/index.html",
         "http://localhost/?app=projects"
       ],
       "numberOfRuns": 3,
