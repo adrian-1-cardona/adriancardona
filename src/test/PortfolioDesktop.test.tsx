@@ -44,6 +44,10 @@ describe("PortfolioOS interactive application", () => {
   })
 
   it("skips immediately under prefers-reduced-motion: reduce", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: false, startupMode: "auto" }),
+    )
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
       media: query,
@@ -65,6 +69,10 @@ describe("PortfolioOS interactive application", () => {
   })
 
   it("allows first-time visitors to skip the opening screen immediately with a keypress", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: false, startupMode: "auto" }),
+    )
     render(<App />)
     expect(screen.getByText(/OPENING PORTFOLIOOS/i)).toBeInTheDocument()
 

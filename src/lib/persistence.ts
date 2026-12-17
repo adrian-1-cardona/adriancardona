@@ -35,7 +35,7 @@ export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
   hasVisited: false,
-  startupMode: "auto",
+  startupMode: "skip",
   wallpaperMode: "auto",
   reducedMotionOverride: null,
   brightness: 100,
