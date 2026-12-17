@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
 import {
   AboutView,
@@ -15,54 +15,114 @@ import {
   type SkillGroupId,
   type TabId,
 } from "@/data/portfolioOsData"
+import type { GitHubActivityResult } from "@/lib/github"
+import { clampWindowGeometry, type WindowGeometry } from "@/lib/persistence"
+import {
+  buildSearchIndex,
+  searchPortfolioIndex,
+  splitHighlightParts,
+  type SearchEntry,
+  type SearchNavigatePayload,
+} from "@/lib/search"
+
+type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
+
+const RESIZE_EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"]
 
 interface PortfolioWindowProps {
   activeTab: TabId
   aboutSubView: AboutSubView
+  selectedProjectId: string | null
+  selectedExperienceId: string | null
   selectedSkillGroup: SkillGroupId | null
   openToOpportunities: boolean
   windowOpen: boolean
   windowMinimized: boolean
-  maximized: boolean
-  position: { left: number; top: number }
-  onChangePosition: (next: { left: number; top: number }) => void
+  windowFocused: boolean
+  sidebarCollapsed: boolean
+  geometry: WindowGeometry
+  githubData: GitHubActivityResult | null
+  canGoBack: boolean
+  canGoForward: boolean
+  onGoBack: () => void
+  onGoForward: () => void
+  onFocusWindow: () => void
+  onChangeGeometry: (next: WindowGeometry) => void
+  onToggleSidebar: () => void
   onSelectTab: (tab: TabId) => void
+  onNavigate: (payload: SearchNavigatePayload) => void
   onChangeAboutSubView: (sub: AboutSubView) => void
+  onSelectProject: (projectId: string | null) => void
+  onSelectExperience: (experienceId: string | null) => void
   onSelectSkillGroup: (group: SkillGroupId | null) => void
   onToggleOpportunities: () => void
+  onCopyShareUrl: (projectId?: string) => void
   onClose: () => void
   onMinimize: () => void
   onToggleMaximize: () => void
 }
 
+function HighlightInline({ text, query }: { text: string, query: string }) {
+  return (
+    <>
+      {splitHighlightParts(text, query).map((part, idx) =>
+        part.match ? (
+          <mark key={idx} className="spotlight-mark">
+            {part.text}
+          </mark>
+        ) : (
+          <span key={idx}>{part.text}</span>
+        ),
+      )}
+    </>
+  )
+}
+
 export default function PortfolioWindow({
   activeTab,
   aboutSubView,
+  selectedProjectId,
+  selectedExperienceId,
   selectedSkillGroup,
   openToOpportunities,
   windowOpen,
   windowMinimized,
-  maximized,
-  position,
-  onChangePosition,
+  windowFocused,
+  sidebarCollapsed,
+  geometry,
+  githubData,
+  canGoBack,
+  canGoForward,
+  onGoBack,
+  onGoForward,
+  onFocusWindow,
+  onChangeGeometry,
+  onToggleSidebar,
   onSelectTab,
+  onNavigate,
   onChangeAboutSubView,
+  onSelectProject,
+  onSelectExperience,
   onSelectSkillGroup,
   onToggleOpportunities,
+  onCopyShareUrl,
   onClose,
   onMinimize,
   onToggleMaximize,
 }: PortfolioWindowProps) {
   const [searchQuery, setSearchQuery] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [dragging, setDragging] = useState(false)
+  const [mobileMenuTab, setMobileMenuTab] = useState<TabId | null>(null)
+  const mobileMenuOpen = mobileMenuTab === activeTab
+  const closeMobileMenu = () => setMobileMenuTab(null)
+  const [interacting, setInteracting] = useState(false)
   const windowRef = useRef<HTMLDivElement>(null)
-  const dragStateRef = useRef<{
+  const interactionRef = useRef<{
+    kind: "drag" | "resize"
+    edge?: ResizeEdge
     startX: number
     startY: number
-    origLeft: number
-    origTop: number
+    orig: WindowGeometry
     parentW: number
     parentH: number
   } | null>(null)
@@ -70,33 +130,95 @@ export default function PortfolioWindow({
   const currentTabMeta =
     PORTFOLIO_TABS.find((t) => t.id === activeTab) ?? PORTFOLIO_TABS[0]
 
-  const trimmedQuery = searchQuery.trim().toLowerCase()
-  const searchMatches = trimmedQuery
-    ? PORTFOLIO_TABS.filter(
-        (tab) =>
-          tab.sidebarLabel.toLowerCase().includes(trimmedQuery) ||
-          tab.searchSubtitle.toLowerCase().includes(trimmedQuery) ||
-          tab.keywords.some((kw) => kw.includes(trimmedQuery)),
-      )
-    : []
+  const searchIndex = useMemo(() => buildSearchIndex(), [])
+  const trimmedQuery = searchQuery.trim()
+  const searchMatches = useMemo(
+    () =>
+      trimmedQuery ? searchPortfolioIndex(searchIndex, trimmedQuery, 7) : [],
+    [searchIndex, trimmedQuery],
+  )
 
   useEffect(() => {
-    if (!dragging) return
+    if (!interacting) return
 
     const onPointerMove = (e: PointerEvent) => {
-      const drag = dragStateRef.current
-      if (!drag) return
-      const dxPct = ((e.clientX - drag.startX) / Math.max(1, drag.parentW)) * 100
-      const dyPct = ((e.clientY - drag.startY) / Math.max(1, drag.parentH)) * 100
-      onChangePosition({
-        left: Math.max(-10, Math.min(48, drag.origLeft + dxPct)),
-        top: Math.max(5, Math.min(40, drag.origTop + dyPct)),
-      })
+      const action = interactionRef.current
+      if (!action) return
+      const dxPct =
+        ((e.clientX - action.startX) / Math.max(1, action.parentW)) * 100
+      const dyPct =
+        ((e.clientY - action.startY) / Math.max(1, action.parentH)) * 100
+
+      if (action.kind === "drag") {
+        onChangeGeometry(
+          clampWindowGeometry(
+            {
+              ...action.orig,
+              left: action.orig.left + dxPct,
+              top: action.orig.top + dyPct,
+            },
+            action.parentW,
+            action.parentH,
+          ),
+        )
+        return
+      }
+
+      const edge = action.edge ?? "se"
+      let nextLeft = action.orig.left
+      let nextTop = action.orig.top
+      let nextWidth = action.orig.width
+      let nextHeight = action.orig.height
+
+      if (edge.includes("e")) nextWidth = action.orig.width + dxPct
+      if (edge.includes("s")) nextHeight = action.orig.height + dyPct
+      if (edge.includes("w")) {
+        const clampedCandidate = clampWindowGeometry(
+          {
+            ...action.orig,
+            width: action.orig.width - dxPct,
+          },
+          action.parentW,
+          action.parentH,
+        )
+        nextLeft =
+          action.orig.left + (action.orig.width - clampedCandidate.width)
+        nextWidth = clampedCandidate.width
+      }
+      if (edge.includes("n")) {
+        const clampedCandidate = clampWindowGeometry(
+          {
+            ...action.orig,
+            height: action.orig.height - dyPct,
+          },
+          action.parentW,
+          action.parentH,
+        )
+        nextTop = Math.max(
+          5,
+          action.orig.top + (action.orig.height - clampedCandidate.height),
+        )
+        nextHeight = action.orig.top + action.orig.height - nextTop
+      }
+
+      onChangeGeometry(
+        clampWindowGeometry(
+          {
+            left: nextLeft,
+            top: nextTop,
+            width: nextWidth,
+            height: nextHeight,
+            maximized: false,
+          },
+          action.parentW,
+          action.parentH,
+        ),
+      )
     }
 
     const onPointerUp = () => {
-      dragStateRef.current = null
-      setDragging(false)
+      interactionRef.current = null
+      setInteracting(false)
     }
 
     window.addEventListener("pointermove", onPointerMove)
@@ -107,38 +229,107 @@ export default function PortfolioWindow({
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerUp)
     }
-  }, [dragging, onChangePosition])
+  }, [interacting, onChangeGeometry])
 
   if (!windowOpen) return null
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (maximized || window.innerWidth <= 700) return
+    onFocusWindow()
+    if (geometry.maximized || window.innerWidth <= 720) return
     const target = e.target as HTMLElement
     if (target.closest("button, input, label, a")) return
     const parent = windowRef.current?.parentElement
     if (!parent) return
-    dragStateRef.current = {
+    interactionRef.current = {
+      kind: "drag",
       startX: e.clientX,
       startY: e.clientY,
-      origLeft: position.left,
-      origTop: position.top,
+      orig: geometry,
       parentW: parent.clientWidth,
       parentH: parent.clientHeight,
     }
-    setDragging(true)
+    setInteracting(true)
+  }
+
+  const startResize = (
+    edge: ResizeEdge,
+    e: React.PointerEvent<HTMLDivElement>,
+  ) => {
+    e.stopPropagation()
+    onFocusWindow()
+    if (geometry.maximized || window.innerWidth <= 720) return
+    const parent = windowRef.current?.parentElement
+    if (!parent) return
+    interactionRef.current = {
+      kind: "resize",
+      edge,
+      startX: e.clientX,
+      startY: e.clientY,
+      orig: geometry,
+      parentW: parent.clientWidth,
+      parentH: parent.clientHeight,
+    }
+    setInteracting(true)
+  }
+
+  const handleToolbarSearchRun = (entry: SearchEntry) => {
+    setSearchQuery("")
+    setSearchFocused(false)
+    if (entry.actionType === "navigate" && entry.payload) {
+      onNavigate(entry.payload)
+    } else if (entry.actionType === "external" && entry.href) {
+      window.open(entry.href, "_blank", "noopener,noreferrer")
+    } else if (entry.actionType === "download" && entry.href) {
+      const link = document.createElement("a")
+      link.href = entry.href
+      link.download = ""
+      link.click()
+    }
   }
 
   return (
-    <div
+    <section
       ref={windowRef}
-      className={`mac-window${maximized ? " maximized" : ""}${windowMinimized ? " minimized" : ""}${dragging ? " dragging" : ""}`}
+      role="region"
+      aria-label={`${currentTabMeta.toolbarTitle} window`}
+      className={`mac-window${geometry.maximized ? " maximized" : ""}${
+        windowMinimized ? " minimized" : ""
+      }${interacting ? " dragging" : ""}${
+        windowFocused ? " focused" : " unfocused"
+      }`}
       data-node-id="4365:31852"
       style={{
-        left: `${position.left}%`,
-        top: `${position.top}%`,
+        left: `${geometry.left}%`,
+        top: `${geometry.top}%`,
+        width: `${geometry.width}%`,
+        height: `${geometry.height}%`,
       }}
+      onPointerDown={onFocusWindow}
     >
-      <aside className={`window-sidebar${sidebarCollapsed ? " collapsed" : ""}`}>
+      {!geometry.maximized &&
+        RESIZE_EDGES.map((edge) => (
+          <div
+            key={edge}
+            aria-hidden="true"
+            className={`window-resize-handle resize-${edge}`}
+            onPointerDown={(e) => startResize(edge, e)}
+          />
+        ))}
+
+      {mobileMenuOpen && (
+        <div
+          className="mobile-sidebar-backdrop"
+          aria-hidden="true"
+          onClick={closeMobileMenu}
+        />
+      )}
+
+      <aside
+        className={`window-sidebar${sidebarCollapsed ? " collapsed" : ""}${
+          mobileMenuOpen ? " mobile-open" : ""
+        }`}
+        aria-label="Portfolio sections"
+      >
         <div className="sidebar-header-row">
           <div className="window-controls">
             <button
@@ -156,7 +347,9 @@ export default function PortfolioWindow({
             <button
               type="button"
               className="zoom"
-              aria-label="Enter full screen"
+              aria-label={
+                geometry.maximized ? "Restore window size" : "Enter full screen"
+              }
               onClick={onToggleMaximize}
             />
           </div>
@@ -165,45 +358,79 @@ export default function PortfolioWindow({
             className="liquid-glass-pill sidebar-toggle-btn"
             aria-label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
             title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            onClick={() => {
+              closeMobileMenu()
+              onToggleSidebar()
+            }}
           >
-            <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true">
-              <rect x="0.75" y="0.75" width="12.5" height="10.5" rx="2.2" stroke="currentColor" strokeWidth="1.2" />
-              <line x1="4.75" y1="1" x2="4.75" y2="11" stroke="currentColor" strokeWidth="1.2" />
+            <svg
+              width="14"
+              height="12"
+              viewBox="0 0 14 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="0.75"
+                y="0.75"
+                width="12.5"
+                height="10.5"
+                rx="2.2"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              />
+              <line
+                x1="4.75"
+                y1="1"
+                x2="4.75"
+                y2="11"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              />
             </svg>
           </button>
         </div>
 
         <p className="sidebar-label">Favorites</p>
-        {PORTFOLIO_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={activeTab === tab.id ? "selected" : ""}
-            onClick={() => onSelectTab(tab.id)}
-          >
-            {tab.id === "experience" ? (
-              <CalendarBadge />
-            ) : (
-              <img alt="" src={tab.sidebarIcon} />
-            )}{" "}
-            {tab.sidebarLabel}
-          </button>
-        ))}
+        <nav
+          aria-label="Primary portfolio sections"
+          className="sidebar-nav-list"
+        >
+          {PORTFOLIO_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={activeTab === tab.id ? "page" : undefined}
+              className={activeTab === tab.id ? "selected" : ""}
+              onClick={() => {
+                closeMobileMenu()
+                onSelectTab(tab.id)
+              }}
+            >
+              {tab.id === "experience" ? (
+                <CalendarBadge />
+              ) : (
+                <img alt="" src={tab.sidebarIcon} decoding="async" />
+              )}{" "}
+              <span>{tab.sidebarLabel}</span>
+            </button>
+          ))}
+        </nav>
 
         <p className="sidebar-label">Education</p>
         <button
           type="button"
           className="sidebar-education"
           onClick={() => {
-            onSelectTab("about")
-            onChangeAboutSubView("education")
+            closeMobileMenu()
+            onNavigate({ tab: "about", aboutSubView: "education" })
           }}
         >
           <img
             className="education-mark"
             alt=""
             src={ABOUT_COPY.sidebarEducation.icon}
+            decoding="async"
           />
           <div>
             <small>{ABOUT_COPY.sidebarEducation.schoolShort}</small>
@@ -213,7 +440,7 @@ export default function PortfolioWindow({
         </button>
 
         <a className="sidebar-contact" href={ASSETS.emailHref}>
-          <img alt="" src={ASSETS.mailIcon} /> Contact me
+          <img alt="" src={ASSETS.mailIcon} decoding="async" /> Contact me
         </a>
       </aside>
 
@@ -226,6 +453,46 @@ export default function PortfolioWindow({
             if (!target.closest("button, input, label")) onToggleMaximize()
           }}
         >
+          <div className="toolbar-mobile-leading">
+            <button
+              type="button"
+              className="liquid-glass-pill mobile-nav-toggle"
+              aria-label={
+                mobileMenuOpen ? "Close sections menu" : "Open sections menu"
+              }
+              aria-expanded={mobileMenuOpen}
+              onClick={() =>
+                setMobileMenuTab((prev) => (prev === activeTab ? null : activeTab))
+              }
+            >
+              <svg
+                width="14"
+                height="12"
+                viewBox="0 0 14 12"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.75"
+                  y="0.75"
+                  width="12.5"
+                  height="10.5"
+                  rx="2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1="4.75"
+                  y1="1"
+                  x2="4.75"
+                  y2="11"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            </button>
+          </div>
+
           {sidebarCollapsed && (
             <div className="toolbar-collapsed-leading">
               <div className="window-controls">
@@ -253,11 +520,32 @@ export default function PortfolioWindow({
                 className="liquid-glass-pill sidebar-toggle-btn"
                 aria-label="Show sidebar"
                 title="Show sidebar"
-                onClick={() => setSidebarCollapsed(false)}
+                onClick={onToggleSidebar}
               >
-                <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true">
-                  <rect x="0.75" y="0.75" width="12.5" height="10.5" rx="2.2" stroke="currentColor" strokeWidth="1.2" />
-                  <line x1="4.75" y1="1" x2="4.75" y2="11" stroke="currentColor" strokeWidth="1.2" />
+                <svg
+                  width="14"
+                  height="12"
+                  viewBox="0 0 14 12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="0.75"
+                    y="0.75"
+                    width="12.5"
+                    height="10.5"
+                    rx="2.2"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
+                  <line
+                    x1="4.75"
+                    y1="1"
+                    x2="4.75"
+                    y2="11"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
                 </svg>
               </button>
             </div>
@@ -266,43 +554,47 @@ export default function PortfolioWindow({
           <div className="toolbar-group liquid-glass-pill">
             <button
               type="button"
-              aria-label="Open About"
-              onClick={() => {
-                onSelectTab("about")
-                onChangeAboutSubView("overview")
-              }}
+              aria-label="Navigate back"
+              disabled={!canGoBack}
+              onClick={onGoBack}
             >
               ‹
             </button>
             <button
               type="button"
-              aria-label="Open Projects"
-              onClick={() => onSelectTab("projects")}
+              aria-label="Navigate forward"
+              disabled={!canGoForward}
+              onClick={onGoForward}
             >
               ›
             </button>
           </div>
 
-          <strong>{currentTabMeta.toolbarTitle}</strong>
+          <h1 className="window-toolbar-heading">
+            {currentTabMeta.toolbarTitle}
+          </h1>
 
           <div className="toolbar-actions">
             <button
               type="button"
               className="liquid-glass-pill"
-              aria-label="Maximize window"
+              aria-label={
+                geometry.maximized ? "Restore window" : "Maximize window"
+              }
+              title={geometry.maximized ? "Restore window" : "Maximize window"}
               onClick={onToggleMaximize}
             >
               ▦
             </button>
             <label className="toolbar-search liquid-glass-pill">
-              <span>⌕</span>
+              <span aria-hidden="true">⌕</span>
               <input
                 aria-label="Search portfolio"
                 placeholder="Search"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => {
-                  window.setTimeout(() => setSearchFocused(false), 140)
+                  window.setTimeout(() => setSearchFocused(false), 160)
                 }}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -310,8 +602,7 @@ export default function PortfolioWindow({
                     setSearchQuery("")
                     ;(e.target as HTMLInputElement).blur()
                   } else if (e.key === "Enter" && searchMatches.length > 0) {
-                    onSelectTab(searchMatches[0].id)
-                    setSearchQuery("")
+                    handleToolbarSearchRun(searchMatches[0].entry)
                   }
                 }}
               />
@@ -319,44 +610,84 @@ export default function PortfolioWindow({
           </div>
         </div>
 
-        {trimmedQuery.length > 0 && (searchFocused || searchMatches.length > 0) && (
-          <div className="search-results">
-            {searchMatches.map((match) => (
-              <button
-                key={match.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onSelectTab(match.id)
-                  setSearchQuery("")
-                }}
-              >
-                <strong>{match.sidebarLabel}</strong>
-                <span>{match.searchSubtitle}</span>
-              </button>
-            ))}
+        {trimmedQuery.length > 0 && searchFocused && (
+          <div
+            className="search-results"
+            role="listbox"
+            aria-label="Quick search results"
+          >
+            {searchMatches.length === 0 ? (
+              <div className="search-results-empty">
+                No matches for &ldquo;{trimmedQuery}&rdquo;
+              </div>
+            ) : (
+              searchMatches.map(({ entry }, idx) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="option"
+                  aria-selected={idx === 0}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleToolbarSearchRun(entry)}
+                >
+                  <div>
+                    <strong>
+                      <HighlightInline
+                        text={entry.title}
+                        query={trimmedQuery}
+                      />
+                    </strong>
+                    <span className="search-result-sub">
+                      <HighlightInline
+                        text={entry.subtitle}
+                        query={trimmedQuery}
+                      />
+                    </span>
+                  </div>
+                  <span className="spotlight-badge">{entry.badge}</span>
+                </button>
+              ))
+            )}
           </div>
         )}
 
-        {activeTab === "about" && (
-          <AboutView
-            subView={aboutSubView}
-            onChangeSubView={onChangeAboutSubView}
-            openToOpportunities={openToOpportunities}
-            onToggleOpportunities={onToggleOpportunities}
-          />
-        )}
-        {activeTab === "projects" && <ProjectsView />}
-        {activeTab === "experience" && <ExperienceView />}
-        {activeTab === "skills" && (
-          <SkillsView
-            selectedGroup={selectedSkillGroup}
-            onSelectGroup={onSelectSkillGroup}
-            onNavigateTab={onSelectTab}
-          />
-        )}
-        {activeTab === "resume" && <ResumeView />}
+        <div className="window-view-body">
+          {activeTab === "about" && (
+            <AboutView
+              subView={aboutSubView}
+              onChangeSubView={onChangeAboutSubView}
+              onNavigateTab={(tab, projectId) =>
+                onNavigate(projectId ? { tab, projectId } : { tab })
+              }
+              openToOpportunities={openToOpportunities}
+              onToggleOpportunities={onToggleOpportunities}
+            />
+          )}
+          {activeTab === "projects" && (
+            <ProjectsView
+              selectedProjectId={selectedProjectId}
+              onSelectProject={onSelectProject}
+              githubData={githubData}
+              onCopyShareUrl={(projectId) => onCopyShareUrl(projectId)}
+            />
+          )}
+          {activeTab === "experience" && (
+            <ExperienceView
+              selectedExperienceId={selectedExperienceId}
+              onSelectExperience={onSelectExperience}
+              githubData={githubData}
+            />
+          )}
+          {activeTab === "skills" && (
+            <SkillsView
+              selectedGroup={selectedSkillGroup}
+              onSelectGroup={onSelectSkillGroup}
+              onNavigateTab={onSelectTab}
+            />
+          )}
+          {activeTab === "resume" && <ResumeView />}
+        </div>
       </div>
-    </div>
+    </section>
   )
 }

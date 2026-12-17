@@ -9,10 +9,12 @@ import {
   type SkillGroupId,
   type TabId,
 } from "@/data/portfolioOsData"
+import { formatRelativeRepoDate, type GitHubActivityResult } from "@/lib/github"
 
 interface AboutViewProps {
   subView: AboutSubView
   onChangeSubView: (next: AboutSubView) => void
+  onNavigateTab: (tab: TabId, projectId?: string) => void
   openToOpportunities: boolean
   onToggleOpportunities: () => void
 }
@@ -20,6 +22,7 @@ interface AboutViewProps {
 export function AboutView({
   subView,
   onChangeSubView,
+  onNavigateTab,
   openToOpportunities,
   onToggleOpportunities,
 }: AboutViewProps) {
@@ -28,31 +31,85 @@ export function AboutView({
       <div className="about-utility">
         {subView === "overview" && (
           <div className="about-overview">
-            <h3>Profile</h3>
+            <div className="about-intro-banner">
+              <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
+              <div
+                className="about-quick-links"
+                role="group"
+                aria-label="Quick profile links"
+              >
+                <a
+                  href={ABOUT_COPY.profileDetail.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="about-quick-chip"
+                >
+                  GitHub ↗
+                </a>
+                <a
+                  href={ABOUT_COPY.profileDetail.linkedinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="about-quick-chip"
+                >
+                  LinkedIn ↗
+                </a>
+                <button
+                  type="button"
+                  className="about-quick-chip"
+                  onClick={() => onNavigateTab("resume")}
+                >
+                  Resume
+                </button>
+                <a href={ASSETS.emailHref} className="about-quick-chip">
+                  Email
+                </a>
+                <button
+                  type="button"
+                  className="about-quick-chip featured"
+                  onClick={() => onNavigateTab("projects", "gitex")}
+                >
+                  Gitex
+                </button>
+                <button
+                  type="button"
+                  className="about-quick-chip featured"
+                  onClick={() => onNavigateTab("projects", "guppty")}
+                >
+                  Guppty
+                </button>
+              </div>
+            </div>
+
+            <h2>Profile</h2>
             <div className="about-native-list">
               <button type="button" onClick={() => onChangeSubView("profile")}>
-                <img alt="" src={ABOUT_COPY.profileRow.icon} />
+                <img alt="" src={ABOUT_COPY.profileRow.icon} decoding="async" />
                 <span>
                   <strong>{ABOUT_COPY.profileRow.name}</strong>
                   <small>{ABOUT_COPY.profileRow.subtitle}</small>
                 </span>
-                <b>›</b>
+                <b aria-hidden="true">›</b>
               </button>
             </div>
 
-            <h3>Education</h3>
+            <h2>Education</h2>
             <div className="about-native-list">
-              <button type="button" onClick={() => onChangeSubView("education")}>
+              <button
+                type="button"
+                onClick={() => onChangeSubView("education")}
+              >
                 <img
                   className="about-education-icon"
                   alt=""
                   src={ABOUT_COPY.educationRow.icon}
+                  decoding="async"
                 />
                 <span>
                   <strong>{ABOUT_COPY.educationRow.name}</strong>
                   <small>{ABOUT_COPY.educationRow.subtitle}</small>
                 </span>
-                <b>›</b>
+                <b aria-hidden="true">›</b>
               </button>
             </div>
 
@@ -89,13 +146,25 @@ export function AboutView({
               <span />
             </header>
             <div className="about-detail">
-              <img alt="" src={ABOUT_COPY.profileRow.icon} />
+              <img
+                alt="Adrian Cardona profile icon"
+                src={ABOUT_COPY.profileRow.icon}
+                decoding="async"
+              />
               <h3>{ABOUT_COPY.profileDetail.name}</h3>
               <p>{ABOUT_COPY.profileDetail.bio}</p>
               <div className="about-detail-list">
                 <a href={`mailto:${ABOUT_COPY.profileDetail.email}`}>
                   <span>email</span>
                   <strong>{ABOUT_COPY.profileDetail.email}</strong>
+                </a>
+                <a
+                  href={ABOUT_COPY.profileDetail.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>GitHub</span>
+                  <strong>{ABOUT_COPY.profileDetail.githubHandle}</strong>
                 </a>
                 <a
                   href={ABOUT_COPY.profileDetail.linkedinUrl}
@@ -130,8 +199,9 @@ export function AboutView({
             <div className="about-detail education-detail">
               <img
                 className="about-education-icon large"
-                alt=""
+                alt="Education document icon"
                 src={ABOUT_COPY.educationRow.icon}
+                decoding="async"
               />
               <h3>{ABOUT_COPY.educationDetail.school}</h3>
               <p>{ABOUT_COPY.educationDetail.degree}</p>
@@ -157,7 +227,23 @@ export function AboutView({
   )
 }
 
-export function ProjectsView() {
+interface ProjectsViewProps {
+  selectedProjectId: string | null
+  onSelectProject: (projectId: string | null) => void
+  githubData: GitHubActivityResult | null
+  onCopyShareUrl: (projectId: string) => void
+}
+
+export function ProjectsView({
+  selectedProjectId,
+  onSelectProject,
+  githubData,
+  onCopyShareUrl,
+}: ProjectsViewProps) {
+  const selectedProject =
+    PROJECTS_LIST.find((p) => p.id === selectedProjectId) ?? null
+  const latestRepo = githubData?.latestRepos?.[0] ?? null
+
   return (
     <div className="screen-panel work-panel">
       <div className="finder-column-headings">
@@ -166,30 +252,159 @@ export function ProjectsView() {
         <span>Kind</span>
       </div>
       <div className="finder-project-grid">
-        {PROJECTS_LIST.map((project) => (
-          <a
-            key={project.id}
-            className="project-file"
-            href={project.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <img alt={project.iconAlt} src={project.icon} />
-            <div>
-              <strong>{project.name}</strong>
-              <small>{project.stack}</small>
-              <p>{project.description}</p>
+        {PROJECTS_LIST.map((project) => {
+          const isSelected = selectedProject?.id === project.id
+          const repoMeta = project.githubRepoName
+            ? githubData?.reposByName[project.githubRepoName.toLowerCase()]
+            : undefined
+          const pushedDate = repoMeta
+            ? formatRelativeRepoDate(repoMeta.pushedAt)
+            : ""
+
+          return (
+            <div
+              key={project.id}
+              className={`project-row-wrap${isSelected ? " selected" : ""}`}
+            >
+              <div className="project-file">
+                <img
+                  alt={project.iconAlt}
+                  src={project.icon}
+                  decoding="async"
+                />
+                <div>
+                  <div className="project-title-line">
+                    <strong>{project.name}</strong>
+                    {project.featured && (
+                      <span className="project-featured-tag">Featured</span>
+                    )}
+                    {repoMeta && pushedDate && (
+                      <span className="project-repo-pill">
+                        {repoMeta.language ?? "Public"} · Updated {pushedDate}
+                      </span>
+                    )}
+                  </div>
+                  <small>{project.stack}</small>
+                  <p>{project.tagline}</p>
+                  <div className="project-inline-actions">
+                    <button
+                      type="button"
+                      className="project-action-btn primary"
+                      aria-expanded={isSelected}
+                      onClick={() =>
+                        onSelectProject(isSelected ? null : project.id)
+                      }
+                    >
+                      {isSelected
+                        ? "Hide architecture"
+                        : "Inspect architecture"}
+                    </button>
+                    <a
+                      href={project.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="project-action-btn"
+                    >
+                      {project.liveUrl ? "Live App ↗" : "Docs ↗"}
+                    </a>
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="project-action-btn"
+                    >
+                      GitHub ↗
+                    </a>
+                  </div>
+                </div>
+                <span className="project-kind-col">{project.kind}</span>
+              </div>
+
+              {isSelected && (
+                <div
+                  className="project-inspector"
+                  role="region"
+                  aria-label={`${project.name} technical overview`}
+                >
+                  <div className="inspector-grid">
+                    <div>
+                      <h2 className="inspector-heading">Problem & Purpose</h2>
+                      <p>{project.problemSolved}</p>
+                      <p className="inspector-subdesc">{project.description}</p>
+                    </div>
+                    <div>
+                      <h2 className="inspector-heading">Testing & Reliability</h2>
+                      <p>{project.testingAndReliability}</p>
+                      {repoMeta && (
+                        <p className="inspector-repo-stat">
+                          GitHub repo: <strong>{repoMeta.name}</strong>
+                          {repoMeta.stars > 0
+                            ? ` · ${repoMeta.stars} stars`
+                            : ""}
+                          {pushedDate ? ` · Last push ${pushedDate}` : ""}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="inspector-stages">
+                    {project.architecture.map((arch) => (
+                      <div key={arch.stage} className="inspector-stage-card">
+                        <strong>{arch.stage}</strong>
+                        <p>{arch.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <ul className="inspector-decisions">
+                    {project.engineeringDecisions.map((decision) => (
+                      <li key={decision}>{decision}</li>
+                    ))}
+                  </ul>
+
+                  <div className="inspector-footer">
+                    <button
+                      type="button"
+                      className="project-action-btn"
+                      onClick={() => onCopyShareUrl(project.id)}
+                    >
+                      Copy Project Link
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-            <span>{project.kind}</span>
-          </a>
-        ))}
+          )
+        })}
       </div>
-      <p className="finder-status">2 items · Selected engineering projects</p>
+
+      <p className="finder-status">
+        <span>2 items · Click a project to inspect verified architecture</span>
+        {latestRepo && (
+          <span className="finder-github-status">
+            Latest public GitHub push:{" "}
+            <a href={latestRepo.htmlUrl} target="_blank" rel="noreferrer">
+              {latestRepo.name}
+            </a>{" "}
+            ({formatRelativeRepoDate(latestRepo.pushedAt)})
+          </span>
+        )}
+      </p>
     </div>
   )
 }
 
-export function ExperienceView() {
+interface ExperienceViewProps {
+  selectedExperienceId: string | null
+  onSelectExperience: (id: string | null) => void
+  githubData: GitHubActivityResult | null
+}
+
+export function ExperienceView({
+  selectedExperienceId,
+  onSelectExperience,
+  githubData,
+}: ExperienceViewProps) {
   const [showToday, setShowToday] = useState(false)
   const [compact, setCompact] = useState(false)
 
@@ -212,7 +427,7 @@ export function ExperienceView() {
         </button>
         <div>
           <strong>Work Experience</strong>
-          <span>4 events</span>
+          <span>4 engineering & research roles</span>
         </div>
         <button
           className="calendar-list-mode"
@@ -220,7 +435,7 @@ export function ExperienceView() {
           aria-pressed={compact}
           onClick={() => setCompact((prev) => !prev)}
         >
-          {compact ? "List" : "Compact"}
+          {compact ? "Detailed" : "Compact"}
         </button>
       </div>
 
@@ -229,7 +444,7 @@ export function ExperienceView() {
           <span className="calendar-today-dot" />
           <div>
             <strong>{todayFormatted}</strong>
-            <small>No scheduled portfolio events today</small>
+            <small>Cal Poly SLO B.S. CS · Graduating May 2027</small>
           </div>
           <button type="button" onClick={() => setShowToday(false)}>
             Done
@@ -238,20 +453,87 @@ export function ExperienceView() {
       )}
 
       <div className={`calendar-event-list${compact ? " compact" : ""}`}>
-        {EXPERIENCE_LIST.map((exp) => (
-          <article key={exp.id} className="calendar-event">
-            <div className="calendar-event-date">
-              <span>{exp.month}</span>
-              <strong>{exp.year}</strong>
-            </div>
-            <div className={`calendar-event-card ${exp.colorClass}`}>
-              <div className="calendar-event-time">{exp.period}</div>
-              <h3>{exp.role}</h3>
-              <strong>{exp.company}</strong>
-              <p>{exp.description}</p>
-            </div>
-          </article>
-        ))}
+        {EXPERIENCE_LIST.map((exp) => {
+          const isExpanded =
+            !compact &&
+            (selectedExperienceId
+              ? selectedExperienceId === exp.id
+              : exp.id === "bailey" || exp.id === "csse")
+
+          const repoMeta = exp.githubRepoName
+            ? githubData?.reposByName[exp.githubRepoName.toLowerCase()]
+            : undefined
+
+          return (
+            <article key={exp.id} className="calendar-event">
+              <div className="calendar-event-date">
+                <span>{exp.month}</span>
+                <strong>{exp.year}</strong>
+              </div>
+              <div
+                className={`calendar-event-card ${exp.colorClass}${
+                  isExpanded ? " expanded" : ""
+                }`}
+              >
+                <div className="calendar-event-top">
+                  <div className="calendar-event-time">
+                    {exp.period} · {exp.location}
+                  </div>
+                  {!compact && (
+                    <button
+                      type="button"
+                      className="calendar-expand-btn"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        onSelectExperience(isExpanded ? null : exp.id)
+                      }
+                    >
+                      {isExpanded ? "Less" : "Details"}
+                    </button>
+                  )}
+                </div>
+
+                <h2>{exp.role}</h2>
+                <strong>{exp.company}</strong>
+                <p>{exp.description}</p>
+
+                {isExpanded && (
+                  <div className="calendar-event-details">
+                    <ul>
+                      {exp.highlights.map((bullet) => (
+                        <li key={bullet}>{bullet}</li>
+                      ))}
+                    </ul>
+                    {exp.scopeNote && (
+                      <p className="calendar-scope-note">{exp.scopeNote}</p>
+                    )}
+                    <div className="calendar-tags-row">
+                      {exp.techTags.map((tag) => (
+                        <span key={tag} className="calendar-tech-tag">
+                          {tag}
+                        </span>
+                      ))}
+                      {exp.repoUrl && (
+                        <a
+                          href={exp.repoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="calendar-repo-link"
+                        >
+                          Research Repo{" "}
+                          {repoMeta
+                            ? `(${formatRelativeRepoDate(repoMeta.pushedAt)}) `
+                            : ""}
+                          ↗
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </article>
+          )
+        })}
       </div>
 
       <a
@@ -277,7 +559,7 @@ export function SkillsView({
   onNavigateTab,
 }: SkillsViewProps) {
   const activeGroup = selectedGroup
-    ? SKILL_GROUPS.find((g) => g.id === selectedGroup) ?? null
+    ? (SKILL_GROUPS.find((g) => g.id === selectedGroup) ?? null)
     : null
 
   return (
@@ -285,10 +567,10 @@ export function SkillsView({
       {!activeGroup ? (
         <>
           <div className="settings-heading">
-            <img alt="" src={ASSETS.skillsIcon} />
+            <img alt="" src={ASSETS.skillsIcon} decoding="async" />
             <div>
               <strong>Engineering Toolkit</strong>
-              <span>Languages, frameworks, and systems</span>
+              <span>Languages, frameworks, infrastructure, and AI systems</span>
             </div>
           </div>
           <div className="settings-list">
@@ -299,10 +581,15 @@ export function SkillsView({
                 className="settings-row"
                 onClick={() => onSelectGroup(group.id)}
               >
-                <img className="settings-app-icon" alt="" src={group.icon} />
+                <img
+                  className="settings-app-icon"
+                  alt=""
+                  src={group.icon}
+                  decoding="async"
+                />
                 <strong>{group.title}</strong>
                 <span>{group.summary}</span>
-                <b>›</b>
+                <b aria-hidden="true">›</b>
               </button>
             ))}
           </div>
@@ -317,7 +604,12 @@ export function SkillsView({
             >
               ‹
             </button>
-            <img className="settings-app-icon" alt="" src={activeGroup.icon} />
+            <img
+              className="settings-app-icon"
+              alt=""
+              src={activeGroup.icon}
+              decoding="async"
+            />
             <div>
               <strong>{activeGroup.title}</strong>
               <span>{activeGroup.summary}</span>
@@ -329,13 +621,11 @@ export function SkillsView({
                 key={item.name}
                 type="button"
                 className="settings-detail-row"
-                onClick={() => {
-                  if (item.targetTab) onNavigateTab(item.targetTab)
-                }}
+                onClick={() => onNavigateTab(item.targetTab)}
               >
                 <strong>{item.name}</strong>
                 <span>{item.context}</span>
-                <b>↗</b>
+                <b aria-hidden="true">↗</b>
               </button>
             ))}
           </div>
@@ -368,16 +658,27 @@ export function ResumeView() {
       </div>
       <div className="resume-document">
         <img
-          alt="Adrian Cardona resume"
+          alt="Adrian Cardona resume — Bachelor of Science in Computer Science, Cal Poly San Luis Obispo, May 2027"
           src={ASSETS.resumePageImage}
+          decoding="async"
           style={{
             width: `min(${Math.round(0.88 * zoomPercent)}%, ${Math.round(7.2 * zoomPercent)}px)`,
           }}
         />
       </div>
-      <a className="screen-download" href={ASSETS.resumePdf} download="">
-        Download full PDF <span aria-hidden="true">↗</span>
-      </a>
+      <div className="resume-actions-bar">
+        <a
+          className="screen-download secondary"
+          href={ASSETS.resumePdf}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open PDF <span aria-hidden="true">↗</span>
+        </a>
+        <a className="screen-download" href={ASSETS.resumePdf} download="">
+          Download full PDF <span aria-hidden="true">↓</span>
+        </a>
+      </div>
     </div>
   )
 }

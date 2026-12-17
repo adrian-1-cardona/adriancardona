@@ -1,0 +1,223 @@
+import { describe, expect, it, vi } from "vitest"
+import { resolveEffectiveTimeOfDay, resolveTimeOfDay } from "@/lib/environment"
+import {
+  fetchPublicGitHubRepos,
+  getFallbackGitHubActivity,
+  resetGitHubClientState,
+} from "@/lib/github"
+import {
+  DEFAULT_PERSISTED_STATE,
+  STORAGE_KEY,
+  clampWindowGeometry,
+  loadPersistedState,
+  sanitizePersistedState,
+} from "@/lib/persistence"
+import { buildUrlForRoute, parseRouteFromUrl } from "@/lib/routing"
+import {
+  buildSearchIndex,
+  searchPortfolioIndex,
+  splitHighlightParts,
+} from "@/lib/search"
+
+describe("environment time-of-day resolution", () => {
+  it("maps local hours to morning, day, sunset, and night", () => {
+    expect(resolveTimeOfDay(new Date(2026, 5, 1, 8, 30))).toBe("morning")
+    expect(resolveTimeOfDay(new Date(2026, 5, 1, 14, 0))).toBe("day")
+    expect(resolveTimeOfDay(new Date(2026, 5, 1, 18, 15))).toBe("sunset")
+    expect(resolveTimeOfDay(new Date(2026, 5, 1, 22, 45))).toBe("night")
+    expect(resolveTimeOfDay(new Date(2026, 5, 1, 3, 15))).toBe("night")
+  })
+
+  it("honors explicit wallpaper override modes over local clock", () => {
+    const noon = new Date(2026, 5, 1, 13, 0)
+    expect(resolveEffectiveTimeOfDay("auto", noon)).toBe("day")
+    expect(resolveEffectiveTimeOfDay("sunset", noon)).toBe("sunset")
+    expect(resolveEffectiveTimeOfDay("night", noon)).toBe("night")
+  })
+})
+
+describe("persistence and window geometry validation", () => {
+  it("clamps window dimensions and prevents unreachable off-screen placement", () => {
+    const clamped = clampWindowGeometry(
+      { left: 96, top: -20, width: 140, height: 10 },
+      1280,
+      800,
+    )
+    expect(clamped.width).toBeLessThanOrEqual(98)
+    expect(clamped.height).toBeGreaterThanOrEqual(45)
+    expect(clamped.top).toBeGreaterThanOrEqual(5)
+    expect(clamped.left).toBeLessThan(80)
+  })
+
+  it("recovers safely from invalid JSON in localStorage", () => {
+    window.localStorage.setItem(STORAGE_KEY, "{not-valid-json")
+    const loaded = loadPersistedState()
+    expect(loaded.version).toBe(1)
+    expect(loaded.wallpaperMode).toBe(DEFAULT_PERSISTED_STATE.wallpaperMode)
+    expect(loaded.brightness).toBe(100)
+  })
+
+  it("sanitizes corrupted field values", () => {
+    const sanitized = sanitizePersistedState({
+      wallpaperMode: "invalid-mode",
+      startupMode: "bogus",
+      brightness: 999,
+      windowGeometry: { left: -999, top: 999 },
+    })
+    expect(sanitized.wallpaperMode).toBe("auto")
+    expect(sanitized.startupMode).toBe("auto")
+    expect(sanitized.brightness).toBe(115)
+    expect(sanitized.windowGeometry.top).toBeLessThanOrEqual(86)
+  })
+})
+
+describe("shareable URL routing", () => {
+  it("parses query parameters, clean pathnames, and hashes", () => {
+    expect(
+      parseRouteFromUrl({
+        pathname: "/",
+        search: "?app=projects&project=gitex",
+        hash: "",
+      }),
+    ).toEqual({
+      tab: "projects",
+      aboutSubView: "overview",
+      projectId: "gitex",
+      experienceId: undefined,
+      skillGroup: null,
+    })
+
+    expect(
+      parseRouteFromUrl({
+        pathname: "/experience",
+        search: "",
+        hash: "",
+      })?.tab,
+    ).toBe("experience")
+
+    expect(
+      parseRouteFromUrl({
+        pathname: "/",
+        search: "",
+        hash: "#skills/languages",
+      }),
+    ).toEqual({
+      tab: "skills",
+      aboutSubView: "overview",
+      projectId: undefined,
+      experienceId: undefined,
+      skillGroup: "languages",
+    })
+  })
+
+  it("builds clean shareable URLs and omits query params on default home", () => {
+    expect(buildUrlForRoute({ tab: "about", aboutSubView: "overview" })).toBe(
+      "/",
+    )
+    expect(buildUrlForRoute({ tab: "projects", projectId: "guppty" })).toBe(
+      "/?app=projects&project=guppty",
+    )
+    expect(buildUrlForRoute({ tab: "resume" })).toBe("/?app=resume")
+  })
+})
+
+describe("Spotlight & toolbar search ranking and highlighting", () => {
+  const index = buildSearchIndex()
+
+  it("ranks Python across skills and research experience", () => {
+    const results = searchPortfolioIndex(index, "Python", 10)
+    expect(results.length).toBeGreaterThan(0)
+    expect(results[0].entry.title).toBe("Python")
+    const joined = results
+      .map((r) => `${r.entry.title} ${r.entry.subtitle}`)
+      .join(" ")
+    expect(joined).toContain("Overcooked-AI")
+  })
+
+  it("surfaces Bailey College ~58,000-asset SharePoint migration on query", () => {
+    const results = searchPortfolioIndex(index, "SharePoint", 8)
+    expect(results.some((r) => r.entry.id === "exp-bailey")).toBe(true)
+  })
+
+  it("splits matched tokens accurately for highlighting", () => {
+    const parts = splitHighlightParts("Rust Bytecode Compiler", "rust")
+    expect(parts.some((p) => p.match && p.text.toLowerCase() === "rust")).toBe(
+      true,
+    )
+  })
+})
+
+describe("public GitHub integration caching and rate-limit fallback", () => {
+  it("serves cached repos, revalidates with ETag 304, and handles 403 rate limits gracefully", async () => {
+    resetGitHubClientState()
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        etag: 'W/"abc123"',
+        "x-ratelimit-remaining": "58",
+      }),
+      json: async () => [
+        {
+          name: "Guppty",
+          html_url: "https://github.com/adrian-1-cardona/Guppty",
+          homepage: "https://adrian-1-cardona.github.io/Guppty/",
+          description: "The Guppty Programming Language (Rust)",
+          language: "Rust",
+          stargazers_count: 2,
+          forks_count: 0,
+          pushed_at: "2026-12-03T23:13:54Z",
+          fork: false,
+        },
+      ],
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const live = await fetchPublicGitHubRepos()
+    expect(live.fromCache).toBe(false)
+    expect(live.reposByName.guppty.language).toBe("Rust")
+
+    const cached = await fetchPublicGitHubRepos()
+    expect(cached.fromCache).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    const stored = JSON.parse(
+      window.localStorage.getItem("portfolioOS.github.v1")!,
+    )
+    stored.fetchedAt = Date.now() - 31 * 60 * 1000
+    window.localStorage.setItem("portfolioOS.github.v1", JSON.stringify(stored))
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 304,
+      headers: new Headers(),
+    })
+
+    const revalidated = await fetchPublicGitHubRepos()
+    expect(revalidated.fromCache).toBe(true)
+    expect(revalidated.reposByName.guppty.language).toBe("Rust")
+    expect(fetchMock.mock.calls[1][1].headers["If-None-Match"]).toBe(
+      'W/"abc123"',
+    )
+
+    window.localStorage.clear()
+    resetGitHubClientState()
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      headers: new Headers({
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 1200),
+      }),
+      json: async () => ({ message: "API rate limit exceeded" }),
+    })
+
+    const rateLimited = await fetchPublicGitHubRepos()
+    expect(rateLimited.rateLimited).toBe(true)
+    expect(rateLimited.reposByName.guppty.name).toBe("Guppty")
+    expect(
+      getFallbackGitHubActivity().reposByName["overcooked-ai-research"],
+    ).toBeDefined()
+
+    vi.unstubAllGlobals()
+  })
+})

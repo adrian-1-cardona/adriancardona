@@ -1,12 +1,14 @@
 export default function CalendarBadge() {
   const now = new Date()
   const weekday = now.toLocaleDateString("en-US", { weekday: "short" })
-  const day = now.getDate()
+  const day = String(now.getDate())
 
   return (
-    <span className="calendar-app-icon" aria-hidden="true">
-      <small>{weekday}</small>
-      <strong>{day}</strong>
-    </span>
+    <span
+      className="calendar-app-icon"
+      aria-hidden="true"
+      data-weekday={weekday}
+      data-day={day}
+    />
   )
 }

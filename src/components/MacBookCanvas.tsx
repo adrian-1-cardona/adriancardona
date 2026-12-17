@@ -9,25 +9,31 @@ export type EntryStage = "entering" | "inside" | "outside"
 
 interface MacBookCanvasProps {
   stage: EntryStage
+  reducedMotion?: boolean
   onEnterComplete: () => void
   onRequestEnter: () => void
 }
 
 export default function MacBookCanvas({
   stage,
+  reducedMotion: reducedMotionProp,
   onEnterComplete,
   onRequestEnter,
 }: MacBookCanvasProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [unavailable, setUnavailable] = useState(false)
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null)
   const [lidOpen, setLidOpen] = useState(true)
 
   const stageRef = useRef<EntryStage>(stage)
-  stageRef.current = stage
+  const reducedMotionRef = useRef<boolean>(Boolean(reducedMotionProp))
   const onEnterCompleteRef = useRef(onEnterComplete)
-  onEnterCompleteRef.current = onEnterComplete
   const onRequestEnterRef = useRef(onRequestEnter)
-  onRequestEnterRef.current = onRequestEnter
+
+  useEffect(() => {
+    stageRef.current = stage
+    reducedMotionRef.current = Boolean(reducedMotionProp)
+    onEnterCompleteRef.current = onEnterComplete
+    onRequestEnterRef.current = onRequestEnter
+  }, [stage, reducedMotionProp, onEnterComplete, onRequestEnter])
 
   const controlsRef = useRef<{
     triggerStage: (nextStage: EntryStage) => void
@@ -36,7 +42,7 @@ export default function MacBookCanvas({
   } | null>(null)
 
   useEffect(() => {
-    const container = containerRef.current
+    const container = containerEl
     if (!container) return
 
     const reducedMotion = window.matchMedia(
@@ -60,7 +66,6 @@ export default function MacBookCanvas({
         powerPreference: "high-performance",
       })
     } catch {
-      setUnavailable(true)
       onEnterCompleteRef.current()
       return
     }
@@ -82,15 +87,13 @@ export default function MacBookCanvas({
       viewWidth = w
       viewHeight = h
       const mobile = w <= 760
-      const desired = mobile
-        ? Math.min(window.devicePixelRatio || 1, 2.5)
-        : Math.max(window.devicePixelRatio || 1, 3840 / w)
+      const desired = Math.min(window.devicePixelRatio || 1, 2)
       const ratio = Math.min(
         desired,
         renderLimit / w,
         renderLimit / h,
-        Math.sqrt((mobile ? 3000000 : 10000000) / (w * h)),
-        3,
+        Math.sqrt((mobile ? 2500000 : 4000000) / (w * h)),
+        2,
       )
       renderer.setPixelRatio(ratio)
       renderer.setSize(w, h)
@@ -258,7 +261,9 @@ export default function MacBookCanvas({
         const coverDist =
           Math.min(worldScreenH / (2 * tanY), worldScreenW / (2 * tanX)) * 0.94
 
-        zoomCamPos.copy(screenWorldCenter).addScaledVector(screenNormal, coverDist)
+        zoomCamPos
+          .copy(screenWorldCenter)
+          .addScaledVector(screenNormal, coverDist)
         camera.position.lerpVectors(framedCamPos, zoomCamPos, state.zoom)
         lookTarget.lerpVectors(framedTarget, screenWorldCenter, state.zoom)
         camera.aspect = activeAspect
@@ -310,22 +315,23 @@ export default function MacBookCanvas({
 
     const playEntrance = () => {
       activeTween?.kill()
-      if (reducedMotion) {
+      if (reducedMotion || reducedMotionRef.current) {
         state.zoom = 1
         state.lid = -1.64
         renderFrame()
+        document.documentElement.style.setProperty("--entry-opacity", "1")
         onEnterCompleteRef.current()
         return
       }
       startLoop()
       Object.assign(state, {
         ...baseState(),
-        rx: 0.24,
-        ry: 0.44,
-        rz: -0.05,
+        rx: 0.22,
+        ry: 0.4,
+        rz: -0.04,
         lid: 0,
-        cy: 0.65,
-        cz: 5.3,
+        cy: 0.62,
+        cz: 5.2,
         zoom: 0,
       })
       setLidOpen(true)
@@ -343,21 +349,21 @@ export default function MacBookCanvas({
           rz: 0,
           lid: -1.64,
           cy: 0.42,
-          duration: 1.0,
+          duration: 0.56,
           ease: "power2.out",
         },
-        0.08,
+        0.04,
       )
-      // 2. Dive straight into the Liquid Retina display
+      // 2. Dive cleanly into the Liquid Retina display
       tl.to(
         state,
         {
           zoom: 1,
           cy: 0.35,
-          duration: 1.45,
+          duration: 0.85,
           ease: "power3.inOut",
         },
-        0.92,
+        0.48,
       )
       activeTween = tl
     }
@@ -476,9 +482,18 @@ export default function MacBookCanvas({
       if (!loopRunning && stageRef.current !== "inside") renderFrame()
     }
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopLoop()
+      } else if (stageRef.current !== "inside") {
+        startLoop()
+      }
+    }
+
     window.addEventListener("pointermove", handlePointerMove)
     window.addEventListener("wheel", handleWheel, { passive: false })
     window.addEventListener("resize", handleResize)
+    document.addEventListener("visibilitychange", handleVisibility)
 
     // Initial mount behavior
     if (stageRef.current === "entering") {
@@ -496,6 +511,7 @@ export default function MacBookCanvas({
       window.removeEventListener("pointermove", handlePointerMove)
       window.removeEventListener("wheel", handleWheel)
       window.removeEventListener("resize", handleResize)
+      document.removeEventListener("visibilitychange", handleVisibility)
       screenAsset.dispose()
       hardware.dispose()
       scene.environment?.dispose()
@@ -505,7 +521,7 @@ export default function MacBookCanvas({
       renderer.domElement.remove()
       controlsRef.current = null
     }
-  }, [])
+  }, [containerEl])
 
   useEffect(() => {
     controlsRef.current?.triggerStage(stage)
@@ -514,16 +530,13 @@ export default function MacBookCanvas({
   useEffect(() => {
     if (stage !== "entering") return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault()
-        controlsRef.current?.skipIntro()
-      }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift") return
+      e.preventDefault()
+      controlsRef.current?.skipIntro()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [stage])
-
-  if (unavailable) return null
 
   return (
     <div
@@ -531,7 +544,7 @@ export default function MacBookCanvas({
       aria-hidden={stage === "inside"}
     >
       <div
-        ref={containerRef}
+        ref={setContainerEl}
         className="macbook-canvas"
         onClick={() => {
           if (stage === "entering") controlsRef.current?.skipIntro()
@@ -544,11 +557,15 @@ export default function MacBookCanvas({
 
       {stage === "entering" && (
         <div className="boot-overlay">
-          <div className="boot-label">
+          <button
+            type="button"
+            className="boot-label"
+            onClick={() => controlsRef.current?.skipIntro()}
+          >
             <span className="boot-dot" />
             <span>OPENING PORTFOLIOOS…</span>
-            <small>CLICK ANYWHERE TO ENTER</small>
-          </div>
+            <small>CLICK OR PRESS ANY KEY TO SKIP</small>
+          </button>
         </div>
       )}
 
