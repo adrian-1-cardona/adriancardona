@@ -174,19 +174,11 @@ export default function App() {
         <Suspense
           fallback={
             stage === "entering" ? (
-              <div className="macbook-stage stage-entering">
-                <div className="boot-overlay">
-                  <button
-                    type="button"
-                    className="boot-label"
-                    onClick={completeEntry}
-                  >
-                    <span className="boot-dot" />
-                    <span>OPENING PORTFOLIOOS…</span>
-                    <small>CLICK OR PRESS ANY KEY TO SKIP</small>
-                  </button>
-                </div>
-              </div>
+              <div
+                className="macbook-stage stage-entering"
+                data-testid="macbook-entry-stage"
+                onClick={completeEntry}
+              />
             ) : null
           }
         >

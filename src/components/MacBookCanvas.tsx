@@ -189,12 +189,12 @@ export default function MacBookCanvas({
 
     const state = {
       ...baseState(),
-      rx: 0.24,
-      ry: 0.44,
-      rz: -0.05,
-      lid: 0,
-      cy: 0.65,
-      cz: 5.3,
+      rx: 0.12,
+      ry: 0.16,
+      rz: 0,
+      lid: -0.02,
+      cy: 0.5,
+      cz: 5.0,
       lookY: 0.1,
       zoom: 0,
     }
@@ -217,20 +217,16 @@ export default function MacBookCanvas({
     const framedTarget = new THREE.Vector3()
     const zoomCamPos = new THREE.Vector3()
     const lookTarget = new THREE.Vector3()
-    const startedAt = performance.now()
-
     const renderFrame = () => {
       if (disposed) return
-      const t = (performance.now() - startedAt) / 1000
       pointer.currX += (pointer.targetX - pointer.currX) * 0.08
       pointer.currY += (pointer.targetY - pointer.currY) * 0.08
 
-      const damping = 1 - state.zoom
-      const floatAmt = reducedMotion ? 0 : Math.sin(t * 0.9) * 0.015 * damping
+      const damping = stageRef.current === "outside" ? 1 - state.zoom : 0
       const tiltRy = pointer.currX * 0.24 * damping
       const tiltRx = pointer.currY * 0.12 * damping
 
-      hardware.laptopGroup.position.set(state.x, state.y + floatAmt, 0)
+      hardware.laptopGroup.position.set(state.x, state.y, 0)
       hardware.laptopGroup.scale.setScalar(state.scale)
       hardware.laptopGroup.rotation.set(
         state.rx + tiltRx,
@@ -275,7 +271,7 @@ export default function MacBookCanvas({
       const overlayOpacity =
         stageRef.current === "inside"
           ? 1
-          : THREE.MathUtils.clamp((state.zoom - 0.84) / 0.14, 0, 1)
+          : THREE.MathUtils.clamp((state.zoom - 0.68) / 0.32, 0, 1)
       document.documentElement.style.setProperty(
         "--entry-opacity",
         String(overlayOpacity),
@@ -326,12 +322,12 @@ export default function MacBookCanvas({
       startLoop()
       Object.assign(state, {
         ...baseState(),
-        rx: 0.22,
-        ry: 0.4,
-        rz: -0.04,
-        lid: 0,
-        cy: 0.62,
-        cz: 5.2,
+        rx: 0.12,
+        ry: 0.16,
+        rz: 0,
+        lid: -0.02,
+        cy: 0.5,
+        cz: 5.0,
         zoom: 0,
       })
       setLidOpen(true)
@@ -340,7 +336,7 @@ export default function MacBookCanvas({
           onEnterCompleteRef.current()
         },
       })
-      // 1. Rotate face-on & swing the Space Black lid open
+      // 1. Open lid smoothly while squaring directly toward display
       tl.to(
         state,
         {
@@ -348,22 +344,22 @@ export default function MacBookCanvas({
           ry: 0,
           rz: 0,
           lid: -1.64,
-          cy: 0.42,
-          duration: 0.56,
+          cy: 0.4,
+          duration: 0.52,
           ease: "power2.out",
         },
-        0.04,
+        0.02,
       )
-      // 2. Dive cleanly into the Liquid Retina display
+      // 2. Clean glide into the Retina display
       tl.to(
         state,
         {
           zoom: 1,
           cy: 0.35,
-          duration: 0.85,
+          duration: 0.86,
           ease: "power3.inOut",
         },
-        0.48,
+        0.46,
       )
       activeTween = tl
     }
@@ -541,6 +537,7 @@ export default function MacBookCanvas({
   return (
     <div
       className={`macbook-stage stage-${stage}`}
+      data-testid="macbook-entry-stage"
       aria-hidden={stage === "inside"}
     >
       <div
@@ -555,20 +552,6 @@ export default function MacBookCanvas({
         }}
       />
 
-      {stage === "entering" && (
-        <div className="boot-overlay">
-          <button
-            type="button"
-            className="boot-label"
-            onClick={() => controlsRef.current?.skipIntro()}
-          >
-            <span className="boot-dot" />
-            <span>OPENING PORTFOLIOOS…</span>
-            <small>CLICK OR PRESS ANY KEY TO SKIP</small>
-          </button>
-        </div>
-      )}
-
       {stage === "outside" && (
         <div className="outside-hud">
           <button
@@ -579,7 +562,7 @@ export default function MacBookCanvas({
               controlsRef.current?.skipIntro()
             }}
           >
-            Enter portfolioOS
+            Enter Desktop
           </button>
           <button
             type="button"
@@ -588,9 +571,6 @@ export default function MacBookCanvas({
           >
             {lidOpen ? "Close Lid" : "Open Lid"}
           </button>
-          <span className="outside-hint">
-            Move cursor to inspect · Scroll or click MacBook to enter
-          </span>
         </div>
       )}
     </div>

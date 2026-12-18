@@ -31,7 +31,14 @@ export function AboutView({
       <div className="about-utility">
         {subView === "overview" && (
           <div className="about-overview">
-            <div className="about-intro-banner">
+            <header className="about-hero">
+              <p className="about-hero-eyebrow">
+                San Luis Obispo, CA · B.S. Computer Science · May 2027
+              </p>
+              <h2 className="about-hero-name">Adrian Cardona</h2>
+              <p className="about-hero-role">
+                Software Engineer &amp; Undergraduate Researcher at Cal Poly SLO
+              </p>
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
               <div
                 className="about-quick-links"
@@ -42,7 +49,7 @@ export function AboutView({
                   href={ABOUT_COPY.profileDetail.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="about-quick-chip"
+                  className="about-inline-link"
                 >
                   GitHub ↗
                 </a>
@@ -50,38 +57,38 @@ export function AboutView({
                   href={ABOUT_COPY.profileDetail.linkedinUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="about-quick-chip"
+                  className="about-inline-link"
                 >
                   LinkedIn ↗
                 </a>
                 <button
                   type="button"
-                  className="about-quick-chip"
+                  className="about-inline-link"
                   onClick={() => onNavigateTab("resume")}
                 >
                   Resume
                 </button>
-                <a href={ASSETS.emailHref} className="about-quick-chip">
+                <a href={ASSETS.emailHref} className="about-inline-link">
                   Email
                 </a>
                 <button
                   type="button"
-                  className="about-quick-chip featured"
+                  className="about-inline-link"
                   onClick={() => onNavigateTab("projects", "gitex")}
                 >
                   Gitex
                 </button>
                 <button
                   type="button"
-                  className="about-quick-chip featured"
+                  className="about-inline-link"
                   onClick={() => onNavigateTab("projects", "guppty")}
                 >
                   Guppty
                 </button>
               </div>
-            </div>
+            </header>
 
-            <h2>Profile</h2>
+            <h3 className="about-section-label">Profile</h3>
             <div className="about-native-list">
               <button type="button" onClick={() => onChangeSubView("profile")}>
                 <img alt="" src={ABOUT_COPY.profileRow.icon} decoding="async" />
@@ -93,7 +100,7 @@ export function AboutView({
               </button>
             </div>
 
-            <h2>Education</h2>
+            <h3 className="about-section-label">Education</h3>
             <div className="about-native-list">
               <button
                 type="button"
@@ -268,6 +275,7 @@ export function ProjectsView({
             >
               <div className="project-file">
                 <img
+                  className="project-app-icon"
                   alt={project.iconAlt}
                   src={project.icon}
                   decoding="async"
@@ -275,11 +283,8 @@ export function ProjectsView({
                 <div>
                   <div className="project-title-line">
                     <strong>{project.name}</strong>
-                    {project.featured && (
-                      <span className="project-featured-tag">Featured</span>
-                    )}
                     {repoMeta && pushedDate && (
-                      <span className="project-repo-pill">
+                      <span className="project-repo-meta">
                         {repoMeta.language ?? "Public"} · Updated {pushedDate}
                       </span>
                     )}
@@ -289,14 +294,14 @@ export function ProjectsView({
                   <div className="project-inline-actions">
                     <button
                       type="button"
-                      className="project-action-btn primary"
+                      className="project-action-btn"
                       aria-expanded={isSelected}
                       onClick={() =>
                         onSelectProject(isSelected ? null : project.id)
                       }
                     >
                       {isSelected
-                        ? "Hide architecture"
+                        ? "Hide details"
                         : "Inspect architecture"}
                     </button>
                     <a
@@ -317,7 +322,25 @@ export function ProjectsView({
                     </a>
                   </div>
                 </div>
-                <span className="project-kind-col">{project.kind}</span>
+                <div className="project-kind-col">
+                  <span>{project.kind}</span>
+                  {!isSelected && (
+                    <button
+                      type="button"
+                      className="project-row-thumb"
+                      aria-label={`Preview ${project.name} interface`}
+                      onClick={() => onSelectProject(project.id)}
+                    >
+                      <img
+                        src={project.previewImage}
+                        alt=""
+                        width={1200}
+                        height={750}
+                        decoding="async"
+                      />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {isSelected && (
@@ -326,18 +349,66 @@ export function ProjectsView({
                   role="region"
                   aria-label={`${project.name} technical overview`}
                 >
-                  <div className="inspector-grid">
+                  <figure className="project-preview-frame">
+                    <div className="project-preview-chrome">
+                      <span className="project-preview-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="project-preview-url">
+                        {project.previewUrlLabel}
+                      </span>
+                    </div>
+                    <img
+                      className="project-preview-img"
+                      src={project.previewImage}
+                      alt={project.previewAlt}
+                      width={1200}
+                      height={750}
+                      decoding="async"
+                    />
+                  </figure>
+                  <p className="inspector-lead">{project.description}</p>
+                  {project.benchmarks && project.benchmarks.length > 0 && (
+                    <div className="inspector-benchmarks">
+                      <h2 className="inspector-heading">
+                        Measured benchmarks
+                      </h2>
+                      <dl className="inspector-benchmark-grid">
+                        {project.benchmarks.map((item) => (
+                          <div key={item.label}>
+                            <dt>{item.label}</dt>
+                            <dd>{item.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+                  <div className="inspector-stages">
+                    {project.architecture.map((arch) => (
+                      <div key={arch.stage} className="inspector-stage-row">
+                        <strong>{arch.stage}</strong>
+                        <p>{arch.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="inspector-meta-block">
                     <div>
-                      <h2 className="inspector-heading">Problem & Purpose</h2>
-                      <p>{project.problemSolved}</p>
-                      <p className="inspector-subdesc">{project.description}</p>
+                      <h2 className="inspector-heading">Engineering notes</h2>
+                      <ul className="inspector-decisions">
+                        {project.engineeringDecisions.map((decision) => (
+                          <li key={decision}>{decision}</li>
+                        ))}
+                      </ul>
                     </div>
                     <div>
-                      <h2 className="inspector-heading">Testing & Reliability</h2>
+                      <h2 className="inspector-heading">Testing & CI</h2>
                       <p>{project.testingAndReliability}</p>
                       {repoMeta && (
                         <p className="inspector-repo-stat">
-                          GitHub repo: <strong>{repoMeta.name}</strong>
+                          Repository: <strong>{repoMeta.name}</strong>
                           {repoMeta.stars > 0
                             ? ` · ${repoMeta.stars} stars`
                             : ""}
@@ -346,21 +417,6 @@ export function ProjectsView({
                       )}
                     </div>
                   </div>
-
-                  <div className="inspector-stages">
-                    {project.architecture.map((arch) => (
-                      <div key={arch.stage} className="inspector-stage-card">
-                        <strong>{arch.stage}</strong>
-                        <p>{arch.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <ul className="inspector-decisions">
-                    {project.engineeringDecisions.map((decision) => (
-                      <li key={decision}>{decision}</li>
-                    ))}
-                  </ul>
 
                   <div className="inspector-footer">
                     <button

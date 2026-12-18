@@ -12,9 +12,10 @@ Personal software engineering portfolio (`adriancardona.tech`) built as an inter
   - **WebGL Efficiency**: Hardware DPR is capped at `2x` (`4,000,000` desktop / `2,500,000` mobile pixel budget), and `requestAnimationFrame` loops pause automatically on `visibilitychange` when hidden.
 - **Dynamic Desktop & Environmental Lighting (`src/lib/environment.ts`, `src/components/PortfolioDesktop.tsx`)**
   - **Time-aware atmosphere**: Automatically selects `Morning`, `Daytime`, `Sunset`, or `Night` subtle glazes, wallpaper filters, and window surface tints based on local time (overridable via Control Center).
-  - **Zero-rerender Parallax**: Smooth `requestAnimationFrame` interpolation updates `--wp-x` / `--wp-y` CSS custom properties (`±6px` / `±4px`), automatically disabled on coarse pointers, hidden tabs, and reduced motion.
+  - **Zero-rerender Parallax & Spatial Depth**: Smooth `requestAnimationFrame` interpolation updates `--wp-x` / `--wp-y` cursor parallax (`±6px` / `±4px`) and `--desktop-depth` (`0–1`) when scrolling (`wheel`) over unoccupied desktop space, gently scaling wallpaper depth and subtly receding window elevation without intercepting window scroll, form inputs, or browser zoom gestures (disabled on coarse pointers, hidden tabs, and reduced motion).
 - **Window Management & Dock (`src/components/portfolio/PortfolioWindow.tsx`, `MacDock.tsx`, `MenuBar.tsx`)**
-  - 8-direction window resizing, toolbar dragging, viewport boundary clamping, maximize/restore, minimize/restore, focus/unfocus styling, and `localStorage`-persisted window geometry (`src/lib/persistence.ts`).
+  - 8-direction window resizing, toolbar dragging, viewport boundary clamping, maximize/restore, minimize/restore, focus/unfocus styling (including macOS inactive traffic-light dimming), and `localStorage`-persisted window geometry (`src/lib/persistence.ts`).
+  - Editorial `About` hierarchy prioritizing Adrian Cardona's name, role, and Cal Poly SLO May 2027 graduation, plus Finder `Projects` showcasing live WebP product previews (`gitex-preview.webp`, `guppty-preview.webp`) and verified Apple Silicon VM benchmarks for **Guppty**.
   - Dock icon magnification driven directly via CSS variables (`--dock-scale`, `--dock-lift`) in `requestAnimationFrame` with zero container layout shift, keyboard arrow navigation, and context menus.
   - Functional Menu Bar menus (`Apple`, `File`, `Edit`, `View`, `Go`, `Window`, `Help`), Wi-Fi connection status (`navigator.onLine` + share link), and Control Center controls.
 - **Content, Search, URL Routing & Public GitHub Integration (`src/lib/`)**
@@ -33,9 +34,9 @@ Personal software engineering portfolio (`adriancardona.tech`) built as an inter
 | --- | --- | --- | --- |
 | Primary wallpaper asset | `26.2 MB` (`77fbc64a8de8d359.png`, 3024x1964) | `87 KB` (`wallpaper-dark.webp`) + `20 KB` (`wallpaper-dark-1280.webp`) | **-99.65%** |
 | Resume preview image | `382 KB` (`adrian-resume-page.png`) | `223 KB` (`adrian-resume-page.webp`) | **-41.6%** |
-| Initial JS entry chunk | `901.70 kB` (`250.59 kB` gzip) | `274.47 kB` (`83.27 kB` gzip) + deferred `672.20 kB` 3D chunk | **-69.6%** initial JS |
-| Production CSS bundle | `76.75 kB` baseline -> `86.32 kB` pre-prune | `53.73 kB` (`12.02 kB` gzip) after legacy file removal | **-37.8%** vs pre-prune |
-| `public/` & `dist/` total size | ~37+ MB unoptimized assets | `2.3 MB` `public/` · `3.7 MB` `dist/` | Removed ~10+ MB dead assets & 309 unused npm packages |
+| Initial JS entry chunk | `901.70 kB` (`250.59 kB` gzip) | `277.90 kB` (`84.05 kB` gzip) + deferred `672.42 kB` 3D chunk | **-69.2%** initial JS |
+| Production CSS bundle | `76.75 kB` baseline -> `86.32 kB` pre-prune | `56.91 kB` (`12.76 kB` gzip) after legacy file removal | **-34.1%** vs pre-prune |
+| `public/` & `dist/` total size | ~37+ MB unoptimized assets | `2.3 MB` `public/` · `3.8 MB` `dist/` | Removed ~10+ MB dead assets & 309 unused npm packages |
 
 ### Lighthouse CI Laboratory Measurements (3-Run Profiles on Localhost Built `dist/`)
 
@@ -43,12 +44,12 @@ Personal software engineering portfolio (`adriancardona.tech`) built as an inter
 
 | Profile & Route | Perf | A11y | Best Practices | SEO | FCP | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Desktop** `/?app=projects` (direct app entry, 3/3 runs) | **100** | **100** | **100** | **100** | `202–203 ms` | `362–363 ms` | `0 ms` | `0` |
-| **Desktop** `/index.html` (cold 1st visit w/ 3D boot, 3/3 runs) | **77** | **100** | **100** | **100** | `204–327 ms` | `4,627–4,757 ms` | `26–30 ms` | `0` |
-| **Mobile** `/?app=projects` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `752–754 ms` | `1,127–1,129 ms` | `0–62 ms` | `0` |
-| **Mobile** `/index.html` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `753–755 ms` | `1,128–1,130 ms` | `11–56 ms` | `0` |
+| **Desktop** `/?app=projects` (direct app entry, 3/3 runs) | **100** | **100** | **100** | **100** | `202–203 ms` | `362–363 ms` | `0 ms` | `0.000` |
+| **Desktop** `/index.html` (cold 1st visit w/ 3D boot, 3/3 runs) | **77** | **100** | **100** | **100** | `203–324 ms` | `4,695–4,717 ms` | `25–31 ms` | `0` |
+| **Mobile** `/?app=projects` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `753–754 ms` | `1,128–1,129 ms` | `0–31 ms` | `0.000` |
+| **Mobile** `/index.html` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `752–754 ms` | `1,127–1,129 ms` | `0–50 ms` | `0.004` |
 
-*Note on Desktop `/index.html` cold LCP*: First-time desktop visits intentionally run the procedural 3D MacBook Pro opening animation before revealing the wallpaper inside `.mac-desktop-shell` (`--entry-opacity: 0 -> 1`). Lighthouse therefore attributes LCP to the post-animation wallpaper transition (~4.7 s simulated), whereas TBT remains low (`26–30 ms`), CLS is `0`, and subsequent loads/deep links (`/?app=...`) reach `362–363 ms` LCP and `100` Performance.
+*Note on Desktop `/index.html` cold LCP*: First-time desktop visits intentionally run the procedural 3D MacBook Pro opening animation before revealing the wallpaper inside `.mac-desktop-shell` (`--entry-opacity: 0 -> 1`). Lighthouse therefore attributes LCP to the post-animation wallpaper transition (~4.7 s simulated), whereas TBT remains low (`25–31 ms`), CLS is `0`, and subsequent loads/deep links (`/?app=...`) reach `362–363 ms` LCP and `100` Performance.
 
 ---
 
@@ -59,7 +60,7 @@ pnpm install --frozen-lockfile
 pnpm dev             # Local Vite dev server on :8443
 pnpm lint            # ESLint (TypeScript + React 19 hooks rules)
 pnpm typecheck       # tsc --noEmit
-pnpm test            # Vitest + React Testing Library unit/component suite (19 tests)
+pnpm test            # Vitest + React Testing Library unit/component suite (20 tests)
 pnpm build           # Verify public assets + Vite production build into dist/
 pnpm test:e2e        # Playwright Desktop (1440x900) & Mobile (390x844) E2E + visual suite
 pnpm exec lhci autorun --config=lighthouserc.desktop.json

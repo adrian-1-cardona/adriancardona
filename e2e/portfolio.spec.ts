@@ -77,23 +77,23 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     page.on("request", (req) => requestedUrls.push(req.url()))
 
     await page.goto("/")
-    const skipBtn = page.getByRole("button", { name: /OPENING PORTFOLIOOS/i })
-    await expect(skipBtn).toBeVisible()
+    const entryStage = page.getByTestId("macbook-entry-stage")
+    await expect(entryStage).toHaveClass(/stage-entering/)
 
-    // Skip immediately via keyboard
+    // Skip immediately via keyboard without a visible top pill
     await page.keyboard.press("Escape")
-    await expect(skipBtn).toBeHidden()
+    await expect(entryStage).toHaveClass(/stage-inside/)
     await expect(
       page.getByRole("heading", { name: "About Adrian" }),
     ).toBeVisible()
 
-    // Reload as returning visitor: zero boot overlay and zero MacBookCanvas chunk loaded
+    // Reload as returning visitor: enters straight into desktop with zero MacBookCanvas chunk
     requestedUrls.length = 0
     await page.reload()
     await expect(
       page.getByRole("heading", { name: "About Adrian" }),
     ).toBeVisible()
-    await expect(skipBtn).toBeHidden()
+    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
     expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
   })
 
@@ -103,9 +103,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await expect(
       page.getByRole("heading", { name: "About Adrian" }),
     ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: /OPENING PORTFOLIOOS/i }),
-    ).toBeHidden()
+    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
     await expect(page.locator(".portfolio-os-root")).toHaveClass(/reduced-motion/)
   })
 
@@ -312,6 +310,57 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     const ogResp = await request.get("/og.png")
     expect(ogResp.status()).toBe(200)
   })
+
+  test("unoccupied desktop scroll drives environmental depth and real project screenshots load cleanly", async ({
+    page,
+  }) => {
+    await seedReturningVisitor(page)
+    await page.goto("/")
+    const screen = page.locator(".mac-screen")
+
+    // Wheel inside the active window should NOT modulate --desktop-depth
+    const winBox = (await page.locator(".mac-window").boundingBox())!
+    await page.mouse.move(
+      winBox.x + winBox.width / 2,
+      winBox.y + winBox.height / 2,
+    )
+    await page.mouse.wheel(0, 200)
+    await page.waitForTimeout(80)
+    const depthInsideWin = await screen.evaluate((el) =>
+      Number(getComputedStyle(el).getPropertyValue("--desktop-depth") || "0"),
+    )
+    expect(depthInsideWin).toBe(0)
+
+    // Wheel over unoccupied wallpaper smoothly modulates --desktop-depth (> 0)
+    await page.mouse.move(28, 360)
+    await page.mouse.wheel(0, 320)
+    await expect
+      .poll(async () =>
+        screen.evaluate((el) =>
+          Number(
+            getComputedStyle(el).getPropertyValue("--desktop-depth") || "0",
+          ),
+        ),
+      )
+      .toBeGreaterThan(0.05)
+
+    // Navigate to Projects and inspect Guppty: confirm screenshot & verified benchmarks load
+    await page.getByRole("button", { name: "Show projects" }).click()
+    await page
+      .getByRole("button", { name: "Inspect architecture" })
+      .nth(1)
+      .click()
+
+    const gupptyImg = page.getByRole("img", {
+      name: /Guppty 0\.2\.0 documentation covering setup/i,
+    })
+    await expect(gupptyImg).toBeVisible()
+    const loaded = await gupptyImg.evaluate(
+      (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+    )
+    expect(loaded).toBe(true)
+    await expect(page.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeVisible()
+  })
 })
 
 test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
@@ -350,9 +399,14 @@ test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
       .getByRole("button", { name: "Inspect architecture" })
       .nth(1)
       .click()
-    await expect(
-      page.getByRole("region", { name: "Guppty technical overview" }),
-    ).toBeVisible()
+    const gupptyOverview = page.getByRole("region", {
+      name: "Guppty technical overview",
+    })
+    await expect(gupptyOverview).toBeVisible()
+    const gupptyLoaded = await gupptyOverview
+      .locator(".project-preview-img")
+      .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)
+    expect(gupptyLoaded).toBe(true)
 
     // Verify zero horizontal overflow
     const overflowProjects = await page.evaluate(

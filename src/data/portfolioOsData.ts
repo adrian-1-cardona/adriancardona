@@ -239,6 +239,9 @@ export interface ProjectItem {
   githubUrl: string
   icon: string
   iconAlt: string
+  previewImage: string
+  previewAlt: string
+  previewUrlLabel: string
   architecture: ProjectArchitectureStage[]
   engineeringDecisions: string[]
   testingAndReliability: string
@@ -251,42 +254,45 @@ export const PROJECTS_LIST: ProjectItem[] = [
     id: "gitex",
     name: "Gitex",
     featured: true,
-    stack: "TypeScript · React · JavaScript · Gemini API · CI/CD · Sentry",
+    stack: "TypeScript · React · Next.js · Gemini API · CI/CD · Sentry",
     tagline:
-      "Developer onboarding and codebase intelligence platform built with TypeScript, React, and Gemini API.",
+      "Developer onboarding & repository intelligence workspace built with TypeScript, React, Next.js, and Gemini API.",
     problemSolved:
-      "Helps developers and onboarding teammates orient quickly inside unfamiliar GitHub repositories without manually grepping across hundreds of files.",
+      "Helps engineers and onboarding teammates understand unfamiliar GitHub repositories through interactive chat, file source inspection, and impact analysis.",
     description:
-      "Developer onboarding and codebase Q&A web application allowing teams to load a GitHub repository, inspect its engineering map, and run Gemini-powered conversations across the codebase.",
+      "Developer onboarding and codebase Q&A web application allowing teams to load a repository, preview highlighted source files, analyze change impact, and run Gemini-powered conversations directly in chat.",
     kind: "Codebase intelligence",
     href: "https://gitex.dev",
     liveUrl: "https://gitex.dev",
     githubUrl: "https://github.com/adrian-1-cardona",
     icon: "/assets/gitex-favicon.ico",
     iconAlt: "Gitex icon",
+    previewImage: "/assets/gitex-preview.webp",
+    previewAlt: "Gitex workspace chat UI at gitex.dev",
+    previewUrlLabel: "gitex.dev",
     architecture: [
       {
-        stage: "Frontend & Workspace UI",
+        stage: "Workspace & Chat UI",
         detail:
-          "Built with TypeScript and React to manage repository onboarding workflows, chat sessions, and workspace navigation.",
+          "Built with TypeScript, React, and Next.js to coordinate repository loading, guided Q&A sessions, and interactive source file inspection.",
       },
       {
-        stage: "Codebase Q&A Engine",
+        stage: "Repository Intelligence",
         detail:
-          "Integrates the Gemini API to explain repository behavior, summarize recent changes, and map system architecture.",
+          "Integrates Gemini API with repository file previews and change-impact analysis to help engineers trace unfamiliar code paths.",
       },
       {
-        stage: "Delivery & Monitoring",
+        stage: "Delivery & Telemetry",
         detail:
-          "Automated CI/CD checks paired with Sentry instrumentation to catch issues before and after production release.",
+          "Automated CI/CD verification paired with Sentry runtime monitoring before and after production releases.",
       },
     ],
     engineeringDecisions: [
-      "Scoped core onboarding workflows around repository URLs and guided prompts (explain codebase, map architecture, review recent changes).",
-      "Paired TypeScript static typing with Sentry production error telemetry to surface runtime issues early.",
+      "Unified repository chat, inline line-range source previews, and impact analysis triggers inside a single workspace view.",
+      "Structured indexing pipelines to support incremental repository sync and code symbol intelligence while keeping production error paths observable via Sentry.",
     ],
     testingAndReliability:
-      "CI/CD verification before release combined with live Sentry error tracking in production.",
+      "Automated CI/CD verification combined with live Sentry error tracking in production.",
   },
   {
     id: "guppty",
@@ -295,40 +301,62 @@ export const PROJECTS_LIST: ProjectItem[] = [
     githubRepoName: "Guppty",
     stack: "Rust · Lexer & AST · Bytecode Compiler · Stack VM · CLI & Debugger",
     tagline:
-      "Indentation-based programming language engineered in Rust with a bytecode compiler, stack VM, and interactive debugger.",
+      "Indentation-based programming language in Rust with a bytecode compiler, stack VM, and interactive debugger.",
     problemSolved:
-      "Demonstrates clean end-to-end language implementation in Rust with clear phase separation, source error reporting, and reproducible native builds.",
+      "Delivers clean end-to-end language tooling in Rust with strict indentation lexing, zero-overhead standard VM execution, interactive debugging, and native packaging.",
     description:
-      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs into bytecode running on a stack-based virtual machine, alongside a CLI scaffolder and interactive debugger.",
+      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, alongside a tree-walking interpreter (--interp), CLI scaffolding, and breakpoint debugger.",
     kind: "Programming language",
     href: "https://adrian-1-cardona.github.io/Guppty/#installation",
     docsUrl: "https://adrian-1-cardona.github.io/Guppty/#installation",
     githubUrl: "https://github.com/adrian-1-cardona/Guppty",
     icon: "/assets/rust-logo.svg",
     iconAlt: "Guppty icon",
+    previewImage: "/assets/guppty-preview.webp",
+    previewAlt:
+      "Guppty 0.2.0 documentation covering setup, CLI commands, language syntax, and VM benchmarks",
+    previewUrlLabel: "adrian-1-cardona.github.io/Guppty",
     architecture: [
       {
         stage: "Lexing & Parsing",
         detail:
-          "Tokenizes `.gup` files enforcing strict 4-space indentation (rejecting tabs/partial indents with source errors) and constructs an AST.",
+          "Enforces 4-space indentation rules (rejecting mixed tabs or partial indents with clear source diagnostics) and lowers into an AST.",
       },
       {
-        stage: "Compiler & Dual Backends",
+        stage: "Bytecode Compiler & VM",
         detail:
-          "Compiles ASTs to bytecode for a stack-based virtual machine (default), with `--interp` retained for the tree-walking interpreter.",
+          "Compiles ASTs to bytecode for a stack-based virtual machine by default, decoupling fast dispatch from debugger hooks (--interp kept as reference interpreter).",
       },
       {
-        stage: "CLI & Debugger",
+        stage: "CLI & Interactive Debugger",
         detail:
-          "Provides `guppty new`, `init`, `check`, `run`, `build` (standalone executable output), and `debug` with source/bytecode breakpoints.",
+          "Ships guppty new, check, run, build (standalone executable packaging), and interactive source/bytecode breakpoint debugging.",
       },
     ],
     engineeringDecisions: [
-      "Centralized keyword syntax definitions (`src/syntax.rs`) and split the compiler into explicit language phases for maintainability.",
-      "Built an interactive debugger (`break`, line/function breakpoints, stepping) directly over both source lines and bytecode VM state.",
+      "Decoupled the standard VM fast path from debugger hooks so normal bytecode execution incurs 0.0% instrumentation overhead.",
+      "Centralized syntax keywords in src/syntax.rs with clean phase separation across lexer, parser, compiler, VM, and debugger.",
     ],
     testingAndReliability:
-      "Automated GitHub Actions CI/CD suite validating example programs and compiler/interpreter behavior on changes.",
+      "Automated GitHub Actions CI suite running cargo test and verifying example .gup programs against expected outputs on every change.",
+    benchmarks: [
+      {
+        label: "fib(18) Deep Recursion",
+        value: "8.57 ms VM vs 14.28 ms --interp (up to 40% faster bytecode)",
+      },
+      {
+        label: "Standard Fast Path",
+        value: "0.0% debugger overhead when detached (Apple Silicon release)",
+      },
+      {
+        label: "Debugger Attached (fib 18)",
+        value: "10.88 ms passive (+27%) · 10.56 ms active BP (+23%)",
+      },
+      {
+        label: "Tight Loop (5,000 iters)",
+        value: "7.05 ms VM · 6.39 ms interpreter · 3.39 ms fib(6)",
+      },
+    ],
   },
 ]
 
@@ -622,6 +650,8 @@ export const ASSETS = {
   mailIcon: "/assets/b382641f68b5fc26.png",
   trashIcon: "/assets/174de4e6d88e3cac.png",
   skillsIcon: "/assets/b2ff165cb8b7b910.png",
+  gitexPreview: "/assets/gitex-preview.webp",
+  gupptyPreview: "/assets/guppty-preview.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",
   resumePdf: "/adrian-cardona-resume.pdf",
   emailHref: "mailto:cardonaadrian101@gmail.com",

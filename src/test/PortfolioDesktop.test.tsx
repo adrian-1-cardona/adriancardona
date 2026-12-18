@@ -38,7 +38,9 @@ describe("PortfolioOS interactive application", () => {
     expect(
       screen.getByRole("heading", { name: "About Adrian" }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/OPENING PORTFOLIOOS/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
 
     await act(async () => {})
   })
@@ -59,17 +61,21 @@ describe("PortfolioOS interactive application", () => {
     expect(
       screen.getByRole("heading", { name: "About Adrian" }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/OPENING PORTFOLIOOS/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
 
     await act(async () => {})
   })
 
   it("allows first-time visitors to skip the opening screen immediately with a keypress", async () => {
     render(<App />)
-    expect(screen.getByText(/OPENING PORTFOLIOOS/i)).toBeInTheDocument()
+    expect(screen.getByTestId("macbook-entry-stage")).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: "Escape" })
-    expect(screen.queryByText(/OPENING PORTFOLIOOS/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "About Adrian" }),
     ).toBeInTheDocument()
@@ -243,6 +249,48 @@ describe("PortfolioOS interactive application", () => {
     })
     expect(downloadLink).toHaveAttribute("href", "/adrian-cardona-resume.pdf")
 
+    await act(async () => {})
+  })
+
+  it("drives spatial depth only when scrolling unoccupied desktop and renders real project previews + benchmarks", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    window.history.replaceState({}, "", "/?app=projects&project=guppty")
+    const { container } = render(<App />)
+
+    const gupptyPreview = screen.getByAltText(
+      /Guppty 0\.2\.0 documentation covering setup/i,
+    )
+    expect(gupptyPreview).toHaveAttribute("src", "/assets/guppty-preview.webp")
+    expect(screen.getByText("Measured benchmarks")).toBeInTheDocument()
+    expect(screen.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeInTheDocument()
+
+    const screenEl = container.querySelector(".mac-screen") as HTMLElement
+    const windowBody = container.querySelector(".work-panel") as HTMLElement
+    expect(screenEl).toBeTruthy()
+    expect(windowBody).toBeTruthy()
+
+    // Scrolling inside content window or with browser zoom modifier must not drive desktop depth
+    fireEvent.wheel(windowBody, { deltaY: 220 })
+    fireEvent.wheel(screenEl, { deltaY: 220, ctrlKey: true })
+    await act(async () => {
+      await new Promise((r) => window.setTimeout(r, 40))
+    })
+    expect(
+      Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
+    ).toBe(0)
+
+    // Scrolling unoccupied desktop wallpaper updates --desktop-depth via RAF
+    fireEvent.wheel(screenEl, { deltaY: 280 })
+    await waitFor(() => {
+      expect(
+        Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
+      ).toBeGreaterThan(0)
+    })
+
+    window.history.replaceState({}, "", "/")
     await act(async () => {})
   })
 })

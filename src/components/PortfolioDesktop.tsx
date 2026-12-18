@@ -119,6 +119,12 @@ export default function PortfolioDesktop({
     currY: number
     rafId: number | null
   }>({ targetX: 0, targetY: 0, currX: 0, currY: 0, rafId: null })
+  const depthRef = useRef<{
+    target: number
+    curr: number
+    rafId: number | null
+    easeBack: (() => void) | null
+  }>({ target: 0, curr: 0, rafId: null, easeBack: null })
 
   const notify = useCallback((message: string) => {
     setToast(message)
@@ -223,6 +229,87 @@ export default function PortfolioDesktop({
     }
   }, [effectiveReducedMotion, interactive])
 
+  // Zero-rerender RAF spatial depth when scrolling over unoccupied desktop space
+  useEffect(() => {
+    const screenEl = screenRef.current
+    if (!screenEl) return
+
+    const resetDepth = () => {
+      if (depthRef.current.rafId !== null) {
+        cancelAnimationFrame(depthRef.current.rafId)
+        depthRef.current.rafId = null
+      }
+      depthRef.current.target = 0
+      depthRef.current.curr = 0
+      depthRef.current.easeBack = null
+      screenEl.style.setProperty("--desktop-depth", "0")
+    }
+
+    if (!interactive || effectiveReducedMotion || isCoarsePointerDevice()) {
+      resetDepth()
+      return
+    }
+
+    const stepDepth = () => {
+      const d = depthRef.current
+      if (document.hidden) {
+        d.rafId = null
+        return
+      }
+      d.curr += (d.target - d.curr) * 0.1
+      screenEl.style.setProperty("--desktop-depth", d.curr.toFixed(3))
+
+      if (Math.abs(d.target - d.curr) < 0.004) {
+        d.curr = d.target
+        screenEl.style.setProperty("--desktop-depth", d.curr.toFixed(3))
+        d.rafId = null
+      } else {
+        d.rafId = requestAnimationFrame(stepDepth)
+      }
+    }
+
+    const easeDepthBack = () => {
+      if (depthRef.current.target === 0 && depthRef.current.curr === 0) return
+      depthRef.current.target = 0
+      if (depthRef.current.rafId === null) {
+        depthRef.current.rafId = requestAnimationFrame(stepDepth)
+      }
+    }
+    depthRef.current.easeBack = easeDepthBack
+
+    const onWheel = (e: WheelEvent) => {
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        document.hidden ||
+        window.innerWidth <= 720
+      ) {
+        return
+      }
+      const targetEl = e.target as HTMLElement | null
+      if (
+        targetEl?.closest(
+          ".mac-window, .desktop-bar, .menu-dropdown, .spotlight-panel, .about-mac-modal, .mac-dock, .dock-context-menu, input, textarea, select, [role='dialog']",
+        )
+      ) {
+        return
+      }
+      depthRef.current.target = Math.max(
+        0,
+        Math.min(1, depthRef.current.target + e.deltaY * 0.0018),
+      )
+      if (depthRef.current.rafId === null) {
+        depthRef.current.rafId = requestAnimationFrame(stepDepth)
+      }
+    }
+
+    window.addEventListener("wheel", onWheel, { passive: true })
+    return () => {
+      window.removeEventListener("wheel", onWheel)
+      resetDepth()
+    }
+  }, [effectiveReducedMotion, interactive])
+
   // Validate stored window bounds whenever desktop viewport resizes
   useEffect(() => {
     const onResize = () => {
@@ -252,6 +339,7 @@ export default function PortfolioDesktop({
       setWindowOpen(true)
       setWindowMinimized(false)
       setWindowFocused(true)
+      depthRef.current.easeBack?.()
     }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
@@ -262,6 +350,7 @@ export default function PortfolioDesktop({
       setWindowOpen(true)
       setWindowMinimized(false)
       setWindowFocused(true)
+      depthRef.current.easeBack?.()
 
       setRouteHistory((prev) => {
         const curr = prev[historyIndex]
@@ -499,7 +588,10 @@ export default function PortfolioDesktop({
           canGoForward={historyIndex < routeHistory.length - 1}
           onGoBack={handleGoBack}
           onGoForward={handleGoForward}
-          onFocusWindow={() => setWindowFocused(true)}
+          onFocusWindow={() => {
+            setWindowFocused(true)
+            depthRef.current.easeBack?.()
+          }}
           onChangeGeometry={(windowGeometry: WindowGeometry) =>
             onUpdatePersisted({ windowGeometry })
           }

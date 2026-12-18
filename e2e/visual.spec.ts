@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
 async function prepareDeterministicSnapshotState(page: Page) {
+  await page.route("https://static.figma.com/**", (route) => route.abort())
   await page.route("https://api.github.com/users/adrian-1-cardona/repos**", (route) =>
     route.fulfill({
       status: 200,
@@ -71,7 +72,7 @@ test.describe("Visual Regression — Desktop", () => {
     await expect(page).toHaveScreenshot("about-desktop.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime")],
-      maxDiffPixelRatio: 0.02,
+      maxDiffPixelRatio: 0.005,
     })
   })
 
@@ -85,7 +86,7 @@ test.describe("Visual Regression — Desktop", () => {
     await expect(page).toHaveScreenshot("projects-guppty-desktop.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime")],
-      maxDiffPixelRatio: 0.02,
+      maxDiffPixelRatio: 0.005,
     })
   })
 
@@ -99,7 +100,7 @@ test.describe("Visual Regression — Desktop", () => {
     await expect(page).toHaveScreenshot("experience-desktop.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime"), page.locator(".calendar-app-icon")],
-      maxDiffPixelRatio: 0.02,
+      maxDiffPixelRatio: 0.005,
     })
   })
 })
@@ -119,7 +120,7 @@ test.describe("Visual Regression — Mobile", () => {
     await expect(page).toHaveScreenshot("about-mobile.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime")],
-      maxDiffPixelRatio: 0.02,
+      maxDiffPixelRatio: 0.005,
     })
   })
 
@@ -131,7 +132,7 @@ test.describe("Visual Regression — Mobile", () => {
     await expect(page).toHaveScreenshot("projects-mobile.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime")],
-      maxDiffPixelRatio: 0.02,
+      maxDiffPixelRatio: 0.005,
     })
   })
 })

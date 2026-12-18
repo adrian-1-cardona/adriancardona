@@ -38,6 +38,8 @@ for (const file of [
   "assets/apple-logo.svg",
   "assets/rust-logo.svg",
   "assets/gitex-favicon.ico",
+  "assets/gitex-preview.webp",
+  "assets/guppty-preview.webp",
 ]) {
   try {
     if (!(await stat(path.join(root, file))).size) {
