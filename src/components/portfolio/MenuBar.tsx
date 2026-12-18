@@ -5,18 +5,31 @@ import {
   PORTFOLIO_TABS,
   type TabId,
 } from "@/data/portfolioOsData"
+import {
+  ENVIRONMENT_PRESETS,
+  type TimeOfDay,
+  type WallpaperMode,
+} from "@/lib/environment"
+import type { StartupMode } from "@/lib/persistence"
 
-type ActiveMenu =
-  | "apple"
-  | "file"
-  | "edit"
-  | "view"
-  | "go"
-  | "window"
-  | "help"
-  | "wifi"
-  | "control"
-  | null
+type ActiveMenu = "apple" | "file" | "edit" | "view" | "go" | "window" | "help" | "wifi" | "control" | null
+
+const LEADING_MENU_KEYS = [
+  "file",
+  "edit",
+  "view",
+  "go",
+  "window",
+  "help",
+] as const
+
+const WALLPAPER_OPTIONS: { id: WallpaperMode, label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "morning", label: "Morning" },
+  { id: "day", label: "Daytime" },
+  { id: "sunset", label: "Sunset" },
+  { id: "night", label: "Night" },
+]
 
 interface MenuBarProps {
   activeTab: TabId
@@ -25,7 +38,14 @@ interface MenuBarProps {
   maximized: boolean
   openToOpportunities: boolean
   brightness: number
+  wallpaperMode: WallpaperMode
+  effectiveAtmosphere: TimeOfDay
+  reducedMotion: boolean
+  startupMode: StartupMode
   onChangeBrightness: (value: number) => void
+  onChangeWallpaperMode: (mode: WallpaperMode) => void
+  onToggleReducedMotion: () => void
+  onChangeStartupMode: (mode: StartupMode) => void
   onSelectTab: (tab: TabId) => void
   onOpenWindow: () => void
   onCloseWindow: () => void
@@ -34,9 +54,30 @@ interface MenuBarProps {
   onCenterWindow: () => void
   onToggleOpportunities: () => void
   onOpenSpotlight: () => void
+  onCopyShareUrl: () => void
   onReplayIntro: () => void
   onView3DMacBook: () => void
   onNotify: (message: string) => void
+}
+
+function getFormattedClock() {
+  const now = new Date()
+  return {
+    date: now
+      .toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+      .replace(",", ""),
+    time: now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    full: now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }),
+  }
 }
 
 export default function MenuBar({
@@ -46,7 +87,14 @@ export default function MenuBar({
   maximized,
   openToOpportunities,
   brightness,
+  wallpaperMode,
+  effectiveAtmosphere,
+  reducedMotion,
+  startupMode,
   onChangeBrightness,
+  onChangeWallpaperMode,
+  onToggleReducedMotion,
+  onChangeStartupMode,
   onSelectTab,
   onOpenWindow,
   onCloseWindow,
@@ -55,35 +103,60 @@ export default function MenuBar({
   onCenterWindow,
   onToggleOpportunities,
   onOpenSpotlight,
+  onCopyShareUrl,
   onReplayIntro,
   onView3DMacBook,
   onNotify,
 }: MenuBarProps) {
   const [activeMenu, setActiveMenu] = useState<ActiveMenu>(null)
   const [showAboutMac, setShowAboutMac] = useState(false)
-  const formatDate = () =>
-    new Date().toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    }).replace(",", "")
-
-  const formatTime = () =>
-    new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-
-  const [dateText, setDateText] = useState(formatDate)
-  const [timeText, setTimeText] = useState(formatTime)
+  const [online, setOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  )
+  const [clock, setClock] = useState(getFormattedClock)
   const barRef = useRef<HTMLDivElement>(null)
+  const menuPopupRef = useRef<HTMLDivElement>(null)
 
   const currentTabMeta =
     PORTFOLIO_TABS.find((t) => t.id === activeTab) ?? PORTFOLIO_TABS[0]
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setDateText(formatDate())
-      setTimeText(formatTime())
-    }, 15000)
-    return () => window.clearInterval(id)
+    let timerId: number | null = null
+    const scheduleNextTick = () => {
+      setClock(getFormattedClock())
+      const now = new Date()
+      const msUntilNextMinute =
+        (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 60
+      timerId = window.setTimeout(
+        scheduleNextTick,
+        Math.max(500, msUntilNextMinute),
+      )
+    }
+    const now = new Date()
+    const msUntilFirst =
+      (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 60
+    timerId = window.setTimeout(scheduleNextTick, Math.max(500, msUntilFirst))
+
+    const onVisibility = () => {
+      if (!document.hidden) setClock(getFormattedClock())
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [])
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true)
+    const onOffline = () => setOnline(false)
+    window.addEventListener("online", onOnline)
+    window.addEventListener("offline", onOffline)
+    return () => {
+      window.removeEventListener("online", onOnline)
+      window.removeEventListener("offline", onOffline)
+    }
   }, [])
 
   useEffect(() => {
@@ -94,17 +167,48 @@ export default function MenuBar({
         setShowAboutMac(false)
       }
     }
-    const handleEsc = (e: KeyboardEvent) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setActiveMenu(null)
         setShowAboutMac(false)
+        return
+      }
+      if (!activeMenu || activeMenu === "wifi" || activeMenu === "control") {
+        return
+      }
+      const order: ActiveMenu[] = ["apple", ...LEADING_MENU_KEYS]
+      const currentIdx = order.indexOf(activeMenu)
+      if (e.key === "ArrowRight" && currentIdx !== -1) {
+        e.preventDefault()
+        setActiveMenu(order[(currentIdx + 1) % order.length])
+      } else if (e.key === "ArrowLeft" && currentIdx !== -1) {
+        e.preventDefault()
+        setActiveMenu(order[(currentIdx - 1 + order.length) % order.length])
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const items = Array.from(
+          menuPopupRef.current?.querySelectorAll<HTMLElement>(
+            "button:not([disabled]), a[href]",
+          ) ?? [],
+        )
+        if (items.length === 0) return
+        e.preventDefault()
+        const idx = items.indexOf(document.activeElement as HTMLElement)
+        const nextIdx =
+          e.key === "ArrowDown"
+            ? idx === -1
+              ? 0
+              : (idx + 1) % items.length
+            : idx === -1
+              ? items.length - 1
+              : (idx - 1 + items.length) % items.length
+        items[nextIdx].focus()
       }
     }
     window.addEventListener("pointerdown", handleOutside)
-    window.addEventListener("keydown", handleEsc)
+    window.addEventListener("keydown", handleKey)
     return () => {
       window.removeEventListener("pointerdown", handleOutside)
-      window.removeEventListener("keydown", handleEsc)
+      window.removeEventListener("keydown", handleKey)
     }
   }, [activeMenu, showAboutMac])
 
@@ -123,52 +227,58 @@ export default function MenuBar({
     }
   }
 
-  const menuTitles: Record<Exclude<ActiveMenu, null | "wifi" | "control">, string> = {
-    apple: "Apple",
-    file: "File",
-    edit: "Edit",
-    view: "View",
-    go: "Go",
-    window: "Window",
-    help: "Help",
-  }
+  const menuTitles: Record<Exclude<ActiveMenu, null | "wifi" | "control">, string> =
+    {
+      apple: "Apple",
+      file: "File",
+      edit: "Edit",
+      view: "View",
+      go: "Go",
+      window: "Window",
+      help: "Help",
+    }
 
   return (
-    <div ref={barRef} className="desktop-bar">
-      <div className="menu-leading">
+    <header ref={barRef} className="desktop-bar">
+      <nav className="menu-leading" aria-label="Application menu bar">
         <button
           type="button"
           className={`apple-menu${activeMenu === "apple" ? " selected" : ""}`}
           aria-label="Apple menu"
+          aria-haspopup="menu"
+          aria-expanded={activeMenu === "apple"}
           onClick={() => toggleMenu("apple")}
         >
-          <img alt="Apple menu" src={ASSETS.appleLogo} />
+          <img alt="" src={ASSETS.appleLogo} />
         </button>
 
         <strong>{currentTabMeta.appName}</strong>
 
-        {(["file", "edit", "view", "go", "window", "help"] as const).map(
-          (key) => (
-            <button
-              key={key}
-              type="button"
-              className={activeMenu === key ? "selected" : ""}
-              onClick={() => toggleMenu(key)}
-            >
-              {menuTitles[key]}
-            </button>
-          ),
-        )}
-      </div>
+        {LEADING_MENU_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={activeMenu === key}
+            className={activeMenu === key ? "selected" : ""}
+            onClick={() => toggleMenu(key)}
+          >
+            {menuTitles[key]}
+          </button>
+        ))}
+      </nav>
 
       <div className="menu-trailing">
         <button
           type="button"
           className={`menu-tray-btn${activeMenu === "wifi" ? " selected" : ""}`}
-          aria-label="Wi-Fi status"
+          aria-label={
+            online ? "Network status: Online" : "Network status: Offline"
+          }
+          aria-expanded={activeMenu === "wifi"}
           onClick={() => toggleMenu("wifi")}
         >
-          <img alt="Wi-Fi" src={ASSETS.wifiIcon} />
+          <img alt="" src={ASSETS.wifiIcon} />
         </button>
 
         <button
@@ -186,30 +296,28 @@ export default function MenuBar({
 
         <button
           type="button"
-          className={`menu-tray-btn${activeMenu === "control" ? " selected" : ""}`}
+          className={`menu-tray-btn${
+            activeMenu === "control" ? " selected" : ""
+          }`}
           aria-label="Control Center"
+          aria-expanded={activeMenu === "control"}
           onClick={() => toggleMenu("control")}
         >
-          <img alt="Control Center" src={ASSETS.controlCenterIcon} />
+          <img alt="" src={ASSETS.controlCenterIcon} />
         </button>
 
-        <time
-          className="menu-datetime"
-          title={new Date().toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "short",
-            day: "numeric",
-          })}
-        >
-          <span className="menu-date">{dateText}</span>
-          <span>{timeText}</span>
+        <time className="menu-datetime" title={clock.full}>
+          <span className="menu-date">{clock.date}</span>
+          <span>{clock.time}</span>
         </time>
       </div>
 
       {activeMenu && activeMenu !== "wifi" && activeMenu !== "control" && (
         <div
+          ref={menuPopupRef}
           className={`menu-dropdown menu-pos-${activeMenu}`}
           role="menu"
+          aria-label={`${menuTitles[activeMenu]} menu`}
         >
           <strong>{menuTitles[activeMenu]}</strong>
 
@@ -217,6 +325,7 @@ export default function MenuBar({
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   setShowAboutMac(true)
@@ -226,6 +335,7 @@ export default function MenuBar({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onView3DMacBook()
@@ -235,6 +345,7 @@ export default function MenuBar({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onReplayIntro()
@@ -243,8 +354,12 @@ export default function MenuBar({
                 Replay Entrance
               </button>
               <span className="dock-menu-separator" />
-              <button type="button" onClick={() => setActiveMenu(null)}>
-                Done
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setActiveMenu(null)}
+              >
+                Close Menu
               </button>
             </>
           )}
@@ -254,13 +369,25 @@ export default function MenuBar({
               <a
                 href={ASSETS.resumePdf}
                 download=""
+                role="menuitem"
                 onClick={() => setActiveMenu(null)}
               >
-                Download Resume
+                Download Resume PDF
               </a>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setActiveMenu(null)
+                  onCopyShareUrl()
+                }}
+              >
+                Copy Share Link
+              </button>
               {(!windowOpen || windowMinimized) && (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setActiveMenu(null)
                     onOpenWindow()
@@ -271,6 +398,7 @@ export default function MenuBar({
               )}
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onCloseWindow()
@@ -285,6 +413,7 @@ export default function MenuBar({
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() =>
                   copyText(ABOUT_COPY.profileDetail.email, "email address")
                 }
@@ -293,15 +422,21 @@ export default function MenuBar({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() =>
                   copyText(ABOUT_COPY.profileDetail.linkedinUrl, "LinkedIn URL")
                 }
               >
                 Copy LinkedIn URL
               </button>
-              <span className="dock-menu-separator" />
-              <button type="button" onClick={() => setActiveMenu(null)}>
-                Done
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() =>
+                  copyText(ABOUT_COPY.profileDetail.githubUrl, "GitHub URL")
+                }
+              >
+                Copy GitHub URL
               </button>
             </>
           )}
@@ -310,6 +445,7 @@ export default function MenuBar({
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onToggleMaximize()
@@ -319,6 +455,19 @@ export default function MenuBar({
               </button>
               <button
                 type="button"
+                role="menuitem"
+                onClick={() => {
+                  setActiveMenu(null)
+                  onToggleReducedMotion()
+                }}
+              >
+                {reducedMotion
+                  ? "Use Standard Motion"
+                  : "Enable Reduced Motion"}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onView3DMacBook()
@@ -326,36 +475,36 @@ export default function MenuBar({
               >
                 Zoom Out to MacBook
               </button>
-              <span className="dock-menu-separator" />
-              <button type="button" onClick={() => setActiveMenu(null)}>
-                Done
-              </button>
             </>
           )}
 
           {activeMenu === "go" && (
             <>
-              {PORTFOLIO_TABS.map((tab) => (
+              {PORTFOLIO_TABS.map((tab, idx) => (
                 <button
                   key={tab.id}
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setActiveMenu(null)
                     onSelectTab(tab.id)
                   }}
                 >
-                  {tab.sidebarLabel}
+                  <span>{tab.sidebarLabel}</span>
+                  <small className="menu-shortcut">⌘{idx + 1}</small>
                 </button>
               ))}
               <span className="dock-menu-separator" />
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onOpenSpotlight()
                 }}
               >
-                Spotlight Search (⌘K)
+                <span>Spotlight Search</span>
+                <small className="menu-shortcut">⌘K</small>
               </button>
             </>
           )}
@@ -364,6 +513,7 @@ export default function MenuBar({
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onMinimizeWindow()
@@ -373,25 +523,28 @@ export default function MenuBar({
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onToggleMaximize()
                 }}
               >
-                Zoom
+                {maximized ? "Restore Window Size" : "Zoom Window"}
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onCenterWindow()
                 }}
               >
-                Center Window
+                Reset Window Position
               </button>
               {(!windowOpen || windowMinimized) && (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setActiveMenu(null)
                     onOpenWindow()
@@ -407,6 +560,7 @@ export default function MenuBar({
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setActiveMenu(null)
                   onOpenSpotlight()
@@ -414,31 +568,55 @@ export default function MenuBar({
               >
                 Search Portfolio (⌘K)
               </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setActiveMenu(null)
+                  onCopyShareUrl()
+                }}
+              >
+                Copy Current Section URL
+              </button>
               <a
                 href={ASSETS.emailHref}
+                role="menuitem"
                 onClick={() => setActiveMenu(null)}
               >
                 Email Adrian
               </a>
-              <span className="dock-menu-separator" />
-              <button type="button" onClick={() => setActiveMenu(null)}>
-                Done
-              </button>
             </>
           )}
         </div>
       )}
 
       {activeMenu === "wifi" && (
-        <div className="menu-dropdown menu-trailing-popover" role="dialog">
-          <strong>Wi-Fi</strong>
+        <div
+          className="menu-dropdown menu-trailing-popover"
+          role="dialog"
+          aria-label="Network Status"
+        >
+          <strong>Connection</strong>
           <div className="popover-status-row">
-            <span>portfolioOS-5G</span>
-            <span className="popover-pill">Connected</span>
+            <span>adriancardona.tech</span>
+            <span className={`popover-pill${online ? "" : " offline"}`}>
+              {online ? "Online" : "Offline"}
+            </span>
           </div>
           <small className="popover-hint">
-            San Luis Obispo, California · Cal Poly
+            Section: {currentTabMeta.sidebarLabel} ·{" "}
+            {ENVIRONMENT_PRESETS[effectiveAtmosphere].label} atmosphere
           </small>
+          <span className="dock-menu-separator" />
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMenu(null)
+              onCopyShareUrl()
+            }}
+          >
+            Copy Shareable Link
+          </button>
         </div>
       )}
 
@@ -446,11 +624,14 @@ export default function MenuBar({
         <div
           className="menu-dropdown menu-trailing-popover control-center-popover"
           role="dialog"
+          aria-label="Control Center"
         >
           <strong>Control Center</strong>
+
           <button
             type="button"
             className="control-toggle-row"
+            aria-pressed={openToOpportunities}
             onClick={onToggleOpportunities}
           >
             <span>Open to opportunities</span>
@@ -461,10 +642,85 @@ export default function MenuBar({
             </span>
           </button>
 
+          <button
+            type="button"
+            className="control-toggle-row"
+            aria-pressed={reducedMotion}
+            onClick={onToggleReducedMotion}
+          >
+            <span>Reduce Motion</span>
+            <span className={`control-badge${reducedMotion ? " on" : ""}`}>
+              {reducedMotion ? "On" : "Off"}
+            </span>
+          </button>
+
+          <div className="control-group-block">
+            <div className="control-group-header">
+              <span>Atmosphere</span>
+              <small>
+                {wallpaperMode === "auto"
+                  ? `Auto · ${ENVIRONMENT_PRESETS[effectiveAtmosphere].label}`
+                  : ENVIRONMENT_PRESETS[effectiveAtmosphere].label}
+              </small>
+            </div>
+            <div
+              className="control-chip-grid"
+              role="group"
+              aria-label="Wallpaper atmosphere"
+            >
+              {WALLPAPER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={wallpaperMode === opt.id}
+                  className={wallpaperMode === opt.id ? "selected" : ""}
+                  onClick={() => onChangeWallpaperMode(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="control-group-block">
+            <div className="control-group-header">
+              <span>Startup 3D Intro</span>
+              <small>
+                {startupMode === "auto"
+                  ? "1st visit"
+                  : startupMode === "always"
+                    ? "Always"
+                    : "Skip"}
+              </small>
+            </div>
+            <div
+              className="control-chip-grid cols-3"
+              role="group"
+              aria-label="Startup animation preference"
+            >
+              {([
+                { id: "auto", label: "Auto" },
+                { id: "always", label: "Always" },
+                { id: "skip", label: "Skip" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={startupMode === opt.id}
+                  className={startupMode === opt.id ? "selected" : ""}
+                  onClick={() => onChangeStartupMode(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="control-slider-row">
-            <span>Display Brightness</span>
+            <span>Display Brightness ({brightness}%)</span>
             <input
               type="range"
+              aria-label="Display brightness"
               min={70}
               max={115}
               value={brightness}
@@ -496,7 +752,12 @@ export default function MenuBar({
       )}
 
       {showAboutMac && (
-        <div className="about-mac-modal" role="dialog" aria-label="About This Mac">
+        <div
+          className="about-mac-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="About This Mac"
+        >
           <div className="about-mac-dot-bar">
             <button
               type="button"
@@ -522,6 +783,12 @@ export default function MenuBar({
                 <span>School</span>
                 <strong>Cal Poly SLO &apos;27</strong>
               </div>
+              <div>
+                <span>Atmosphere</span>
+                <strong>
+                  {ENVIRONMENT_PRESETS[effectiveAtmosphere].label}
+                </strong>
+              </div>
             </div>
             <button
               type="button"
@@ -536,6 +803,6 @@ export default function MenuBar({
           </div>
         </div>
       )}
-    </div>
+    </header>
   )
 }

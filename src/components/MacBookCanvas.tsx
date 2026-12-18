@@ -9,25 +9,31 @@ export type EntryStage = "entering" | "inside" | "outside"
 
 interface MacBookCanvasProps {
   stage: EntryStage
+  reducedMotion?: boolean
   onEnterComplete: () => void
   onRequestEnter: () => void
 }
 
 export default function MacBookCanvas({
   stage,
+  reducedMotion: reducedMotionProp,
   onEnterComplete,
   onRequestEnter,
 }: MacBookCanvasProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [unavailable, setUnavailable] = useState(false)
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null)
   const [lidOpen, setLidOpen] = useState(true)
 
   const stageRef = useRef<EntryStage>(stage)
-  stageRef.current = stage
+  const reducedMotionRef = useRef<boolean>(Boolean(reducedMotionProp))
   const onEnterCompleteRef = useRef(onEnterComplete)
-  onEnterCompleteRef.current = onEnterComplete
   const onRequestEnterRef = useRef(onRequestEnter)
-  onRequestEnterRef.current = onRequestEnter
+
+  useEffect(() => {
+    stageRef.current = stage
+    reducedMotionRef.current = Boolean(reducedMotionProp)
+    onEnterCompleteRef.current = onEnterComplete
+    onRequestEnterRef.current = onRequestEnter
+  }, [stage, reducedMotionProp, onEnterComplete, onRequestEnter])
 
   const controlsRef = useRef<{
     triggerStage: (nextStage: EntryStage) => void
@@ -36,7 +42,7 @@ export default function MacBookCanvas({
   } | null>(null)
 
   useEffect(() => {
-    const container = containerRef.current
+    const container = containerEl
     if (!container) return
 
     const reducedMotion = window.matchMedia(
@@ -60,7 +66,6 @@ export default function MacBookCanvas({
         powerPreference: "high-performance",
       })
     } catch {
-      setUnavailable(true)
       onEnterCompleteRef.current()
       return
     }
@@ -82,15 +87,13 @@ export default function MacBookCanvas({
       viewWidth = w
       viewHeight = h
       const mobile = w <= 760
-      const desired = mobile
-        ? Math.min(window.devicePixelRatio || 1, 2.5)
-        : Math.max(window.devicePixelRatio || 1, 3840 / w)
+      const desired = Math.min(window.devicePixelRatio || 1, 2)
       const ratio = Math.min(
         desired,
         renderLimit / w,
         renderLimit / h,
-        Math.sqrt((mobile ? 3000000 : 10000000) / (w * h)),
-        3,
+        Math.sqrt((mobile ? 2500000 : 4000000) / (w * h)),
+        2,
       )
       renderer.setPixelRatio(ratio)
       renderer.setSize(w, h)
@@ -186,12 +189,12 @@ export default function MacBookCanvas({
 
     const state = {
       ...baseState(),
-      rx: 0.24,
-      ry: 0.44,
-      rz: -0.05,
-      lid: 0,
-      cy: 0.65,
-      cz: 5.3,
+      rx: 0.12,
+      ry: 0.16,
+      rz: 0,
+      lid: -0.02,
+      cy: 0.5,
+      cz: 5.0,
       lookY: 0.1,
       zoom: 0,
     }
@@ -214,20 +217,16 @@ export default function MacBookCanvas({
     const framedTarget = new THREE.Vector3()
     const zoomCamPos = new THREE.Vector3()
     const lookTarget = new THREE.Vector3()
-    const startedAt = performance.now()
-
     const renderFrame = () => {
       if (disposed) return
-      const t = (performance.now() - startedAt) / 1000
       pointer.currX += (pointer.targetX - pointer.currX) * 0.08
       pointer.currY += (pointer.targetY - pointer.currY) * 0.08
 
-      const damping = 1 - state.zoom
-      const floatAmt = reducedMotion ? 0 : Math.sin(t * 0.9) * 0.015 * damping
+      const damping = stageRef.current === "outside" ? 1 - state.zoom : 0
       const tiltRy = pointer.currX * 0.24 * damping
       const tiltRx = pointer.currY * 0.12 * damping
 
-      hardware.laptopGroup.position.set(state.x, state.y + floatAmt, 0)
+      hardware.laptopGroup.position.set(state.x, state.y, 0)
       hardware.laptopGroup.scale.setScalar(state.scale)
       hardware.laptopGroup.rotation.set(
         state.rx + tiltRx,
@@ -258,7 +257,9 @@ export default function MacBookCanvas({
         const coverDist =
           Math.min(worldScreenH / (2 * tanY), worldScreenW / (2 * tanX)) * 0.94
 
-        zoomCamPos.copy(screenWorldCenter).addScaledVector(screenNormal, coverDist)
+        zoomCamPos
+          .copy(screenWorldCenter)
+          .addScaledVector(screenNormal, coverDist)
         camera.position.lerpVectors(framedCamPos, zoomCamPos, state.zoom)
         lookTarget.lerpVectors(framedTarget, screenWorldCenter, state.zoom)
         camera.aspect = activeAspect
@@ -270,7 +271,7 @@ export default function MacBookCanvas({
       const overlayOpacity =
         stageRef.current === "inside"
           ? 1
-          : THREE.MathUtils.clamp((state.zoom - 0.84) / 0.14, 0, 1)
+          : THREE.MathUtils.clamp((state.zoom - 0.68) / 0.32, 0, 1)
       document.documentElement.style.setProperty(
         "--entry-opacity",
         String(overlayOpacity),
@@ -310,22 +311,23 @@ export default function MacBookCanvas({
 
     const playEntrance = () => {
       activeTween?.kill()
-      if (reducedMotion) {
+      if (reducedMotion || reducedMotionRef.current) {
         state.zoom = 1
         state.lid = -1.64
         renderFrame()
+        document.documentElement.style.setProperty("--entry-opacity", "1")
         onEnterCompleteRef.current()
         return
       }
       startLoop()
       Object.assign(state, {
         ...baseState(),
-        rx: 0.24,
-        ry: 0.44,
-        rz: -0.05,
-        lid: 0,
-        cy: 0.65,
-        cz: 5.3,
+        rx: 0.12,
+        ry: 0.16,
+        rz: 0,
+        lid: -0.02,
+        cy: 0.5,
+        cz: 5.0,
         zoom: 0,
       })
       setLidOpen(true)
@@ -334,7 +336,7 @@ export default function MacBookCanvas({
           onEnterCompleteRef.current()
         },
       })
-      // 1. Rotate face-on & swing the Space Black lid open
+      // 1. Open lid smoothly while squaring directly toward display
       tl.to(
         state,
         {
@@ -342,22 +344,22 @@ export default function MacBookCanvas({
           ry: 0,
           rz: 0,
           lid: -1.64,
-          cy: 0.42,
-          duration: 1.0,
+          cy: 0.4,
+          duration: 0.52,
           ease: "power2.out",
         },
-        0.08,
+        0.02,
       )
-      // 2. Dive straight into the Liquid Retina display
+      // 2. Clean glide into the Retina display
       tl.to(
         state,
         {
           zoom: 1,
           cy: 0.35,
-          duration: 1.45,
+          duration: 0.86,
           ease: "power3.inOut",
         },
-        0.92,
+        0.46,
       )
       activeTween = tl
     }
@@ -476,9 +478,18 @@ export default function MacBookCanvas({
       if (!loopRunning && stageRef.current !== "inside") renderFrame()
     }
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopLoop()
+      } else if (stageRef.current !== "inside") {
+        startLoop()
+      }
+    }
+
     window.addEventListener("pointermove", handlePointerMove)
     window.addEventListener("wheel", handleWheel, { passive: false })
     window.addEventListener("resize", handleResize)
+    document.addEventListener("visibilitychange", handleVisibility)
 
     // Initial mount behavior
     if (stageRef.current === "entering") {
@@ -496,6 +507,7 @@ export default function MacBookCanvas({
       window.removeEventListener("pointermove", handlePointerMove)
       window.removeEventListener("wheel", handleWheel)
       window.removeEventListener("resize", handleResize)
+      document.removeEventListener("visibilitychange", handleVisibility)
       screenAsset.dispose()
       hardware.dispose()
       scene.environment?.dispose()
@@ -505,7 +517,7 @@ export default function MacBookCanvas({
       renderer.domElement.remove()
       controlsRef.current = null
     }
-  }, [])
+  }, [containerEl])
 
   useEffect(() => {
     controlsRef.current?.triggerStage(stage)
@@ -514,24 +526,22 @@ export default function MacBookCanvas({
   useEffect(() => {
     if (stage !== "entering") return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault()
-        controlsRef.current?.skipIntro()
-      }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift") return
+      e.preventDefault()
+      controlsRef.current?.skipIntro()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [stage])
 
-  if (unavailable) return null
-
   return (
     <div
       className={`macbook-stage stage-${stage}`}
+      data-testid="macbook-entry-stage"
       aria-hidden={stage === "inside"}
     >
       <div
-        ref={containerRef}
+        ref={setContainerEl}
         className="macbook-canvas"
         onClick={() => {
           if (stage === "entering") controlsRef.current?.skipIntro()
@@ -541,16 +551,6 @@ export default function MacBookCanvas({
           }
         }}
       />
-
-      {stage === "entering" && (
-        <div className="boot-overlay">
-          <div className="boot-label">
-            <span className="boot-dot" />
-            <span>OPENING PORTFOLIOOS…</span>
-            <small>CLICK ANYWHERE TO ENTER</small>
-          </div>
-        </div>
-      )}
 
       {stage === "outside" && (
         <div className="outside-hud">
@@ -562,7 +562,7 @@ export default function MacBookCanvas({
               controlsRef.current?.skipIntro()
             }}
           >
-            Enter portfolioOS
+            Enter Desktop
           </button>
           <button
             type="button"
@@ -571,9 +571,6 @@ export default function MacBookCanvas({
           >
             {lidOpen ? "Close Lid" : "Open Lid"}
           </button>
-          <span className="outside-hint">
-            Move cursor to inspect · Scroll or click MacBook to enter
-          </span>
         </div>
       )}
     </div>

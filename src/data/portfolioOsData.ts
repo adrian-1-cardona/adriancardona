@@ -39,7 +39,9 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "slo",
       "san luis obispo",
       "gpa",
+      "may 2027",
       "opportunities",
+      "github",
       "linkedin",
       "email",
     ],
@@ -53,21 +55,24 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     dockIcon: "/assets/8ce9dfb7684a7bdf.png",
     dockLabel: "Projects",
     dockAriaLabel: "Show projects",
-    searchSubtitle: "Guppty and Gitex",
+    searchSubtitle: "Gitex and Guppty",
     keywords: [
       "projects",
       "selected work",
       "finder",
-      "guppty",
       "gitex",
+      "guppty",
       "rust",
       "compiler",
       "interpreter",
+      "bytecode",
+      "vm",
       "typescript",
       "react",
       "gemini",
       "sentry",
       "codebase",
+      "onboarding",
     ],
   },
   {
@@ -79,7 +84,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     dockIcon: "",
     dockLabel: "Experience",
     dockAriaLabel: "Show experience",
-    searchSubtitle: "Four roles",
+    searchSubtitle: "Four engineering & research roles",
     keywords: [
       "experience",
       "work",
@@ -92,8 +97,14 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "power automate",
       "onedrive",
       "drupal",
+      "58000",
+      "455 gb",
       "csse",
       "ray rllib",
+      "overcooked",
+      "pygame",
+      "streamlit",
+      "pytest",
       "fafsa",
       "foundation",
       "rag",
@@ -133,6 +144,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "docker",
       "github actions",
       "sentry",
+      "power automate",
       "llamaindex",
       "gemini",
       "reinforcement learning",
@@ -161,9 +173,13 @@ export const DOCK_APP_ORDER: TabId[] = [
 ]
 
 export const ABOUT_COPY = {
+  intro:
+    "I'm a software engineer and undergraduate researcher at Cal Poly San Luis Obispo, graduating in May 2027. I'm interested in building developer tools, reliable software systems, and intelligent applications.",
+  seeking:
+    "Seeking software engineering and applied AI internships or full-time engineering roles (Graduating May 2027).",
   profileRow: {
     name: "Adrian Cardona",
-    subtitle: "Software Engineer · AI Researcher",
+    subtitle: "Software Engineer · Undergraduate Researcher",
     icon: "/assets/a0a65a6d1bf30335.png",
   },
   educationRow: {
@@ -173,22 +189,24 @@ export const ABOUT_COPY = {
   },
   availability: {
     title: "Open to opportunities",
-    subtitle: "Software engineering and AI roles",
+    subtitle: "Software engineering & AI roles · Graduating May 2027",
   },
   profileDetail: {
     title: "Profile",
     name: "Adrian Cardona",
-    bio: "Software engineer building developer tools and intelligent systems.",
+    bio: "Software engineer and undergraduate researcher at Cal Poly San Luis Obispo building developer tools, reliable software systems, and intelligent applications.",
     email: "cardonaadrian101@gmail.com",
-    linkedinHandle: "adrian-cardona",
+    linkedinHandle: "linkedin.com/in/adrian-cardona",
     linkedinUrl: "https://linkedin.com/in/adrian-cardona",
+    githubHandle: "github.com/adrian-1-cardona",
+    githubUrl: "https://github.com/adrian-1-cardona",
     location: "San Luis Obispo, California",
   },
   educationDetail: {
     title: "Education",
     school: "Cal Poly San Luis Obispo",
     degree: "Bachelor of Science in Computer Science",
-    graduation: "May 2027",
+    graduation: "Expected May 2027",
     gpa: "3.5 / 4.0",
     location: "San Luis Obispo, California",
   },
@@ -198,41 +216,147 @@ export const ABOUT_COPY = {
     graduationShort: "Graduating May 2027",
     icon: "/assets/095de492256868bb.png",
   },
+} as const
+
+export interface ProjectArchitectureStage {
+  stage: string
+  detail: string
 }
 
 export interface ProjectItem {
   id: string
   name: string
+  featured?: boolean
+  githubRepoName?: string
   stack: string
+  tagline: string
   description: string
+  problemSolved: string
   kind: string
   href: string
+  liveUrl?: string
+  docsUrl?: string
+  githubUrl: string
   icon: string
   iconAlt: string
+  previewImage: string
+  previewAlt: string
+  previewUrlLabel: string
+  architecture: ProjectArchitectureStage[]
+  engineeringDecisions: string[]
+  testingAndReliability: string
+  /** Optional structured slots reserved for future verified additions (never shown unless populated cleanly) */
+  benchmarks?: { label: string, value: string }[]
 }
 
 export const PROJECTS_LIST: ProjectItem[] = [
   {
-    id: "guppty",
-    name: "Guppty",
-    stack: "Rust · Compiler · Interpreter",
-    description:
-      "A programming language built from the ground up in Rust, complete with a compiler, interpreter, and automated CI testing.",
-    kind: "Programming language",
-    href: "https://adrian-1-cardona.github.io/Guppty/#installation",
-    icon: "/assets/rust-logo.svg",
-    iconAlt: "Guppty icon",
-  },
-  {
     id: "gitex",
     name: "Gitex",
-    stack: "TypeScript · React · Gemini",
+    featured: true,
+    stack: "TypeScript · React · Next.js · Gemini API · CI/CD · Sentry",
+    tagline:
+      "Developer onboarding & repository intelligence workspace built with TypeScript, React, Next.js, and Gemini API.",
+    problemSolved:
+      "Helps engineers and onboarding teammates understand unfamiliar GitHub repositories through interactive chat, file source inspection, and impact analysis.",
     description:
-      "A codebase Q&A app that helps developers understand unfamiliar repositories, with CI/CD and Sentry monitoring built in.",
+      "Developer onboarding and codebase Q&A web application allowing teams to load a repository, preview highlighted source files, analyze change impact, and run Gemini-powered conversations directly in chat.",
     kind: "Codebase intelligence",
     href: "https://gitex.dev",
+    liveUrl: "https://gitex.dev",
+    githubUrl: "https://github.com/adrian-1-cardona",
     icon: "/assets/gitex-favicon.ico",
     iconAlt: "Gitex icon",
+    previewImage: "/assets/gitex-preview.webp",
+    previewAlt: "Gitex workspace chat UI at gitex.dev",
+    previewUrlLabel: "gitex.dev",
+    architecture: [
+      {
+        stage: "Workspace & Chat UI",
+        detail:
+          "Built with TypeScript, React, and Next.js to coordinate repository loading, guided Q&A sessions, and interactive source file inspection.",
+      },
+      {
+        stage: "Repository Intelligence",
+        detail:
+          "Integrates Gemini API with repository file previews and change-impact analysis to help engineers trace unfamiliar code paths.",
+      },
+      {
+        stage: "Delivery & Telemetry",
+        detail:
+          "Automated CI/CD verification paired with Sentry runtime monitoring before and after production releases.",
+      },
+    ],
+    engineeringDecisions: [
+      "Unified repository chat, inline line-range source previews, and impact analysis triggers inside a single workspace view.",
+      "Structured indexing pipelines to support incremental repository sync and code symbol intelligence while keeping production error paths observable via Sentry.",
+    ],
+    testingAndReliability:
+      "Automated CI/CD verification combined with live Sentry error tracking in production.",
+  },
+  {
+    id: "guppty",
+    name: "Guppty",
+    featured: true,
+    githubRepoName: "Guppty",
+    stack: "Rust · Lexer & AST · Bytecode Compiler · Stack VM · CLI & Debugger",
+    tagline:
+      "Indentation-based programming language in Rust with a bytecode compiler, stack VM, and interactive debugger.",
+    problemSolved:
+      "Delivers clean end-to-end language tooling in Rust with strict indentation lexing, zero-overhead standard VM execution, interactive debugging, and native packaging.",
+    description:
+      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, alongside a tree-walking interpreter (--interp), CLI scaffolding, and breakpoint debugger.",
+    kind: "Programming language",
+    href: "https://adrian-1-cardona.github.io/Guppty/#installation",
+    docsUrl: "https://adrian-1-cardona.github.io/Guppty/#installation",
+    githubUrl: "https://github.com/adrian-1-cardona/Guppty",
+    icon: "/assets/rust-logo.svg",
+    iconAlt: "Guppty icon",
+    previewImage: "/assets/guppty-preview.webp",
+    previewAlt:
+      "Guppty 0.2.0 documentation covering setup, CLI commands, language syntax, and VM benchmarks",
+    previewUrlLabel: "adrian-1-cardona.github.io/Guppty",
+    architecture: [
+      {
+        stage: "Lexing & Parsing",
+        detail:
+          "Enforces 4-space indentation rules (rejecting mixed tabs or partial indents with clear source diagnostics) and lowers into an AST.",
+      },
+      {
+        stage: "Bytecode Compiler & VM",
+        detail:
+          "Compiles ASTs to bytecode for a stack-based virtual machine by default, decoupling fast dispatch from debugger hooks (--interp kept as reference interpreter).",
+      },
+      {
+        stage: "CLI & Interactive Debugger",
+        detail:
+          "Ships guppty new, check, run, build (standalone executable packaging), and interactive source/bytecode breakpoint debugging.",
+      },
+    ],
+    engineeringDecisions: [
+      "Decoupled the standard VM fast path from debugger hooks so normal bytecode execution incurs 0.0% instrumentation overhead.",
+      "Centralized syntax keywords in src/syntax.rs with clean phase separation across lexer, parser, compiler, VM, and debugger.",
+    ],
+    testingAndReliability:
+      "Automated GitHub Actions CI suite running cargo test and verifying example .gup programs against expected outputs on every change.",
+    benchmarks: [
+      {
+        label: "fib(18) Deep Recursion",
+        value: "8.57 ms VM vs 14.28 ms --interp (up to 40% faster bytecode)",
+      },
+      {
+        label: "Standard Fast Path",
+        value: "0.0% debugger overhead when detached (Apple Silicon release)",
+      },
+      {
+        label: "Debugger Attached (fib 18)",
+        value: "10.88 ms passive (+27%) · 10.56 ms active BP (+23%)",
+      },
+      {
+        label: "Tight Loop (5,000 iters)",
+        value: "7.05 ms VM · 6.39 ms interpreter · 3.39 ms fib(6)",
+      },
+    ],
   },
 ]
 
@@ -243,7 +367,13 @@ export interface ExperienceItem {
   period: string
   role: string
   company: string
+  location: string
   description: string
+  highlights: string[]
+  techTags: string[]
+  scopeNote?: string
+  repoUrl?: string
+  githubRepoName?: string
   colorClass: string
 }
 
@@ -252,22 +382,57 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     id: "bailey",
     month: "JAN",
     year: "2026",
-    period: "JAN 2026 — NOW",
+    period: "JAN 2026 — PRESENT",
     role: "Software Engineering Intern",
     company: "Cal Poly Bailey College of Science & Mathematics",
+    location: "San Luis Obispo, CA",
     description:
-      "Building a TypeScript media system across SharePoint, Power Automate, and OneDrive, while improving college websites in Drupal.",
+      "Building internal software tools in TypeScript across SharePoint, Power Automate, and OneDrive for automated media migration, metadata management, and college web systems.",
+    highlights: [
+      "Engineered a TypeScript media management and migration system connecting SharePoint, Power Automate, and OneDrive.",
+      "Structured automated media migration, metadata tagging, integrity checks, and tracking across a source collection of ~58,000 assets (~455 GB).",
+      "Iterated on system reliability and UX from staff feedback using Codex-assisted debugging, test coverage, and feature updates.",
+      "Built and maintained college websites in HTML and Drupal to keep departmental content accurate.",
+    ],
+    scopeNote:
+      "Source collection scope: ~58,000 assets (~455 GB), tracked separately from verified migrated batches for data integrity.",
+    techTags: [
+      "TypeScript",
+      "SharePoint",
+      "Power Automate",
+      "OneDrive",
+      "Drupal",
+      "HTML",
+    ],
     colorClass: "event-color-1",
   },
   {
     id: "csse",
     month: "AUG",
     year: "2026",
-    period: "AUG 2026 — NOW",
+    period: "AUG 2026 — PRESENT",
     role: "Undergraduate Researcher",
-    company: "Cal Poly CSSE",
+    company: "Cal Poly Dept. of Computer Science & Software Engineering",
+    location: "San Luis Obispo, CA",
     description:
-      "Developing a multi-agent reinforcement learning platform with Ray RLlib, automated cross-play tests, and visual analysis tools.",
+      "Building a Python multi-agent reinforcement learning experimentation platform with Ray RLlib and Overcooked-AI to evaluate coordination, collisions, and deadlocks.",
+    highlights: [
+      "Built an automated Python multi-agent reinforcement learning training pipeline with Ray RLlib on Overcooked-AI (under Prof. Rodrigo Canaan).",
+      "Engineered cross-play evaluation suites pairing distinct policies to measure teamwork outcomes and detect collisions or deadlocks.",
+      "Developed Pygame visualizers and Streamlit coordination matrix dashboards to inspect agent behavior and compare policies side by side.",
+      "Verified pipeline contracts and repeatable experiment behavior with pytest and GitHub Actions CI.",
+    ],
+    techTags: [
+      "Python",
+      "Ray RLlib",
+      "Overcooked-AI",
+      "Pygame",
+      "Streamlit",
+      "pytest",
+      "GitHub Actions",
+    ],
+    repoUrl: "https://github.com/adrian-1-cardona/overcooked-ai-research",
+    githubRepoName: "overcooked-ai-research",
     colorClass: "event-color-2",
   },
   {
@@ -277,8 +442,14 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     period: "JUL 2025 — MAR 2026",
     role: "Technology Solutions Research Intern",
     company: "Foundation for California Community Colleges",
+    location: "Los Angeles, CA",
     description:
-      "Analyzed financial aid and student data to identify barriers to FAFSA access and reveal where support was needed most.",
+      "Analyzed student and financial aid datasets with SQL to identify barriers to FAFSA completion and surface where student support was needed.",
+    highlights: [
+      "Queried and analyzed financial aid and student enrollment datasets using SQL.",
+      "Identified structural barriers affecting FAFSA access to prioritize institutional student support.",
+    ],
+    techTags: ["SQL", "Data Analysis", "Higher Education"],
     colorClass: "event-color-3",
   },
   {
@@ -288,8 +459,14 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     period: "FEB 2025 — APR 2025",
     role: "AI Document Insights Extern",
     company: "Extern",
+    location: "Los Angeles, CA",
     description:
-      "Built RAG pipelines for searching mortgage and lease documents and generating grounded answers from retrieved information.",
+      "Built retrieval-augmented generation (RAG) pipelines to index mortgage and lease documents and return grounded answers from retrieved passages.",
+    highlights: [
+      "Implemented Python and LlamaIndex document retrieval pipelines over complex mortgage and lease records.",
+      "Focused retrieval prompts on citing grounded excerpts from source documents.",
+    ],
+    techTags: ["Python", "LlamaIndex", "RAG"],
     colorClass: "event-color-4",
   },
 ]
@@ -299,78 +476,183 @@ export interface SkillGroup {
   title: string
   summary: string
   icon: string
-  items: { name: string; targetTab?: TabId; context: string }[]
+  items: { name: string, targetTab: TabId, context: string, keywords?: string[] }[]
 }
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
     id: "languages",
     title: "Languages",
-    summary: "Python, TypeScript, JavaScript, Rust, Java, C++, SQL",
+    summary: "Python, TypeScript, JavaScript, Rust, Java, C++, SQL, HTML/CSS",
     icon: "/assets/88b4d5756abc7f60.png",
     items: [
-      { name: "Python", targetTab: "experience", context: "Multi-agent RL & RAG pipelines" },
-      { name: "TypeScript", targetTab: "projects", context: "Gitex & SharePoint media system" },
-      { name: "JavaScript", targetTab: "projects", context: "Full-stack web applications" },
-      { name: "Rust", targetTab: "projects", context: "Guppty compiler & interpreter" },
-      { name: "Java", targetTab: "about", context: "Systems & object-oriented coursework" },
-      { name: "C++", targetTab: "about", context: "Systems programming & algorithms" },
-      { name: "SQL", targetTab: "experience", context: "Student & financial aid analytics" },
+      {
+        name: "Python",
+        targetTab: "experience",
+        context: "Cal Poly CSSE Overcooked-AI / Ray RLlib & Extern RAG",
+      },
+      {
+        name: "TypeScript",
+        targetTab: "projects",
+        context: "Gitex platform & Bailey College SharePoint media system",
+      },
+      {
+        name: "JavaScript",
+        targetTab: "projects",
+        context: "Gitex interactive frontend & PortfolioOS",
+      },
+      {
+        name: "Rust",
+        targetTab: "projects",
+        context: "Guppty compiler, stack VM, CLI & interactive debugger",
+      },
+      {
+        name: "Java",
+        targetTab: "about",
+        context: "Object-oriented design & data structures coursework",
+      },
+      {
+        name: "C++",
+        targetTab: "about",
+        context: "Systems programming & algorithmic problem solving",
+      },
+      {
+        name: "SQL",
+        targetTab: "experience",
+        context: "Financial aid & FAFSA access data analysis at FCCC",
+      },
+      {
+        name: "HTML/CSS",
+        targetTab: "experience",
+        context: "Cal Poly Bailey College Drupal sites & PortfolioOS UI",
+      },
     ],
   },
   {
     id: "frameworks",
     title: "Frameworks",
-    summary: "React, Next.js, Node.js, FastAPI, Ray RLlib",
+    summary: "React, Next.js, Node.js, FastAPI, Ray RLlib, Streamlit, Pygame",
     icon: "/assets/82b62067f1237fa2.png",
     items: [
-      { name: "React", targetTab: "projects", context: "Gitex & interactive UI interfaces" },
-      { name: "Next.js", targetTab: "projects", context: "Full-stack application architecture" },
-      { name: "Node.js", targetTab: "projects", context: "Backend services & tooling" },
-      { name: "FastAPI", targetTab: "experience", context: "Python APIs for AI services" },
-      { name: "Ray RLlib", targetTab: "experience", context: "Cal Poly CSSE RL platform" },
+      {
+        name: "React",
+        targetTab: "projects",
+        context: "Gitex & PortfolioOS interfaces",
+      },
+      {
+        name: "Next.js",
+        targetTab: "projects",
+        context: "Full-stack React application routing",
+      },
+      {
+        name: "Node.js",
+        targetTab: "projects",
+        context: "Backend tooling & scripts",
+      },
+      {
+        name: "FastAPI",
+        targetTab: "experience",
+        context: "Python services for AI workflows",
+      },
+      {
+        name: "Ray RLlib",
+        targetTab: "experience",
+        context: "Cal Poly CSSE multi-agent training",
+      },
+      {
+        name: "Streamlit & Pygame",
+        targetTab: "experience",
+        context: "Coordination telemetry & visualizers",
+      },
     ],
   },
   {
     id: "toolbox",
     title: "Toolbox",
-    summary: "Git, Docker, GitHub Actions, Sentry, Power Automate",
+    summary:
+      "Git, Docker, GitHub Actions, Sentry, Power Automate, Drupal, pytest",
     icon: "/assets/b2ff165cb8b7b910.png",
     items: [
-      { name: "Git", targetTab: "projects", context: "Version control & branch workflows" },
-      { name: "Docker", targetTab: "experience", context: "Reproducible dev & test environments" },
-      { name: "GitHub Actions", targetTab: "projects", context: "Automated CI testing for Guppty & Gitex" },
-      { name: "Sentry", targetTab: "projects", context: "Production monitoring in Gitex" },
-      { name: "Power Automate", targetTab: "experience", context: "Bailey College media workflow" },
+      {
+        name: "Git",
+        targetTab: "projects",
+        context: "Version control & collaborative workflows",
+      },
+      {
+        name: "Docker",
+        targetTab: "experience",
+        context: "Reproducible dev & research environments",
+      },
+      {
+        name: "GitHub Actions",
+        targetTab: "projects",
+        context: "Automated CI tests for Guppty, Gitex & Overcooked-AI",
+      },
+      {
+        name: "Sentry",
+        targetTab: "projects",
+        context: "Production monitoring in Gitex",
+      },
+      {
+        name: "Power Automate & SharePoint",
+        targetTab: "experience",
+        context: "Bailey College 58k-asset media workflow",
+      },
+      {
+        name: "Drupal",
+        targetTab: "experience",
+        context: "Cal Poly Bailey College web development",
+      },
+      {
+        name: "pytest",
+        targetTab: "experience",
+        context: "Automated test verification in CSSE research",
+      },
     ],
   },
   {
     id: "ai-systems",
-    title: "AI systems",
-    summary: "RAG, LlamaIndex, Gemini, multi-agent reinforcement learning",
+    title: "AI Systems & Dev Tools",
+    summary:
+      "RAG, LlamaIndex, Gemini API, Multi-Agent RL, Cursor, Codex, Claude Code",
     icon: "/assets/75359d208992cf3b.png",
     items: [
-      { name: "RAG", targetTab: "experience", context: "Grounded mortgage & lease retrieval" },
-      { name: "LlamaIndex", targetTab: "experience", context: "Document indexing & querying" },
-      { name: "Gemini", targetTab: "projects", context: "Repository Q&A intelligence in Gitex" },
       {
-        name: "Multi-agent reinforcement learning",
+        name: "Gemini API",
+        targetTab: "projects",
+        context: "Repository Q&A intelligence in Gitex",
+      },
+      {
+        name: "Multi-Agent RL (Overcooked-AI)",
         targetTab: "experience",
-        context: "Cross-play evaluation at Cal Poly CSSE",
+        context: "Cross-play teamwork evaluation at Cal Poly CSSE",
+      },
+      {
+        name: "RAG & LlamaIndex",
+        targetTab: "experience",
+        context: "Grounded mortgage & lease retrieval",
+      },
+      {
+        name: "AI Coding Workflows",
+        targetTab: "experience",
+        context: "Codex, Cursor, Claude Code, Antigravity & Copilot",
       },
     ],
   },
 ]
 
 export const ASSETS = {
-  wallpaper: "/assets/77fbc64a8de8d359.png",
+  wallpaper: "/assets/wallpaper-dark.webp",
+  wallpaperSmall: "/assets/wallpaper-dark-1280.webp",
   appleLogo: "/assets/apple-logo.svg",
   wifiIcon: "/assets/5c1a7c727fcd695e.svg",
   controlCenterIcon: "/assets/94305a89ecb5dc6b.svg",
   mailIcon: "/assets/b382641f68b5fc26.png",
   trashIcon: "/assets/174de4e6d88e3cac.png",
   skillsIcon: "/assets/b2ff165cb8b7b910.png",
-  resumePageImage: "/assets/adrian-resume-page.png",
+  gitexPreview: "/assets/gitex-preview.webp",
+  gupptyPreview: "/assets/guppty-preview.webp",
+  resumePageImage: "/assets/adrian-resume-page.webp",
   resumePdf: "/adrian-cardona-resume.pdf",
   emailHref: "mailto:cardonaadrian101@gmail.com",
 } as const

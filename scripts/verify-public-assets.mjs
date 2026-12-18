@@ -3,6 +3,7 @@ import path from "node:path"
 
 const root = path.resolve("public")
 const failures = []
+
 async function verify(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name)
@@ -22,27 +23,38 @@ async function verify(directory) {
     }
   }
 }
+
 await verify(root)
+
 for (const file of [
-  "macbook-desktop.png",
-  "screens/gitex.jpg",
-  "screens/guppty.jpg",
-  "images/logos/calpoly-official.svg",
-  "images/logos/foundationccc-official.svg",
-  "images/logos/extern-official.png",
-  "ADRIAN_CARDONA_RESUME.pdf",
+  "adrian-cardona-resume.pdf",
+  "favicon.png",
+  "og.png",
+  "robots.txt",
+  "sitemap.xml",
+  "assets/wallpaper-dark.webp",
+  "assets/wallpaper-dark-1280.webp",
+  "assets/adrian-resume-page.webp",
+  "assets/apple-logo.svg",
+  "assets/rust-logo.svg",
+  "assets/gitex-favicon.ico",
+  "assets/gitex-preview.webp",
+  "assets/guppty-preview.webp",
 ]) {
   try {
-    if (!(await stat(path.join(root, file))).size)
+    if (!(await stat(path.join(root, file))).size) {
       failures.push(`${file} is empty.`)
+    }
   } catch {
     failures.push(`${file} is missing.`)
   }
 }
+
 if (failures.length) {
   console.error(`Public asset verification failed:\n${failures.join("\n")}`)
   process.exit(1)
 }
+
 console.log(
-  "Public assets verified: screen images, company logos, and résumé are present; no LFS stubs.",
+  "Public assets verified: PortfolioOS WebP wallpaper, app icons, SEO metadata, and résumé PDF are present; no LFS stubs.",
 )

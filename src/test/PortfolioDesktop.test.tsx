@@ -1,0 +1,296 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import App from "@/App"
+import { STORAGE_KEY } from "@/lib/persistence"
+
+function mockReposFetch() {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          name: "Guppty",
+          html_url: "https://github.com/adrian-1-cardona/Guppty",
+          homepage: "https://adrian-1-cardona.github.io/Guppty/",
+          description: "The Guppty Programming Language (Rust)",
+          language: "Rust",
+          stargazers_count: 1,
+          forks_count: 0,
+          pushed_at: "2026-12-03T23:13:54Z",
+          fork: false,
+        },
+      ],
+    }))
+}
+
+describe("PortfolioOS interactive application", () => {
+  beforeEach(() => {
+    mockReposFetch()
+  })
+
+  it("skips the 3D startup entrance immediately for returning visitors", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true, startupMode: "auto" }),
+    )
+    render(<App />)
+
+    expect(
+      screen.getByRole("heading", { name: "About Adrian" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("skips immediately under prefers-reduced-motion: reduce", async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    render(<App />)
+    expect(
+      screen.getByRole("heading", { name: "About Adrian" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("allows first-time visitors to skip the opening screen immediately with a keypress", async () => {
+    render(<App />)
+    expect(screen.getByTestId("macbook-entry-stage")).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(
+      screen.queryByTestId("macbook-entry-stage"),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "About Adrian" }),
+    ).toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("opens shared URL routes directly to specific projects and handles popstate history", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    window.history.replaceState(null, "", "/?app=projects&project=gitex")
+
+    render(<App />)
+
+    expect(
+      screen.getByRole("heading", { name: "Selected Work" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Gitex technical overview" }),
+    ).toBeInTheDocument()
+
+    const expDockBtn = screen.getByRole("button", { name: "Show experience" })
+    fireEvent.click(expDockBtn)
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Work Experience" }),
+      ).toBeInTheDocument()
+    })
+    expect(window.location.search).toContain("app=experience")
+    expect(screen.getAllByText(/58,000/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/Overcooked-AI/i).length).toBeGreaterThanOrEqual(
+      1,
+    )
+
+    // Verify browser back navigation (`popstate`) restores Projects view cleanly
+    window.history.replaceState(null, "", "/?app=projects&project=gitex")
+    fireEvent(window, new PopStateEvent("popstate"))
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Selected Work" }),
+      ).toBeInTheDocument()
+    })
+  })
+
+  it("supports window close, minimize, dock restore, and Control Center persisted settings", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Minimize window" }))
+    const aboutDock = screen.getByRole("button", {
+      name: "Restore About Adrian",
+    })
+    expect(aboutDock).toBeInTheDocument()
+
+    fireEvent.click(aboutDock)
+    expect(
+      screen.getByRole("button", { name: "Show introduction" }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Control Center" }))
+    fireEvent.click(screen.getByRole("button", { name: "Sunset" }))
+    fireEvent.click(screen.getByRole("button", { name: /Reduce Motion/i }))
+
+    const savedRaw = window.localStorage.getItem(STORAGE_KEY)
+    expect(savedRaw).toContain('"wallpaperMode":"sunset"')
+    expect(savedRaw).toContain('"reducedMotionOverride":true')
+
+    fireEvent.click(screen.getByRole("button", { name: "Close window" }))
+    expect(
+      screen.queryByRole("heading", { name: "About Adrian" }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Show projects" }))
+    expect(
+      screen.getByRole("heading", { name: "Selected Work" }),
+    ).toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("supports Dock keyboard arrow navigation and Mobile section sheet toggle", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+
+    const aboutDock = screen.getByRole("button", { name: "Show introduction" })
+    aboutDock.focus()
+    fireEvent.keyDown(aboutDock, { key: "ArrowRight" })
+    expect(screen.getByRole("button", { name: "Show projects" })).toHaveFocus()
+
+    const navToggle = screen.getByRole("button", { name: "Open sections menu" })
+    fireEvent.click(navToggle)
+    expect(
+      screen.getByRole("button", { name: "Close sections menu" }),
+    ).toHaveAttribute("aria-expanded", "true")
+
+    await act(async () => {})
+  })
+
+  it("searches across projects and skills via Spotlight (Cmd+K) and jumps cleanly", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+
+    fireEvent.keyDown(window, { key: "k", metaKey: true })
+    const input = await screen.findByRole("combobox", {
+      name: /Search projects, skills/i,
+    })
+
+    fireEvent.change(input, { target: { value: "Guppty" } })
+    const options = screen.getAllByRole("option")
+    const gupptyProjectOption = options.find(
+      (opt) => opt.id === "spotlight-option-project-guppty",
+    )
+    expect(gupptyProjectOption).toBeDefined()
+    fireEvent.click(gupptyProjectOption!)
+
+    expect(
+      screen.getByRole("region", { name: "Guppty technical overview" }),
+    ).toBeInTheDocument()
+
+    // Open via Menu Bar button and verify pressing Enter closes Spotlight and navigates cleanly
+    const spotlightBtn = screen.getByRole("button", {
+      name: /Spotlight Search \(Command\+K\)/i,
+    })
+    fireEvent.click(spotlightBtn)
+    const input2 = await screen.findByRole("combobox", {
+      name: /Search projects, skills/i,
+    })
+    fireEvent.change(input2, { target: { value: "Python" } })
+    fireEvent.keyDown(input2, { key: "Enter" })
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("combobox", { name: /Search projects, skills/i }),
+      ).not.toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole("heading", { name: "Work Experience" }),
+    ).toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("exposes resume download/view links and verified external profile links", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+
+    const githubLink = screen.getByRole("link", { name: /GitHub/i })
+    expect(githubLink).toHaveAttribute(
+      "href",
+      "https://github.com/adrian-1-cardona",
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Show resume" }))
+    const downloadLink = screen.getByRole("link", {
+      name: /Download full PDF/i,
+    })
+    expect(downloadLink).toHaveAttribute("href", "/adrian-cardona-resume.pdf")
+
+    await act(async () => {})
+  })
+
+  it("drives spatial depth only when scrolling unoccupied desktop and renders real project previews + benchmarks", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    window.history.replaceState({}, "", "/?app=projects&project=guppty")
+    const { container } = render(<App />)
+
+    const gupptyPreview = screen.getByAltText(
+      /Guppty 0\.2\.0 documentation covering setup/i,
+    )
+    expect(gupptyPreview).toHaveAttribute("src", "/assets/guppty-preview.webp")
+    expect(screen.getByText("Measured benchmarks")).toBeInTheDocument()
+    expect(screen.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeInTheDocument()
+
+    const screenEl = container.querySelector(".mac-screen") as HTMLElement
+    const windowBody = container.querySelector(".work-panel") as HTMLElement
+    expect(screenEl).toBeTruthy()
+    expect(windowBody).toBeTruthy()
+
+    // Scrolling inside content window or with browser zoom modifier must not drive desktop depth
+    fireEvent.wheel(windowBody, { deltaY: 220 })
+    fireEvent.wheel(screenEl, { deltaY: 220, ctrlKey: true })
+    await act(async () => {
+      await new Promise((r) => window.setTimeout(r, 40))
+    })
+    expect(
+      Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
+    ).toBe(0)
+
+    // Scrolling unoccupied desktop wallpaper updates --desktop-depth via RAF
+    fireEvent.wheel(screenEl, { deltaY: 280 })
+    await waitFor(() => {
+      expect(
+        Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
+      ).toBeGreaterThan(0)
+    })
+
+    window.history.replaceState({}, "", "/")
+    await act(async () => {})
+  })
+})

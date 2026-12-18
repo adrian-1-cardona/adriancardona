@@ -180,16 +180,20 @@ export function createPortfolioScreenTexture(
       if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
         ctx.drawImage(iconImg, winX + 32, rowY + 8, 28, 28)
       } else {
+        const weekdayShort = nowDate
+          .toLocaleDateString("en-US", { weekday: "short" })
+          .toUpperCase()
+        const dayNum = String(nowDate.getDate())
         ctx.fillStyle = "#171719"
         drawRoundedRect(winX + 32, rowY + 8, 28, 28, 6)
         ctx.fill()
         ctx.fillStyle = "#ff453a"
         ctx.font = '700 8px "SF Pro Text", sans-serif'
         ctx.textAlign = "center"
-        ctx.fillText("WED", winX + 46, rowY + 16)
+        ctx.fillText(weekdayShort, winX + 46, rowY + 16)
         ctx.fillStyle = "#f5f5f7"
         ctx.font = '500 13px "SF Pro Text", sans-serif'
-        ctx.fillText("16", winX + 46, rowY + 28)
+        ctx.fillText(dayNum, winX + 46, rowY + 28)
         ctx.textAlign = "left"
       }
       ctx.fillStyle = "#f5f5f5"
@@ -277,94 +281,116 @@ export function createPortfolioScreenTexture(
     ctx.fillRect(contentX, bodyY, contentW, bodyH)
 
     // Utility container (.about-utility)
-    const cardW = Math.min(contentW * 0.84, 760)
-    const cardH = bodyH * 0.84
+    const cardW = Math.min(contentW * 0.88, 820)
+    const cardH = bodyH * 0.86
     const cardX = contentX + (contentW - cardW) / 2
     const cardY = bodyY + (bodyH - cardH) / 2
-    ctx.fillStyle = "#28282a"
+    ctx.fillStyle = "#232326"
     drawRoundedRect(cardX, cardY, cardW, cardH, 24)
     ctx.fill()
-    ctx.strokeStyle = "#555559"
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"
     ctx.lineWidth = 1.5
     ctx.stroke()
 
-    const innerPad = 38
+    const innerPad = 42
+
+    // Editorial About Masthead
+    ctx.fillStyle = "#9e9ea6"
+    ctx.font = '600 13px "SF Pro Text", sans-serif'
+    ctx.fillText(
+      "SAN LUIS OBISPO, CA  ·  B.S. COMPUTER SCIENCE  ·  MAY 2027",
+      cardX + innerPad,
+      cardY + 42,
+    )
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '700 19px "SF Pro Text", sans-serif'
-    ctx.fillText("Profile", cardX + innerPad, cardY + 42)
+    ctx.font = '700 42px "SF Pro Display", "SF Pro Text", sans-serif'
+    ctx.fillText("Adrian Cardona", cardX + innerPad, cardY + 86)
+    ctx.fillStyle = "#dadae2"
+    ctx.font = '500 18px "SF Pro Text", sans-serif'
+    ctx.fillText(
+      "Software Engineer & Undergraduate Researcher at Cal Poly SLO",
+      cardX + innerPad,
+      cardY + 122,
+    )
+    ctx.fillStyle = "rgba(255, 255, 255, 0.09)"
+    ctx.fillRect(cardX + innerPad, cardY + 154, cardW - innerPad * 2, 1.5)
 
     // Profile row
+    ctx.fillStyle = "#a0a0aa"
+    ctx.font = '600 13px "SF Pro Text", sans-serif'
+    ctx.fillText("PROFILE", cardX + innerPad, cardY + 184)
+
     ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 66, cardW - innerPad * 2, 114, 18)
+    drawRoundedRect(cardX + innerPad, cardY + 202, cardW - innerPad * 2, 96, 16)
     ctx.fill()
     ctx.strokeStyle = "#3f3f42"
     ctx.stroke()
     if (contactsImg && contactsImg.complete && contactsImg.naturalWidth > 0) {
-      ctx.drawImage(contactsImg, cardX + innerPad + 22, cardY + 88, 70, 70)
+      ctx.drawImage(contactsImg, cardX + innerPad + 20, cardY + 219, 62, 62)
     }
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 20px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.profileRow.name, cardX + innerPad + 114, cardY + 112)
+    ctx.font = '600 19px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.profileRow.name, cardX + innerPad + 102, cardY + 240)
     ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 16px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.profileRow.subtitle, cardX + innerPad + 114, cardY + 140)
+    ctx.font = '400 15px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.profileRow.subtitle, cardX + innerPad + 102, cardY + 266)
     ctx.fillStyle = "#9a9a9f"
-    ctx.font = '400 26px "SF Pro Text", sans-serif'
-    ctx.fillText("›", cardX + cardW - innerPad - 32, cardY + 123)
+    ctx.font = '400 24px "SF Pro Text", sans-serif'
+    ctx.fillText("›", cardX + cardW - innerPad - 30, cardY + 250)
 
     // Education row
-    ctx.fillStyle = "#f5f5f7"
-    ctx.font = '700 19px "SF Pro Text", sans-serif'
-    ctx.fillText("Education", cardX + innerPad, cardY + 218)
+    ctx.fillStyle = "#a0a0aa"
+    ctx.font = '600 13px "SF Pro Text", sans-serif'
+    ctx.fillText("EDUCATION", cardX + innerPad, cardY + 330)
 
     ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 242, cardW - innerPad * 2, 114, 18)
+    drawRoundedRect(cardX + innerPad, cardY + 348, cardW - innerPad * 2, 96, 16)
     ctx.fill()
     ctx.strokeStyle = "#3f3f42"
     ctx.stroke()
     if (pagesImg && pagesImg.complete && pagesImg.naturalWidth > 0) {
-      ctx.drawImage(pagesImg, cardX + innerPad + 22, cardY + 264, 70, 70)
+      ctx.drawImage(pagesImg, cardX + innerPad + 20, cardY + 365, 62, 62)
     }
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 20px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.educationRow.name, cardX + innerPad + 114, cardY + 288)
+    ctx.font = '600 19px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.educationRow.name, cardX + innerPad + 102, cardY + 386)
     ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 16px "SF Pro Text", sans-serif'
+    ctx.font = '400 15px "SF Pro Text", sans-serif'
     ctx.fillText(
       ABOUT_COPY.educationRow.subtitle,
-      cardX + innerPad + 114,
-      cardY + 316,
+      cardX + innerPad + 102,
+      cardY + 412,
     )
     ctx.fillStyle = "#9a9a9f"
-    ctx.font = '400 26px "SF Pro Text", sans-serif'
-    ctx.fillText("›", cardX + cardW - innerPad - 32, cardY + 299)
+    ctx.font = '400 24px "SF Pro Text", sans-serif'
+    ctx.fillText("›", cardX + cardW - innerPad - 30, cardY + 396)
 
     // Open to opportunities toggle row
     ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 394, cardW - innerPad * 2, 108, 18)
+    drawRoundedRect(cardX + innerPad, cardY + 468, cardW - innerPad * 2, 96, 16)
     ctx.fill()
     ctx.strokeStyle = "#3f3f42"
     ctx.stroke()
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 20px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.availability.title, cardX + innerPad + 26, cardY + 436)
+    ctx.font = '600 19px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.availability.title, cardX + innerPad + 24, cardY + 506)
     ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 16px "SF Pro Text", sans-serif'
+    ctx.font = '400 15px "SF Pro Text", sans-serif'
     ctx.fillText(
       ABOUT_COPY.availability.subtitle,
-      cardX + innerPad + 26,
-      cardY + 464,
+      cardX + innerPad + 24,
+      cardY + 532,
     )
 
     // Green switch pill
-    const swX = cardX + cardW - innerPad - 114
-    const swY = cardY + 425
+    const swX = cardX + cardW - innerPad - 110
+    const swY = cardY + 494
     ctx.fillStyle = "#30d158"
-    drawRoundedRect(swX, swY, 84, 48, 24)
+    drawRoundedRect(swX, swY, 80, 44, 22)
     ctx.fill()
     ctx.fillStyle = "#ffffff"
     ctx.beginPath()
-    ctx.arc(swX + 59, swY + 24, 20, 0, Math.PI * 2)
+    ctx.arc(swX + 57, swY + 22, 18, 0, Math.PI * 2)
     ctx.fill()
 
     ctx.restore()
@@ -416,13 +442,16 @@ export function createPortfolioScreenTexture(
         ctx.fillStyle = "#171719"
         drawRoundedRect(cursorX, iy, dockIconSize, dockIconSize, 13)
         ctx.fill()
+        const now = new Date()
+        const weekday = now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()
+        const dayNum = String(now.getDate())
         ctx.fillStyle = "#ff453a"
         ctx.font = '700 13px "SF Pro Text", sans-serif'
         ctx.textAlign = "center"
-        ctx.fillText("WED", cursorX + dockIconSize / 2, iy + 18)
+        ctx.fillText(weekday, cursorX + dockIconSize / 2, iy + 18)
         ctx.fillStyle = "#f5f5f7"
         ctx.font = '400 32px "SF Pro Text", sans-serif'
-        ctx.fillText("16", cursorX + dockIconSize / 2, iy + 44)
+        ctx.fillText(dayNum, cursorX + dockIconSize / 2, iy + 44)
         ctx.textAlign = "left"
       }
       if (idx === 0) {
