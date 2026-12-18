@@ -1363,19 +1363,19 @@ button {
 .about-quick-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 11px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .about-inline-link {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.11);
   color: #e4e4ec;
-  font: 510 11.5px / 1.15 var(--os-font-medium);
+  font: 510 11.2px / 1.15 var(--os-font-medium);
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 
