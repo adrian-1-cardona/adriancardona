@@ -35,26 +35,28 @@ export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
   maximized: false,
 }
 
-// Windows open at startup, left to right; About is in front
-export const STARTUP_WINDOWS: TabId[] = ["experience", "about", "resume"]
+// Only About opens at startup; visitors open the other windows themselves
+export const STARTUP_WINDOWS: TabId[] = ["about"]
 
 const TAB_IDS: TabId[] = ["about", "experience", "projects", "skills", "resume"]
-const TILE_GAP = 1
-const TILE_WIDTH = (100 - 3 - 2 * TILE_GAP) / STARTUP_WINDOWS.length
 
-// Startup windows tile side by side at equal size; others open centered
+// Each window opens at its own offset so stacked windows never fully cover each other
+const CASCADE_ORDER: TabId[] = ["about", "experience", "projects", "skills", "resume"]
+
+// About is centered between the menu bar and Dock; later windows step down and right from it
 export function defaultWindowGeometry(tab: TabId): WindowGeometry {
-  const slot = STARTUP_WINDOWS.indexOf(tab)
-  if (slot === -1) return { ...DEFAULT_WINDOW_GEOMETRY }
+  const slot = Math.max(0, CASCADE_ORDER.indexOf(tab))
   return {
     ...DEFAULT_WINDOW_GEOMETRY,
-    left: Math.round((1.5 + slot * (TILE_WIDTH + TILE_GAP)) * 100) / 100,
-    width: Math.round(TILE_WIDTH * 100) / 100,
+    left: 14 + slot * 2,
+    top: Math.round((11.8 + slot * 0.8) * 100) / 100,
+    width: 72,
+    height: 72,
   }
 }
 
 // Bump whenever the default window layout changes so returning visitors get it once
-export const WINDOW_LAYOUT_REVISION = 3
+export const WINDOW_LAYOUT_REVISION = 4
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,

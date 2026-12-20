@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
 import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
@@ -49,6 +56,8 @@ interface PortfolioWindowProps {
   // Frontmost window; on phones only this one is shown
   isFront: boolean
   zIndex: number
+  /** CSS transform placing the window in the Mission Control grid; null outside the overview */
+  overviewTransform?: string | null
   sidebarCollapsed: boolean
   geometry: WindowGeometry
   githubData: GitHubActivityResult | null
@@ -98,6 +107,7 @@ export default function PortfolioWindow({
   windowFocused,
   isFront,
   zIndex,
+  overviewTransform = null,
   sidebarCollapsed,
   geometry,
   githubData,
@@ -352,7 +362,7 @@ export default function PortfolioWindow({
         windowMinimized ? " minimized" : ""
       }${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}`}
+      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}${overviewTransform ? " in-overview" : ""}`}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       data-node-id="4365:31852"
@@ -362,6 +372,9 @@ export default function PortfolioWindow({
         top: `${geometry.top}%`,
         width: `${geometry.width}%`,
         height: `${geometry.height}%`,
+        ...(overviewTransform
+          ? ({ "--overview-transform": overviewTransform } as CSSProperties)
+          : null),
       }}
       onPointerDown={onFocusWindow}
     >

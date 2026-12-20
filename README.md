@@ -1,78 +1,142 @@
 # PortfolioOS — Adrian Cardona
 
-Personal software engineering portfolio (`adriancardona.tech`) built as an interactive macOS-inspired desktop operating system (**PortfolioOS**) with React 19, TypeScript, Vite 8, Tailwind CSS v4, Three.js, and GSAP.
+Source for [adriancardona.tech](https://adriancardona.tech), my software engineering portfolio. It is presented as a small macOS-style desktop: each section (About, Experience, Projects, Skills, Resume) is a window you can open, move, resize, minimize, and arrange.
 
----
+Built with React 19, TypeScript, Vite 8, and Tailwind CSS v4. Three.js and GSAP are used only for the optional 3D intro, which is loaded on demand.
 
-## Architecture Overview
+## Architecture
 
-- **Lazy-Loaded 3D Opening Sequence (`src/App.tsx`, `src/components/MacBookCanvas.tsx`)**
-  - First-time desktop visitors experience a procedural 3D Space Black MacBook Pro opening and gliding into the desktop (`stage: "entering" -> "inside"`), skippable immediately on click or any non-modifier keydown.
-  - **Code Splitting**: `MacBookCanvas` (`three` + `RoundedBoxGeometry` + `gsap`) is loaded via `React.lazy`. Returning visitors (`localStorage` `hasVisited`), deep-linked arrivals (`/?app=...`), reduced-motion preferences, and narrow touch devices enter the desktop immediately without fetching the 3D bundle until requested via **View 3D MacBook** or **Replay Entrance Animation**.
-  - **WebGL Efficiency**: Hardware DPR is capped at `2x` (`4,000,000` desktop / `2,500,000` mobile pixel budget), and `requestAnimationFrame` loops pause automatically on `visibilitychange` when hidden.
-- **Dynamic Desktop & Environmental Lighting (`src/lib/environment.ts`, `src/components/PortfolioDesktop.tsx`)**
-  - **Time-aware atmosphere**: Automatically selects `Morning`, `Daytime`, `Sunset`, or `Night` subtle glazes, wallpaper filters, and window surface tints based on local time (overridable via Control Center).
-  - **Zero-rerender Parallax & Spatial Depth**: Smooth `requestAnimationFrame` interpolation updates `--wp-x` / `--wp-y` cursor parallax (`±6px` / `±4px`) and `--desktop-depth` (`0–1`) when scrolling (`wheel`) over unoccupied desktop space, gently scaling wallpaper depth and subtly receding window elevation without intercepting window scroll, form inputs, or browser zoom gestures (disabled on coarse pointers, hidden tabs, and reduced motion).
-- **Window Management & Dock (`src/components/portfolio/PortfolioWindow.tsx`, `MacDock.tsx`, `MenuBar.tsx`)**
-  - 8-direction window resizing, toolbar dragging, viewport boundary clamping, maximize/restore, minimize/restore, focus/unfocus styling (including macOS inactive traffic-light dimming), and `localStorage`-persisted window geometry (`src/lib/persistence.ts`).
-  - Editorial `About` hierarchy prioritizing Adrian Cardona's name, role, and Cal Poly SLO May 2027 graduation, plus Finder `Projects` showcasing live WebP product previews (`gitex-preview.webp`, `guppty-preview.webp`) and verified Apple Silicon VM benchmarks for **Guppty**.
-  - Dock icon magnification driven directly via CSS variables (`--dock-scale`, `--dock-lift`) in `requestAnimationFrame` with zero container layout shift, keyboard arrow navigation, and context menus.
-  - Functional Menu Bar menus (`Apple`, `File`, `Edit`, `View`, `Go`, `Window`, `Help`), Wi-Fi connection status (`navigator.onLine` + share link), and Control Center controls.
-- **Content, Search, URL Routing & Public GitHub Integration (`src/lib/`)**
-  - **URL Sync (`routing.ts`)**: Synchronizes active sections and details (`?app=projects&project=gitex`, `?app=experience`, `/experience`, `#skills/languages`) with History `pushState` and `popstate` Back/Forward navigation.
-  - **Ranked Search (`search.ts`, `SpotlightModal.tsx`)**: Indexes apps, projects (**Gitex**, **Guppty**), experience (**Cal Poly Bailey College ~58,000-asset / ~455 GB source collection**, **Cal Poly CSSE Overcooked-AI / Ray RLlib**, FCCC, Extern), individual skills, education, links, and OS commands with token scoring, `<mark>` highlighting, and keyboard navigation.
-  - **GitHub API Sync (`github.ts`)**: Unauthenticated client fetch to `https://api.github.com/users/adrian-1-cardona/repos` with request deduplication, 30-minute `localStorage` TTL, conditional `If-None-Match` (`ETag`) `304 Not Modified` revalidation, `x-ratelimit-reset` cooldown awareness, and graceful fallback to verified repository metadata.
-  - **Mobile Adaptation**: Viewports `<= 720px` switch to a single-column full-width card layout with a collapsible slide-over navigation drawer (`>= 44px` touch targets) and bottom app dock.
+```
+src/
+  App.tsx                     Boot flow: optional 3D intro, then the desktop
+  components/
+    PortfolioDesktop.tsx      Window state, z-order, routing, Mission Control, global shortcuts
+    MacBookCanvas.tsx         Lazy-loaded Three.js intro (separate chunk)
+    portfolio/
+      PortfolioWindow.tsx     One window: drag, 8-edge resize, maximize, minimize, toolbar search
+      Views.tsx               Section content (About, Experience, Projects, Skills, Resume)
+      MacDock.tsx, MenuBar.tsx, SpotlightModal.tsx
+  data/portfolioOsData.ts     All professional content in one typed module
+  lib/
+    persistence.ts            Versioned, validated localStorage state
+    routing.ts                URL <-> route state (shareable links, Back/Forward)
+    search.ts                 Spotlight index and ranking
+    missionControl.ts         Overview grid layout (pure function)
+    github.ts                 Public GitHub API client with caching and fallback
+    environment.ts            Time-of-day wallpaper and window tint presets
+```
 
----
+### Window management
 
-## Performance Optimization & Measured Laboratory Results
+Each section has exactly one window, like one window per macOS app. `PortfolioDesktop` owns three pieces of state:
 
-### Bundle & Asset Optimizations
+- `windows`: `{ open, minimized }` per section.
+- `zOrder`: section ids, frontmost last. Focusing a window moves it to the end; its `z-index` is its index.
+- `windowGeometries` (persisted): `left/top/width/height` in percent of the screen, plus `maximized`.
 
-| Metric | Baseline (Pre-Upgrade) | Final (Production Build) | Reduction |
-| --- | --- | --- | --- |
-| Primary wallpaper asset | `26.2 MB` (`77fbc64a8de8d359.png`, 3024x1964) | `87 KB` (`wallpaper-dark.webp`) + `20 KB` (`wallpaper-dark-1280.webp`) | **-99.65%** |
-| Resume preview image | `382 KB` (`adrian-resume-page.png`) | `223 KB` (`adrian-resume-page.webp`) | **-41.6%** |
-| Initial JS entry chunk | `901.70 kB` (`250.59 kB` gzip) | `277.90 kB` (`84.05 kB` gzip) + deferred `672.42 kB` 3D chunk | **-69.2%** initial JS |
-| Production CSS bundle | `76.75 kB` baseline -> `86.32 kB` pre-prune | `56.91 kB` (`12.76 kB` gzip) after legacy file removal | **-34.1%** vs pre-prune |
-| `public/` & `dist/` total size | ~37+ MB unoptimized assets | `2.3 MB` `public/` · `3.8 MB` `dist/` | Removed ~10+ MB dead assets & 309 unused npm packages |
+Percent geometry keeps layouts stable across viewport sizes. Every stored or dragged geometry passes through `clampWindowGeometry`, which keeps the window above the Dock, below the menu bar, and at least 360px in each dimension. It runs again on viewport resize.
 
-### Lighthouse CI Laboratory Measurements (3-Run Profiles on Localhost Built `dist/`)
+Only About opens on first load; About is centered and the other windows open in a small cascade from it, so a newly opened window never covers another exactly.
 
-> **Measurement Distinction**: Values below are **controlled laboratory measurements** collected via Lighthouse CI (`@lhci/cli 0.17.0` with headless Google Chrome) against `vite` static `dist/` builds under Lighthouse simulated CPU and network throttling. They are not field **Real-User Monitoring (CrUX / Field Core Web Vitals)** data, which depend on real visitor devices, hardware WebGL acceleration, and CDN latency.
+### Mission Control
 
-| Profile & Route | Perf | A11y | Best Practices | SEO | FCP | LCP | TBT | CLS |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Desktop** `/?app=projects` (direct app entry, 3/3 runs) | **100** | **100** | **100** | **100** | `202–203 ms` | `362–363 ms` | `0 ms` | `0.000` |
-| **Desktop** `/index.html` (cold 1st visit w/ 3D boot, 3/3 runs) | **77** | **100** | **100** | **100** | `203–324 ms` | `4,695–4,717 ms` | `25–31 ms` | `0` |
-| **Mobile** `/?app=projects` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `753–754 ms` | `1,128–1,129 ms` | `0–31 ms` | `0.000` |
-| **Mobile** `/index.html` (Moto G simulation, 3/3 runs) | **100** | **100** | **100** | **100** | `752–754 ms` | `1,127–1,129 ms` | `0–50 ms` | `0.004` |
+Scrolling up over empty wallpaper (or pressing Control+Up Arrow) shows every open window in a grid. Clicking a window brings it to the front; Escape, scrolling down, or clicking the wallpaper exits.
 
-*Note on Desktop `/index.html` cold LCP*: First-time desktop visits intentionally run the procedural 3D MacBook Pro opening animation before revealing the wallpaper inside `.mac-desktop-shell` (`--entry-opacity: 0 -> 1`). Lighthouse therefore attributes LCP to the post-animation wallpaper transition (~4.7 s simulated), whereas TBT remains low (`25–31 ms`), CLS is `0`, and subsequent loads/deep links (`/?app=...`) reach `362–363 ms` LCP and `100` Performance.
+The layout is a pure function, `computeOverviewTransforms(items, screenWidth, screenHeight)`:
 
----
+1. For `n` windows, use `cols = ceil(sqrt(n))` and `rows = ceil(n / cols)` inside a fixed area that avoids the menu bar and Dock (90% x 74% of the screen).
+2. Scale each window to fit 84% of its cell, never above 1.
+3. Center the window in its cell. A short last row is centered horizontally, as in macOS.
+4. Return a `translate3d(dx, dy, 0) scale(s)` transform from the window's real position to its cell, applied with `transform-origin: 0 0`.
 
-## Development & Verification Scripts
+The windows are not re-parented or re-laid out; only a CSS custom property (`--overview-transform`) changes, so the transition runs on the compositor and window state (scroll position, expanded sections) is preserved. Overview state is deliberately not persisted, so a reload never restores into it.
+
+Wheel input is only interpreted when the pointer is over open wallpaper, never over a window, menu, dock, or form field, so normal page and window scrolling is unaffected. Wheel deltas are accumulated with a short reset timer so a single trackpad flick toggles once.
+
+### State, routing, and persistence
+
+- **Routing** (`routing.ts`): the front window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`) with `pushState`, so links are shareable and browser Back/Forward work. `popstate` reopens the matching window.
+- **Persistence** (`persistence.ts`): settings and window geometry are stored under a versioned key. `sanitizePersistedState` validates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number discards saved geometry once when the default layout changes.
+- **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata on failure.
+
+### Animation and rendering
+
+- Wallpaper parallax and scroll depth are driven by `requestAnimationFrame` writing CSS custom properties directly, so pointer movement does not cause React re-renders. Loops stop when settled or when the tab is hidden.
+- All motion respects `prefers-reduced-motion` and an in-app override; with reduced motion, Mission Control switches instantly.
+- The 3D intro is `React.lazy`-loaded. Returning visitors, deep links, reduced-motion users, and small touch devices never download it unless they ask for it.
+
+### Accessibility
+
+- Windows are labelled regions; the Dock, menu bar, and Spotlight are fully keyboard operable (Arrow keys in the Dock, Command+K for Spotlight, 1–5 to switch sections).
+- Below 720px the desktop becomes a single-column layout with a navigation drawer and 44px touch targets.
+- The resume is available as a regular PDF link and download, not only as an image preview.
+
+## Engineering decisions and trade-offs
+
+- **Percent geometry over pixels.** Survives viewport changes without migration logic; the cost is rounding when converting drag deltas.
+- **Transforms for Mission Control instead of a separate overview view.** Avoids duplicating window content and keeps state intact; the cost is that window contents are scaled rather than re-rendered at a smaller size.
+- **Client-side GitHub API.** No server to operate; limited to 60 unauthenticated requests per hour per visitor IP, mitigated by caching and `ETag`.
+- **All content in one typed data module.** Search, views, and tests share one source of truth, which makes inconsistencies between sections less likely.
+
+## Verified results
+
+All numbers below were measured on December 20, 2026 on an Apple Silicon Mac against the production build (`dist/`). Lighthouse runs use simulated throttling; these are lab measurements, not field data from real visitors.
+
+### Tests
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Lint | `pnpm lint` | Passing |
+| Type check | `pnpm typecheck` | Passing |
+| Unit and component (Vitest, Testing Library) | `pnpm test` | 28 / 28 passing |
+| End-to-end and visual regression (Playwright, desktop 1440x900 and mobile 390x844) | `pnpm test:e2e` | 14 / 14 passing |
+
+The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, mobile layout without horizontal overflow, and Mission Control (scroll entry, non-overlapping layout, click to focus, Control+Up, Escape, scroll exit, and no restore on reload). Playwright reports tests that belong to the other form factor as skipped.
+
+Visual regression baselines in `e2e/__screenshots__/` were captured on macOS. CI runs the functional suite on Linux only, because font rendering differs between operating systems.
+
+### Lighthouse (3 runs per URL, medians unless noted)
+
+| Profile and URL | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Desktop `/` | 100 | 100 | 100 | 100 | 0.20 s | 0 ms | 0 |
+| Desktop `/?app=projects` | 100 | 100 | 100 | 100 | 0.70 s | 0 ms | 0 |
+| Mobile `/` | 100 | 100 | 100 | 100 | 1.73 s | 17 ms | 0 |
+| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | 2.86 s | 33 ms | 0 |
+
+One of the three desktop `/` runs was an outlier (performance 66, 1.48 s TBT) on a cold browser start; the other two matched the table.
+
+The mobile Projects LCP is caused by the "Latest public GitHub push" status line, whose text is replaced when the live GitHub API responds. The page content itself renders at about 0.3 s. The same measurement before the most recent changes was 95 / 2.93 s, so this is not a regression.
+
+### Bundle size
+
+| Chunk | Size | Gzip |
+| --- | --- | --- |
+| Initial JavaScript | 279.2 kB | 85.6 kB |
+| 3D intro (loaded on demand) | 671.7 kB | 181.5 kB |
+| CSS | 56.6 kB | 13.0 kB |
+
+Mission Control and the latest content changes added 0.74 kB gzip to the initial JavaScript. The wallpaper is served as WebP at 87 kB (2560w) and 20 kB (1280w), down from a 26.2 MB PNG in the original design export.
+
+## Development
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev             # Local Vite dev server on :8443
-pnpm lint            # ESLint (TypeScript + React 19 hooks rules)
-pnpm typecheck       # tsc --noEmit
-pnpm test            # Vitest + React Testing Library unit/component suite (20 tests)
-pnpm build           # Verify public assets + Vite production build into dist/
-pnpm test:e2e        # Playwright Desktop (1440x900) & Mobile (390x844) E2E + visual suite
+pnpm dev                 # Vite dev server
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build               # Verifies public assets, then builds dist/
+pnpm test:e2e            # Builds must exist; serves dist/ on :4173
 pnpm exec lhci autorun --config=lighthouserc.desktop.json
 pnpm exec lhci autorun --config=lighthouserc.mobile.json
 ```
 
-CI runs automatically in [.github/workflows/ci.yml](.github/workflows/ci.yml) on pushes and pull requests (`main` / `feat/**`). Note: Playwright visual regression snapshots in `e2e/__screenshots__/` are macOS baselines; CI executes functional end-to-end assertions (`e2e/portfolio.spec.ts`) on Ubuntu Linux to prevent cross-OS font subpixel false failures alongside Desktop & Mobile Lighthouse CI.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, type check, unit tests, build, the functional Playwright suite, and desktop and mobile Lighthouse with score assertions on pushes and pull requests.
 
----
+## Known limitations
 
-## Remaining Limitations
-
-- **Client-side GitHub API rate limits**: Unauthenticated requests to `api.github.com` are limited to 60 requests/hour per visitor IP. Conditional `ETag` `304` checks minimize quota burn, and cached/static verified metadata fallback handles `403`/`429` cleanly, though live updates cannot exceed public API limits without a server proxy.
-- **Static SPA path hosting requirement**: Clean path URLs (`/projects`, `/experience`) are supported via Cloudflare Worker fallback (`dist/server/index.js`) and client parser fallback; pure static CDNs without rewrite support should prefer query URLs (`/?app=projects`), which the URL builder emits cleanly.
-- **No field CrUX telemetry yet**: Performance validation is currently laboratory-verified; post-deploy real-user Web Vitals monitoring would complement Lighthouse CI.
+- **GitHub API rate limits.** 60 unauthenticated requests per hour per visitor IP; cached data or bundled fallback metadata is shown when the limit is reached.
+- **Clean path URLs need a rewrite rule.** `/projects` style paths rely on the hosting fallback; query URLs (`/?app=projects`) work on any static host and are what the app generates.
+- **No real-user performance monitoring.** All performance numbers are lab measurements.
+- **Mission Control is pointer and keyboard only.** It is disabled at 720px and below, where the mobile layout shows one section at a time.

@@ -16,6 +16,7 @@ import {
   loadPersistedState,
   sanitizePersistedState,
 } from "@/lib/persistence"
+import { computeOverviewTransforms } from "@/lib/missionControl"
 import { buildUrlForRoute, parseRouteFromUrl } from "@/lib/routing"
 import {
   buildSearchIndex,
@@ -102,15 +103,32 @@ describe("persistence and window geometry validation", () => {
     })
   })
 
-  it("tiles the startup windows side by side at equal size", () => {
-    const tiles = STARTUP_WINDOWS.map(defaultWindowGeometry)
-    expect(new Set(tiles.map((g) => g.width)).size).toBe(1)
-    for (let i = 1; i < tiles.length; i++) {
-      expect(tiles[i].left).toBeGreaterThan(tiles[i - 1].left + tiles[i - 1].width)
+  it("starts with About only and cascades default windows within bounds", () => {
+    expect(STARTUP_WINDOWS).toEqual(["about"])
+    const tabs = ["about", "experience", "projects", "skills", "resume"] as const
+    const geoms = tabs.map(defaultWindowGeometry)
+    expect(new Set(geoms.map((g) => `${g.left},${g.top}`)).size).toBe(tabs.length)
+    for (const g of geoms) {
+      expect(clampWindowGeometry(g, 1440, 900)).toEqual(g)
     }
-    const last = tiles[tiles.length - 1]
-    expect(last.left + last.width).toBeLessThanOrEqual(99)
-    expect(defaultWindowGeometry("projects")).toEqual(DEFAULT_WINDOW_GEOMETRY)
+  })
+})
+
+describe("Mission Control layout", () => {
+  const g = { ...DEFAULT_WINDOW_GEOMETRY }
+  it("returns nothing when no windows are open", () => {
+    expect(computeOverviewTransforms([], 1440, 900)).toEqual({})
+  })
+  it("scales every window down into its own grid cell", () => {
+    const out = computeOverviewTransforms(
+      [{ id: "a", geometry: g }, { id: "b", geometry: g }, { id: "c", geometry: g }],
+      1440,
+      900,
+    )
+    const scales = Object.values(out).map((t) => Number(/scale\(([\d.]+)\)/.exec(t as string)?.[1]))
+    expect(scales).toHaveLength(3)
+    for (const s of scales) expect(s).toBeLessThan(1)
+    expect(new Set(Object.values(out)).size).toBe(3)
   })
 })
 
