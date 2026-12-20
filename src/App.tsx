@@ -7,10 +7,7 @@ import {
   useState,
 } from "react"
 import PortfolioDesktop from "@/components/PortfolioDesktop"
-import {
-  isCoarsePointerDevice,
-  prefersSystemReducedMotion,
-} from "@/lib/environment"
+import { prefersSystemReducedMotion } from "@/lib/environment"
 import {
   loadPersistedState,
   savePersistedState,
@@ -29,12 +26,8 @@ function determineInitialStage(
   if (typeof window === "undefined") return "inside"
   if (effectiveReducedMotion) return "inside"
   if (parseRouteFromUrl(window.location) !== null) return "inside"
-  if (persisted.startupMode === "skip") return "inside"
-  if (persisted.startupMode === "auto") {
-    if (persisted.hasVisited) return "inside"
-    // Adapt narrow touch viewports directly into the iOS-inspired shell
-    if (window.innerWidth <= 720 || isCoarsePointerDevice()) return "inside"
-  }
+  // The 3D MacBook intro only plays when chosen in Control Center ("Always") or via Replay Entrance
+  if (persisted.startupMode !== "always") return "inside"
   return "entering"
 }
 

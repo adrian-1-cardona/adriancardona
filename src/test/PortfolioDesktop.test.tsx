@@ -75,7 +75,18 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
-  it("allows first-time visitors to skip the opening screen immediately with a keypress", async () => {
+  it("opens straight on the desktop for first-time visitors", async () => {
+    render(<App />)
+    expect(screen.queryByTestId("macbook-entry-stage")).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "About Adrian" })).toBeInTheDocument()
+    await act(async () => {})
+  })
+
+  it("lets the optional 3D intro be skipped immediately with a keypress", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, startupMode: "always" }),
+    )
     render(<App />)
     expect(screen.getByTestId("macbook-entry-stage")).toBeInTheDocument()
 

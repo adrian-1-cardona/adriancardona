@@ -184,7 +184,9 @@ export function createPortfolioScreenTexture(
     ctx.font = '700 17px "SF Pro Text", -apple-system, sans-serif'
     ctx.fillText("Favorites", winX + 34, winY + 86)
 
-    const sidebarIcons = [contactsImg, projectsImg, null, settingsImg, pagesImg]
+    const sidebarIcons = PORTFOLIO_TABS.map((tab) =>
+      tab.id === "about" ? contactsImg : tab.id === "projects" ? projectsImg : tab.id === "skills" ? settingsImg : tab.id === "resume" ? pagesImg : null,
+    )
     PORTFOLIO_TABS.forEach((tab, idx) => {
       const rowY = winY + 112 + idx * 54
       if (idx === 0) {

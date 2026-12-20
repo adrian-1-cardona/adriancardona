@@ -70,13 +70,28 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await mockPublicGitHubApi(page)
   })
 
-  test("startup sequence, keypress skip, and returning-visitor zero-3D reload", async ({
+  test("first visit opens on the desktop with zero 3D, and the optional intro skips on keypress", async ({
     page,
   }) => {
     const requestedUrls: string[] = []
     page.on("request", (req) => requestedUrls.push(req.url()))
 
     await page.goto("/")
+    await expect(
+      page.getByRole("heading", { name: "About Adrian" }),
+    ).toBeVisible()
+    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
+    expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
+
+    // Opt in to the intro, as Control Center "Always" does
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("portfolioOS.state.v1") ?? "{}")
+      localStorage.setItem(
+        "portfolioOS.state.v1",
+        JSON.stringify({ ...raw, startupMode: "always" }),
+      )
+    })
+    await page.reload()
     const entryStage = page.getByTestId("macbook-entry-stage")
     await expect(entryStage).toHaveClass(/stage-entering/)
 
@@ -87,14 +102,6 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
       page.getByRole("heading", { name: "About Adrian" }),
     ).toBeVisible()
 
-    // Reload as returning visitor: enters straight into desktop with zero MacBookCanvas chunk
-    requestedUrls.length = 0
-    await page.reload()
-    await expect(
-      page.getByRole("heading", { name: "About Adrian" }),
-    ).toBeVisible()
-    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
-    expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
   })
 
   test("respects reduced-motion preference on first visit", async ({ page }) => {
