@@ -1,4 +1,5 @@
 import { useState } from "react"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   ABOUT_COPY,
   ASSETS,
@@ -15,16 +16,12 @@ interface AboutViewProps {
   subView: AboutSubView
   onChangeSubView: (next: AboutSubView) => void
   onNavigateTab: (tab: TabId, projectId?: string) => void
-  openToOpportunities: boolean
-  onToggleOpportunities: () => void
 }
 
 export function AboutView({
   subView,
   onChangeSubView,
   onNavigateTab,
-  openToOpportunities,
-  onToggleOpportunities,
 }: AboutViewProps) {
   return (
     <div className="screen-panel hello-panel">
@@ -32,14 +29,16 @@ export function AboutView({
         {subView === "overview" && (
           <div className="about-overview">
             <header className="about-hero">
-              <p className="about-hero-eyebrow">
-                San Luis Obispo, CA · B.S. Computer Science · May 2027
-              </p>
-              <h2 className="about-hero-name">Adrian Cardona</h2>
-              <p className="about-hero-role">
-                Software Engineer &amp; Undergraduate Researcher at Cal Poly SLO
-              </p>
+              <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
+              <p className="about-hero-role">{ABOUT_COPY.role}</p>
+              <div className="about-status-line" role="status">
+                <span className="status-dot" aria-hidden="true" />
+                <span>{ABOUT_COPY.availability.availableText}</span>
+              </div>
+
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
+              <p className="about-grad-line">{ABOUT_COPY.graduation}</p>
+
               <div
                 className="about-quick-links"
                 role="group"
@@ -51,7 +50,7 @@ export function AboutView({
                   rel="noreferrer"
                   className="about-inline-link"
                 >
-                  GitHub ↗
+                  GitHub
                 </a>
                 <a
                   href={ABOUT_COPY.profileDetail.linkedinUrl}
@@ -59,7 +58,7 @@ export function AboutView({
                   rel="noreferrer"
                   className="about-inline-link"
                 >
-                  LinkedIn ↗
+                  LinkedIn
                 </a>
                 <button
                   type="button"
@@ -88,54 +87,17 @@ export function AboutView({
               </div>
             </header>
 
-            <h3 className="about-section-label">Profile</h3>
-            <div className="about-native-list">
+            <nav
+              className="about-detail-links"
+              aria-label="Additional profile sections"
+            >
               <button type="button" onClick={() => onChangeSubView("profile")}>
-                <img alt="" src={ABOUT_COPY.profileRow.icon} decoding="async" />
-                <span>
-                  <strong>{ABOUT_COPY.profileRow.name}</strong>
-                  <small>{ABOUT_COPY.profileRow.subtitle}</small>
-                </span>
-                <b aria-hidden="true">›</b>
+                <span>Contact &amp; Links</span>
               </button>
-            </div>
-
-            <h3 className="about-section-label">Education</h3>
-            <div className="about-native-list">
-              <button
-                type="button"
-                onClick={() => onChangeSubView("education")}
-              >
-                <img
-                  className="about-education-icon"
-                  alt=""
-                  src={ABOUT_COPY.educationRow.icon}
-                  decoding="async"
-                />
-                <span>
-                  <strong>{ABOUT_COPY.educationRow.name}</strong>
-                  <small>{ABOUT_COPY.educationRow.subtitle}</small>
-                </span>
-                <b aria-hidden="true">›</b>
+              <button type="button" onClick={() => onChangeSubView("education")}>
+                <span>Coursework &amp; Academics</span>
               </button>
-            </div>
-
-            <div className="availability-setting">
-              <span>
-                <strong>{ABOUT_COPY.availability.title}</strong>
-                <small>{ABOUT_COPY.availability.subtitle}</small>
-              </span>
-              <button
-                type="button"
-                className={openToOpportunities ? "enabled" : ""}
-                role="switch"
-                aria-checked={openToOpportunities}
-                aria-label={ABOUT_COPY.availability.title}
-                onClick={onToggleOpportunities}
-              >
-                <i />
-              </button>
-            </div>
+            </nav>
           </div>
         )}
 
@@ -147,17 +109,12 @@ export function AboutView({
                 aria-label="Back to About"
                 onClick={() => onChangeSubView("overview")}
               >
-                ‹
+                <SystemIcon name="chevron.left" size={16} />
               </button>
               <h2>{ABOUT_COPY.profileDetail.title}</h2>
               <span />
             </header>
             <div className="about-detail">
-              <img
-                alt="Adrian Cardona profile icon"
-                src={ABOUT_COPY.profileRow.icon}
-                decoding="async"
-              />
               <h3>{ABOUT_COPY.profileDetail.name}</h3>
               <p>{ABOUT_COPY.profileDetail.bio}</p>
               <div className="about-detail-list">
@@ -198,7 +155,7 @@ export function AboutView({
                 aria-label="Back to About"
                 onClick={() => onChangeSubView("overview")}
               >
-                ‹
+                <SystemIcon name="chevron.left" size={16} />
               </button>
               <h2>{ABOUT_COPY.educationDetail.title}</h2>
               <span />
@@ -207,7 +164,7 @@ export function AboutView({
               <img
                 className="about-education-icon large"
                 alt="Education document icon"
-                src={ABOUT_COPY.educationRow.icon}
+                src={ABOUT_COPY.sidebarEducation.icon}
                 decoding="async"
               />
               <h3>{ABOUT_COPY.educationDetail.school}</h3>
@@ -310,7 +267,7 @@ export function ProjectsView({
                       rel="noreferrer"
                       className="project-action-btn"
                     >
-                      {project.liveUrl ? "Live App ↗" : "Docs ↗"}
+                      {project.liveUrl ? "Live App" : "Docs"}
                     </a>
                     <a
                       href={project.githubUrl}
@@ -318,7 +275,7 @@ export function ProjectsView({
                       rel="noreferrer"
                       className="project-action-btn"
                     >
-                      GitHub ↗
+                      GitHub
                     </a>
                   </div>
                 </div>
@@ -580,7 +537,7 @@ export function ExperienceView({
                           {repoMeta
                             ? `(${formatRelativeRepoDate(repoMeta.pushedAt)}) `
                             : ""}
-                          ↗
+
                         </a>
                       )}
                     </div>
@@ -597,7 +554,7 @@ export function ExperienceView({
         href={ASSETS.resumePdf}
         download=""
       >
-        View full experience in resume <span aria-hidden="true">↗</span>
+        View full experience in resume
       </a>
     </div>
   )
@@ -645,7 +602,6 @@ export function SkillsView({
                 />
                 <strong>{group.title}</strong>
                 <span>{group.summary}</span>
-                <b aria-hidden="true">›</b>
               </button>
             ))}
           </div>
@@ -658,7 +614,7 @@ export function SkillsView({
               aria-label="Back to Engineering Toolkit"
               onClick={() => onSelectGroup(null)}
             >
-              ‹
+              <SystemIcon name="chevron.left" size={16} />
             </button>
             <img
               className="settings-app-icon"
@@ -681,7 +637,6 @@ export function SkillsView({
               >
                 <strong>{item.name}</strong>
                 <span>{item.context}</span>
-                <b aria-hidden="true">↗</b>
               </button>
             ))}
           </div>
@@ -729,10 +684,10 @@ export function ResumeView() {
           target="_blank"
           rel="noreferrer"
         >
-          Open PDF <span aria-hidden="true">↗</span>
+          Open PDF
         </a>
         <a className="screen-download" href={ASSETS.resumePdf} download="">
-          Download full PDF <span aria-hidden="true">↓</span>
+          Download full PDF
         </a>
       </div>
     </div>

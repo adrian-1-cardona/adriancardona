@@ -7,8 +7,12 @@ import {
 } from "@/lib/github"
 import {
   DEFAULT_PERSISTED_STATE,
+  DEFAULT_WINDOW_GEOMETRY,
+  STARTUP_WINDOWS,
   STORAGE_KEY,
+  WINDOW_LAYOUT_REVISION,
   clampWindowGeometry,
+  defaultWindowGeometry,
   loadPersistedState,
   sanitizePersistedState,
 } from "@/lib/persistence"
@@ -62,12 +66,51 @@ describe("persistence and window geometry validation", () => {
       wallpaperMode: "invalid-mode",
       startupMode: "bogus",
       brightness: 999,
-      windowGeometry: { left: -999, top: 999 },
+      windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+      windowGeometries: { about: { left: -999, top: 999 }, bogus: { left: 5 } },
     })
     expect(sanitized.wallpaperMode).toBe("auto")
     expect(sanitized.startupMode).toBe("auto")
     expect(sanitized.brightness).toBe(115)
-    expect(sanitized.windowGeometry.top).toBeLessThanOrEqual(86)
+    expect(sanitized.windowGeometries.about!.top).toBeLessThanOrEqual(86)
+    expect(Object.keys(sanitized.windowGeometries)).toEqual(["about"])
+  })
+
+  it("drops window positions saved under an older layout, keeping other settings", () => {
+    const legacy = sanitizePersistedState({
+      hasVisited: true,
+      wallpaperMode: "sunset",
+      windowGeometry: { left: 1, top: 5, width: 98, height: 87, maximized: true },
+    })
+    expect(legacy.windowGeometries).toEqual({})
+    expect(legacy.windowLayoutRevision).toBe(WINDOW_LAYOUT_REVISION)
+    expect(legacy.hasVisited).toBe(true)
+    expect(legacy.wallpaperMode).toBe("sunset")
+
+    const current = sanitizePersistedState({
+      windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+      windowGeometries: {
+        projects: { left: 20, top: 12, width: 60, height: 60, maximized: true },
+      },
+    })
+    expect(current.windowGeometries.projects).toEqual({
+      left: 20,
+      top: 12,
+      width: 60,
+      height: 60,
+      maximized: true,
+    })
+  })
+
+  it("tiles the startup windows side by side at equal size", () => {
+    const tiles = STARTUP_WINDOWS.map(defaultWindowGeometry)
+    expect(new Set(tiles.map((g) => g.width)).size).toBe(1)
+    for (let i = 1; i < tiles.length; i++) {
+      expect(tiles[i].left).toBeGreaterThan(tiles[i - 1].left + tiles[i - 1].width)
+    }
+    const last = tiles[tiles.length - 1]
+    expect(last.left + last.width).toBeLessThanOrEqual(99)
+    expect(defaultWindowGeometry("projects")).toEqual(DEFAULT_WINDOW_GEOMETRY)
   })
 })
 

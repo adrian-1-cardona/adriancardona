@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   AboutView,
   ExperienceView,
@@ -29,16 +30,25 @@ type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
 
 const RESIZE_EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"]
 
+// "closing" keeps the window mounted long enough to fade out; "opening" plays the reopen animation
+type WindowPresence = "open" | "opening" | "closing" | "closed"
+
+// Match the .mac-window.closing transition and mac-window-open animation in index.css
+const WINDOW_CLOSE_MS = 180
+const WINDOW_OPEN_MS = 240
+
 interface PortfolioWindowProps {
   activeTab: TabId
   aboutSubView: AboutSubView
   selectedProjectId: string | null
   selectedExperienceId: string | null
   selectedSkillGroup: SkillGroupId | null
-  openToOpportunities: boolean
   windowOpen: boolean
   windowMinimized: boolean
   windowFocused: boolean
+  // Frontmost window; on phones only this one is shown
+  isFront: boolean
+  zIndex: number
   sidebarCollapsed: boolean
   geometry: WindowGeometry
   githubData: GitHubActivityResult | null
@@ -55,7 +65,6 @@ interface PortfolioWindowProps {
   onSelectProject: (projectId: string | null) => void
   onSelectExperience: (experienceId: string | null) => void
   onSelectSkillGroup: (group: SkillGroupId | null) => void
-  onToggleOpportunities: () => void
   onCopyShareUrl: (projectId?: string) => void
   onClose: () => void
   onMinimize: () => void
@@ -84,10 +93,11 @@ export default function PortfolioWindow({
   selectedProjectId,
   selectedExperienceId,
   selectedSkillGroup,
-  openToOpportunities,
   windowOpen,
   windowMinimized,
   windowFocused,
+  isFront,
+  zIndex,
   sidebarCollapsed,
   geometry,
   githubData,
@@ -104,7 +114,6 @@ export default function PortfolioWindow({
   onSelectProject,
   onSelectExperience,
   onSelectSkillGroup,
-  onToggleOpportunities,
   onCopyShareUrl,
   onClose,
   onMinimize,
@@ -137,6 +146,52 @@ export default function PortfolioWindow({
       trimmedQuery ? searchPortfolioIndex(searchIndex, trimmedQuery, 7) : [],
     [searchIndex, trimmedQuery],
   )
+
+  const [presence, setPresence] = useState<WindowPresence>(
+    windowOpen ? "open" : "closed",
+  )
+  const [prevWindowOpen, setPrevWindowOpen] = useState(windowOpen)
+  if (prevWindowOpen !== windowOpen) {
+    setPrevWindowOpen(windowOpen)
+    setPresence(
+      windowOpen ? (presence === "closed" ? "opening" : "open") : "closing",
+    )
+  }
+
+  useEffect(() => {
+    if (presence !== "opening" && presence !== "closing") return
+    const id = window.setTimeout(
+      () => setPresence(presence === "closing" ? "closed" : "open"),
+      presence === "closing" ? WINDOW_CLOSE_MS : WINDOW_OPEN_MS,
+    )
+    return () => window.clearTimeout(id)
+  }, [presence])
+
+  // Minimize into this app's Dock icon, like the macOS "Scale" effect
+  useLayoutEffect(() => {
+    if (!windowMinimized) return
+    const win = windowRef.current
+    const screenEl = win?.offsetParent
+    const dockIcon = document.querySelector(
+      `.mac-dock [data-app="${activeTab}"]`,
+    )
+    if (!win || !(screenEl instanceof HTMLElement) || !dockIcon) return
+    const screenRect = screenEl.getBoundingClientRect()
+    const iconRect = dockIcon.getBoundingClientRect()
+    const dx =
+      iconRect.left - screenRect.left + iconRect.width / 2 -
+      (win.offsetLeft + win.offsetWidth / 2)
+    const dy =
+      iconRect.top - screenRect.top + iconRect.height / 2 -
+      (win.offsetTop + win.offsetHeight / 2)
+    const scale = Math.min(
+      0.3,
+      Math.max(0.02, iconRect.width / Math.max(1, win.offsetWidth)),
+    )
+    win.style.setProperty("--minimize-x", `${Math.round(dx)}px`)
+    win.style.setProperty("--minimize-y", `${Math.round(dy)}px`)
+    win.style.setProperty("--minimize-scale", scale.toFixed(3))
+  }, [activeTab, windowMinimized])
 
   useEffect(() => {
     if (!interacting) return
@@ -231,7 +286,8 @@ export default function PortfolioWindow({
     }
   }, [interacting, onChangeGeometry])
 
-  if (!windowOpen) return null
+  if (presence === "closed") return null
+  const closing = presence === "closing"
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     onFocusWindow()
@@ -296,9 +352,12 @@ export default function PortfolioWindow({
         windowMinimized ? " minimized" : ""
       }${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }`}
+      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}`}
+      aria-hidden={closing || undefined}
+      inert={closing || undefined}
       data-node-id="4365:31852"
       style={{
+        zIndex,
         left: `${geometry.left}%`,
         top: `${geometry.top}%`,
         width: `${geometry.width}%`,
@@ -435,7 +494,6 @@ export default function PortfolioWindow({
           <div>
             <small>{ABOUT_COPY.sidebarEducation.schoolShort}</small>
             <strong>{ABOUT_COPY.sidebarEducation.degreeShort}</strong>
-            <p>{ABOUT_COPY.sidebarEducation.graduationShort}</p>
           </div>
         </button>
 
@@ -493,63 +551,61 @@ export default function PortfolioWindow({
             </button>
           </div>
 
-          {sidebarCollapsed && (
-            <div className="toolbar-collapsed-leading">
-              <div className="window-controls">
-                <button
-                  type="button"
-                  className="close"
-                  aria-label="Close window"
-                  onClick={onClose}
-                />
-                <button
-                  type="button"
-                  className="minimize"
-                  aria-label="Minimize window"
-                  onClick={onMinimize}
-                />
-                <button
-                  type="button"
-                  className="zoom"
-                  aria-label="Enter full screen"
-                  onClick={onToggleMaximize}
-                />
-              </div>
+          <div className="toolbar-collapsed-leading">
+            <div className="window-controls">
               <button
                 type="button"
-                className="liquid-glass-pill sidebar-toggle-btn"
-                aria-label="Show sidebar"
-                title="Show sidebar"
-                onClick={onToggleSidebar}
-              >
-                <svg
-                  width="14"
-                  height="12"
-                  viewBox="0 0 14 12"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="0.75"
-                    y="0.75"
-                    width="12.5"
-                    height="10.5"
-                    rx="2.2"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  />
-                  <line
-                    x1="4.75"
-                    y1="1"
-                    x2="4.75"
-                    y2="11"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  />
-                </svg>
-              </button>
+                className="close"
+                aria-label="Close window"
+                onClick={onClose}
+              />
+              <button
+                type="button"
+                className="minimize"
+                aria-label="Minimize window"
+                onClick={onMinimize}
+              />
+              <button
+                type="button"
+                className="zoom"
+                aria-label={geometry.maximized ? "Restore window size" : "Enter full screen"}
+                onClick={onToggleMaximize}
+              />
             </div>
-          )}
+            <button
+              type="button"
+              className="liquid-glass-pill sidebar-toggle-btn"
+              aria-label="Show sidebar"
+              title="Show sidebar"
+              onClick={onToggleSidebar}
+            >
+              <svg
+                width="14"
+                height="12"
+                viewBox="0 0 14 12"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.75"
+                  y="0.75"
+                  width="12.5"
+                  height="10.5"
+                  rx="2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1="4.75"
+                  y1="1"
+                  x2="4.75"
+                  y2="11"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            </button>
+          </div>
 
           <div className="toolbar-group liquid-glass-pill">
             <button
@@ -558,7 +614,7 @@ export default function PortfolioWindow({
               disabled={!canGoBack}
               onClick={onGoBack}
             >
-              ‹
+              <SystemIcon name="chevron.left" />
             </button>
             <button
               type="button"
@@ -566,7 +622,7 @@ export default function PortfolioWindow({
               disabled={!canGoForward}
               onClick={onGoForward}
             >
-              ›
+              <SystemIcon name="chevron.right" />
             </button>
           </div>
 
@@ -575,19 +631,8 @@ export default function PortfolioWindow({
           </h1>
 
           <div className="toolbar-actions">
-            <button
-              type="button"
-              className="liquid-glass-pill"
-              aria-label={
-                geometry.maximized ? "Restore window" : "Maximize window"
-              }
-              title={geometry.maximized ? "Restore window" : "Maximize window"}
-              onClick={onToggleMaximize}
-            >
-              ▦
-            </button>
             <label className="toolbar-search liquid-glass-pill">
-              <span aria-hidden="true">⌕</span>
+              <SystemIcon name="magnifyingglass" size={13} />
               <input
                 aria-label="Search portfolio"
                 placeholder="Search"
@@ -659,8 +704,6 @@ export default function PortfolioWindow({
               onNavigateTab={(tab, projectId) =>
                 onNavigate(projectId ? { tab, projectId } : { tab })
               }
-              openToOpportunities={openToOpportunities}
-              onToggleOpportunities={onToggleOpportunities}
             />
           )}
           {activeTab === "projects" && (

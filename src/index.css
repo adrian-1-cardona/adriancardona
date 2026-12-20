@@ -1,63 +1,14 @@
 @import "@fontsource-variable/geist";
 @import "tailwindcss";
 
-@font-face {
-  font-family: "SF Pro:Regular";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Medium";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 510;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Semibold";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 590;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Bold";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Heavy";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 860;
-  font-display: swap;
-}
-
 :root {
   --entry-opacity: 0;
-  --os-font-regular:
-    "SF Pro:Regular", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-medium:
-    "SF Pro:Medium", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-semibold:
-    "SF Pro:Semibold", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-bold:
-    "SF Pro:Bold", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-heavy:
-    "SF Pro:Heavy", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
+  /* System SF Pro on Apple devices, bundled Geist everywhere else */
+  --os-font-regular: -apple-system, BlinkMacSystemFont, "Geist Variable", sans-serif;
+  --os-font-medium: var(--os-font-regular);
+  --os-font-semibold: var(--os-font-regular);
+  --os-font-bold: var(--os-font-regular);
+  --os-font-heavy: var(--os-font-regular);
 }
 
 * {
@@ -232,7 +183,10 @@ button {
   background: #11111f;
   color: #f5f5f5;
   font-family: var(--os-font-regular);
+  /* clip, not just hidden: the oversized wallpaper made this box scrollable, and dragging
+     a window could autoscroll the whole desktop by ~50px */
   overflow: hidden;
+  overflow: clip;
   user-select: none;
   --wp-x: 0px;
   --wp-y: 0px;
@@ -241,9 +195,11 @@ button {
 
 .mac-wallpaper {
   position: absolute;
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
+  inset: -28px;
+  width: calc(100% + 56px);
+  /* Tailwind preflight caps img at max-width: 100%, which left a 28px uncovered strip on the right */
+  max-width: none;
+  height: calc(100% + 56px);
   object-fit: cover;
   pointer-events: none;
   transform: translate3d(
@@ -251,7 +207,7 @@ button {
       calc(var(--wp-y, 0px) + var(--desktop-depth, 0) * -10px),
       0
     )
-    scale(calc(1.02 + var(--desktop-depth, 0) * 0.045));
+    scale(calc(1.025 + var(--desktop-depth, 0) * 0.055));
   filter: var(--env-wallpaper-filter, none);
   transition: filter 1.2s ease;
   will-change: transform;
@@ -354,11 +310,6 @@ button {
 
 .menu-trailing .menu-tray-btn:nth-of-type(3) img {
   width: clamp(14px, 1.1vw, 18px);
-}
-
-.spotlight {
-  font-size: 1.25em;
-  line-height: 1;
 }
 
 .menu-datetime {
@@ -614,8 +565,11 @@ button {
   border: 1px solid #4d4d55;
   display: grid;
   place-items: center;
-  font-size: 26px;
-  color: #ffffff;
+}
+
+.about-mac-icon img {
+  width: 24px;
+  height: 24px;
 }
 
 .about-mac-body h3 {
@@ -686,8 +640,8 @@ button {
 .mac-window {
   position: absolute;
   z-index: 12;
-  width: 72%;
-  height: 68%;
+  width: 80%;
+  height: 78%;
   display: flex;
   background: var(--env-window-tint, #1e1e1e);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -700,10 +654,10 @@ button {
   transform: translate3d(0, calc(var(--desktop-depth, 0) * -6px), 0)
     scale(calc(1 - var(--desktop-depth, 0) * 0.016));
   transition:
-    left 0.18s ease,
-    top 0.18s ease,
-    width 0.18s ease,
-    height 0.18s ease,
+    left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 0.18s ease,
     border-color 0.22s ease,
     opacity 0.22s ease,
@@ -734,10 +688,36 @@ button {
   left: 1% !important;
 }
 
+/* Shrinks into the app's Dock icon (offsets set by PortfolioWindow); fades only at the end */
 .mac-window.minimized {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(34%) scale(0.28);
+  transform: translate3d(var(--minimize-x, 0px), var(--minimize-y, 34%), 0)
+    scale(var(--minimize-scale, 0.28));
+  transition:
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.42s cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+.mac-window.closing {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--desktop-depth, 0) * -6px), 0)
+    scale(0.96);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.mac-window.opening {
+  animation: mac-window-open 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mac-window-open {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
 }
 
 .window-resize-handle {
@@ -850,9 +830,9 @@ button {
 
 .window-controls button {
   position: relative;
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
+  width: 25px;
+  height: 25px;
+  min-height: 25px;
   flex: none;
   display: grid;
   place-items: center;
@@ -861,46 +841,53 @@ button {
   transition: filter 0.12s, transform 0.12s;
 }
 
+/* Flat macOS colors with a hairline edge; symbols appear on hover, like macOS */
 .window-controls button::before {
   content: "";
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #f06e6a;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #262626,
-    inset 0 0 3px 0 rgba(153, 31, 0, 0.6),
-    inset 0 17px 4px -10px rgba(153, 31, 0, 0.4);
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22);
 }
 
 .window-controls button.minimize::before {
-  background: #ffcd30;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #161616,
-    inset 0 0 3px 0 #4d2e0f,
-    inset 0 17px 4px -10px #4d2e0f;
+  background: #febc2e;
 }
 
 .window-controls button.zoom::before {
-  background: #58c73b;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #262626,
-    inset 0 0 3px 0 rgba(17, 51, 0, 0.8),
-    inset 0 17px 4px -10px rgba(17, 51, 0, 0.6);
+  background: #28c840;
 }
 
-.window-controls button:hover::before {
-  filter: brightness(1.12);
+.window-controls button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background: no-repeat center / 12px 12px url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M3.6%203.6l4.8%204.8M8.4%203.6l-4.8%204.8'%20stroke%3D'%234d0000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
+  opacity: 0;
 }
 
-.mac-window.unfocused .window-controls button::before {
-  filter: saturate(0.18) brightness(0.72);
+.window-controls button.minimize::after {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M2.9%206h6.2'%20stroke%3D'%23985712'%20stroke-width%3D'1.3'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
+}
+
+.window-controls button.zoom::after {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M3.5%203.5h3.4L3.5%206.9zM8.5%208.5H5.1L8.5%205.1z'%20fill%3D'%230a6500'%2F%3E%3C%2Fsvg%3E");
+}
+
+.window-controls:hover button::after,
+.window-controls button:focus-visible::after {
+  opacity: 1;
+}
+
+/* Inactive windows show gray lights, like macOS */
+.mac-window.unfocused .window-controls:not(:hover) button::before {
+  background: #4e4e52;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
 .sidebar-toggle-btn {
@@ -917,10 +904,44 @@ button {
   background: rgba(185, 185, 185, 0.25);
 }
 
+/* Toolbar traffic lights only show when the sidebar (which normally holds them) is hidden */
 .toolbar-collapsed-leading {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 12px;
+}
+
+.mac-window:has(.window-sidebar.collapsed) .toolbar-collapsed-leading {
+  display: flex;
+}
+
+.mac-window {
+  container: mac-window / inline-size;
+}
+
+.window-toolbar-heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow windows (like the three startup tiles) tuck the sidebar away, like a narrow macOS window */
+@media (width > 720px) {
+  @container mac-window (width < 640px) {
+    .window-sidebar {
+      display: none;
+    }
+
+    .toolbar-collapsed-leading {
+      display: flex;
+    }
+
+    .toolbar-collapsed-leading .sidebar-toggle-btn,
+    .window-toolbar .toolbar-group {
+      display: none;
+    }
+  }
 }
 
 .sidebar-label {
@@ -974,8 +995,8 @@ button {
 .sidebar-education {
   width: 100%;
   text-align: left;
-  background: #242426;
-  border: 1px solid #3a3a3c;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -1261,14 +1282,14 @@ button {
 
 .about-utility {
   color: #f5f5f7;
-  background: #232326;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: clamp(13px, 1.3vw, 19px);
-  width: min(92%, 600px);
-  max-height: 96%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  width: min(100%, 680px);
+  max-height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
 }
 
 .about-utility::-webkit-scrollbar {
@@ -1310,7 +1331,7 @@ button {
 }
 
 .about-overview {
-  padding: 20px 28px 20px;
+  padding: 28px 24px;
   animation: panel-subview-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1326,56 +1347,72 @@ button {
 }
 
 .about-hero {
-  padding-bottom: 14px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.about-hero-eyebrow {
-  margin: 0 0 6px;
-  color: #9e9ea6;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font: 590 10px / 1.3 var(--os-font-semibold);
+  padding-bottom: 22px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .about-hero-name {
   margin: 0;
   color: #f5f5f7;
-  font: 700 clamp(25px, 2.35vw, 31px) / 1.04 var(--os-font-bold);
+  font: 700 clamp(28px, 2.65vw, 38px) / 1.05 var(--os-font-bold);
   letter-spacing: -0.03em;
 }
 
 .about-hero-role {
   margin: 5px 0 0;
-  color: #dadae2;
-  font: 510 clamp(12.5px, 0.96vw, 14px) / 1.32 var(--os-font-medium);
+  color: #dcdce4;
+  font: 510 clamp(13px, 1.02vw, 15px) / 1.32 var(--os-font-medium);
   letter-spacing: -0.01em;
 }
 
+.about-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #a8a8b2;
+  font: 500 12px / 1.25 var(--os-font-medium);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: #30d158;
+}
+
 .about-intro-lead {
-  margin: 9px 0 0;
-  color: #b9b9c3;
-  max-width: 54ch;
-  font: 400 clamp(11.8px, 0.88vw, 12.6px) / 1.5 var(--os-font-regular);
+  margin: 20px 0 0;
+  color: #d0d0d8;
+  max-width: 56ch;
+  font: 400 clamp(14px, 1.05vw, 16px) / 1.65 var(--os-font-regular);
+}
+
+.about-grad-line {
+  margin: 8px 0 0;
+  color: #9e9ea6;
+  font: 510 clamp(12px, 0.92vw, 13px) / 1.4 var(--os-font-medium);
 }
 
 .about-quick-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 22px;
 }
 
 .about-inline-link {
   display: inline-flex;
   align-items: center;
-  padding: 4px 9px;
-  border-radius: 7px;
+  min-height: 32px;
+  padding: 7px 12px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.11);
   color: #e4e4ec;
-  font: 510 11.2px / 1.15 var(--os-font-medium);
+  font: 510 12px / 1.15 var(--os-font-medium);
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 
@@ -1386,140 +1423,34 @@ button {
   color: #ffffff;
 }
 
-.about-overview > h2,
-.about-overview > h3,
-.about-section-label {
-  color: #a0a0aa;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin: 12px 0 6px;
-  font: 590 10px / 1.2 var(--os-font-semibold);
-}
-
-.about-overview > h2:first-of-type,
-.about-overview > h3:first-of-type {
-  margin-top: 0;
-}
-
-.about-native-list {
-  width: 100%;
-  background: #323234;
-  border: 1px solid #3f3f42;
-  border-radius: 13px;
-  overflow: hidden;
-}
-
-.about-native-list button {
-  color: #f5f5f7;
-  text-align: left;
-  width: 100%;
-  min-height: clamp(44px, 5vh, 56px);
-  padding: 8px 14px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #454548;
-  transition: background 0.12s;
-}
-
-.about-native-list button:last-child {
-  border-bottom: 0;
-}
-
-.about-native-list button:hover,
-.about-native-list button:focus-visible {
-  background: #3a3a3d;
-}
-
-.about-native-list img,
-.about-education-icon {
-  aspect-ratio: 1;
-  object-fit: contain;
-  width: clamp(34px, 3.2vw, 48px);
-  height: clamp(34px, 3.2vw, 48px);
-  border-radius: 22%;
-  display: block;
-}
-
-.about-native-list strong,
-.about-native-list small {
-  display: block;
-}
-
-.about-native-list strong {
-  font: 590 clamp(12.5px, 1vw, 15px) / 1.2 var(--os-font-semibold);
-}
-
-.about-native-list small {
-  color: #a0a0a5;
-  margin-top: 2px;
-  font: 400 clamp(10.5px, 0.8vw, 12px) / 1.25 var(--os-font-regular);
-}
-
-.about-native-list b {
-  color: #9a9a9f;
-  font: 400 20px / 1 var(--os-font-regular);
-}
-
-.availability-setting {
-  width: 100%;
-  background: #323234;
-  border: 1px solid #3f3f42;
-  border-radius: 13px;
+.about-detail-links {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.about-detail-links button {
+  color: #a6a6b0;
+  padding: 6px 0;
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 11px 14px;
+  gap: 6px;
+  font: 510 12px / 1.3 var(--os-font-medium);
+  transition: color 0.14s;
 }
 
-.availability-setting strong,
-.availability-setting small {
-  display: block;
+.about-detail-links button:hover,
+.about-detail-links button:focus-visible {
+  color: #ffffff;
 }
 
-.availability-setting strong {
-  font: 590 clamp(12.5px, 1vw, 15px) / 1.2 var(--os-font-semibold);
+.about-detail-links b {
+  font: 400 15px / 1 var(--os-font-regular);
+  transition: transform 0.14s;
 }
 
-.availability-setting small {
-  color: #a0a0a5;
-  margin-top: 2px;
-  font: 400 clamp(10.5px, 0.8vw, 12px) / 1.25 var(--os-font-regular);
-}
-
-.availability-setting > button {
-  width: 52px;
-  height: 30px;
-  flex: none;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  padding: 2px;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
-  transition: background 0.15s;
-}
-
-.availability-setting > button i {
-  display: block;
-  width: 26px;
-  height: 26px;
-  background: #ffffff;
-  border-radius: 50%;
-  box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  transition: transform 0.15s;
-  transform: translateX(0);
-}
-
-.availability-setting > button.enabled {
-  background: #30d158;
-}
-
-.availability-setting > button.enabled i {
-  transform: translateX(22px);
+.about-detail-links button:hover b {
+  transform: translateX(2px);
 }
 
 /* About Detail Subviews */
@@ -1957,7 +1888,7 @@ button {
 
 .calendar-native-header button,
 .calendar-list-mode {
-  color: #0a84ff;
+  color: #64b0ff;
   background: #3a3a3c;
   border-radius: 8px;
   width: max-content;
@@ -2433,7 +2364,7 @@ button {
 
 .pages-zoom-btn {
   justify-self: end;
-  color: #8e8e93;
+  color: #aeaeb2;
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -2514,9 +2445,12 @@ button {
   display: block;
 }
 
+/* Same look as the real Calendar Dock icon: white tile, red weekday, dark date */
 .mac-dock .calendar-app-icon {
   width: 100%;
   height: 100%;
+  color: #1d1d1f;
+  background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
 }
 
 .mac-dock .calendar-app-icon::before {
@@ -2696,8 +2630,8 @@ button {
   border-bottom: 1px solid #3c3c40;
 }
 
-.spotlight-input-row span {
-  font-size: 20px;
+.spotlight-input-icon {
+  display: grid;
   color: #a0a0a6;
 }
 
@@ -2815,6 +2749,11 @@ button {
    ============================================================================ */
 
 @media (width <= 720px) {
+  /* Phones show one full-screen window at a time, the frontmost */
+  .mac-window:not(.front) {
+    display: none;
+  }
+
   .mac-window {
     width: 96% !important;
     height: 80% !important;
@@ -2906,11 +2845,11 @@ button {
   }
 
   .about-overview {
-    padding: 18px 16px;
+    padding: 16px 14px;
   }
 
   .about-hero {
-    padding-bottom: 16px;
+    padding-bottom: 18px;
     margin-bottom: 14px;
   }
 
@@ -2918,23 +2857,18 @@ button {
     font-size: 25px;
   }
 
-  .availability-setting {
-    gap: 10px;
-    padding: 12px;
+  .about-status-line {
+    align-items: flex-start;
+    line-height: 1.5;
   }
 
-  .availability-setting > button {
-    width: 44px;
-    height: 26px;
+  .about-status-line .status-dot {
+    margin-top: 5px;
   }
 
-  .availability-setting > button i {
-    width: 22px;
-    height: 22px;
-  }
-
-  .availability-setting > button.enabled i {
-    transform: translateX(18px);
+  .about-inline-link {
+    min-height: 40px;
+    padding-inline: 14px;
   }
 
   .finder-column-headings {
@@ -3033,14 +2967,25 @@ button {
   }
 
   .mac-dock {
+    /* max-content: left: 50% would otherwise cap the Dock at half the screen */
+    width: max-content;
     max-width: 96%;
     gap: 4px;
   }
 
+  /* Icons shrink to fit narrow phones instead of overflowing the screen */
   .mac-dock > button,
   .mac-dock > a {
+    flex: 0 1 40px;
+    min-width: 0;
     width: 40px;
-    height: 40px;
+    height: auto;
+  }
+
+  /* Phone-sized Dock has no Trash, like the iPhone Dock */
+  .mac-dock > .dock-separator,
+  .mac-dock > .dock-trash {
+    display: none;
   }
 
   .dock-context-menu {

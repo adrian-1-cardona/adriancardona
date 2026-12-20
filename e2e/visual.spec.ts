@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
 async function prepareDeterministicSnapshotState(page: Page) {
-  await page.route("https://static.figma.com/**", (route) => route.abort())
   await page.route("https://api.github.com/users/adrian-1-cardona/repos**", (route) =>
     route.fulfill({
       status: 200,
@@ -43,15 +42,8 @@ async function prepareDeterministicSnapshotState(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: true,
         brightness: 100,
-        openToOpportunities: true,
         sidebarCollapsed: false,
-        windowGeometry: {
-          left: 14,
-          top: 10,
-          width: 72,
-          height: 68,
-          maximized: false,
-        },
+        windowLayoutRevision: 3,
       }),
     )
   })

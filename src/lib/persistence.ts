@@ -1,3 +1,4 @@
+import type { TabId } from "@/data/portfolioOsData"
 import type { WallpaperMode } from "@/lib/environment"
 
 export type StartupMode = "auto" | "always" | "skip"
@@ -17,20 +18,43 @@ export interface PersistedOsState {
   wallpaperMode: WallpaperMode
   reducedMotionOverride: boolean | null
   brightness: number
-  openToOpportunities: boolean
   sidebarCollapsed: boolean
-  windowGeometry: WindowGeometry
+  windowLayoutRevision: number
+  // Saved position per window; missing entries use defaultWindowGeometry()
+  windowGeometries: Partial<Record<TabId, WindowGeometry>>
 }
 
 export const STORAGE_KEY = "portfolioOS.state.v1"
 
+// 80% x 78%, vertically centered in the space between the menu bar and the Dock
 export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
-  left: 14,
-  top: 10,
-  width: 72,
-  height: 68,
+  left: 10,
+  top: 8.8,
+  width: 80,
+  height: 78,
   maximized: false,
 }
+
+// Windows open at startup, left to right; About is in front
+export const STARTUP_WINDOWS: TabId[] = ["experience", "about", "resume"]
+
+const TAB_IDS: TabId[] = ["about", "experience", "projects", "skills", "resume"]
+const TILE_GAP = 1
+const TILE_WIDTH = (100 - 3 - 2 * TILE_GAP) / STARTUP_WINDOWS.length
+
+// Startup windows tile side by side at equal size; others open centered
+export function defaultWindowGeometry(tab: TabId): WindowGeometry {
+  const slot = STARTUP_WINDOWS.indexOf(tab)
+  if (slot === -1) return { ...DEFAULT_WINDOW_GEOMETRY }
+  return {
+    ...DEFAULT_WINDOW_GEOMETRY,
+    left: Math.round((1.5 + slot * (TILE_WIDTH + TILE_GAP)) * 100) / 100,
+    width: Math.round(TILE_WIDTH * 100) / 100,
+  }
+}
+
+// Bump whenever the default window layout changes so returning visitors get it once
+export const WINDOW_LAYOUT_REVISION = 3
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -39,9 +63,9 @@ export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   wallpaperMode: "auto",
   reducedMotionOverride: null,
   brightness: 100,
-  openToOpportunities: true,
   sidebarCollapsed: false,
-  windowGeometry: { ...DEFAULT_WINDOW_GEOMETRY },
+  windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+  windowGeometries: {},
 }
 
 const VALID_WALLPAPER_MODES = new Set<WallpaperMode>([
@@ -54,7 +78,7 @@ const VALID_WALLPAPER_MODES = new Set<WallpaperMode>([
 
 const VALID_STARTUP_MODES = new Set<StartupMode>(["auto", "always", "skip"])
 
-export function clampNumber(value: number, min: number, max: number): number {
+function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min
   return Math.min(max, Math.max(min, value))
 }
@@ -71,7 +95,7 @@ export function clampWindowGeometry(
   const safeW = Math.max(320, viewportWidth)
   const safeH = Math.max(400, viewportHeight)
 
-  const minWidthPct = Math.min(94, Math.max(42, (520 / safeW) * 100))
+  const minWidthPct = Math.min(94, Math.max(26, (360 / safeW) * 100))
   const minHeightPct = Math.min(82, Math.max(38, (360 / safeH) * 100))
 
   const width = clampNumber(
@@ -115,7 +139,6 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
   if (!raw || typeof raw !== "object") {
     return {
       ...DEFAULT_PERSISTED_STATE,
-      windowGeometry: clampWindowGeometry(DEFAULT_WINDOW_GEOMETRY),
     }
   }
   const obj = raw as Record<string, unknown>
@@ -141,6 +164,18 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     115,
   )
 
+  // Geometry saved under an older default layout is dropped so the current layout shows
+  const windowGeometries: Partial<Record<TabId, WindowGeometry>> = {}
+  const rawGeometries = obj.windowGeometries as Record<string, unknown> | undefined
+  if (obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION && rawGeometries && typeof rawGeometries === "object") {
+    for (const tab of TAB_IDS) {
+      const g = rawGeometries[tab]
+      if (g && typeof g === "object") {
+        windowGeometries[tab] = clampWindowGeometry(g as Partial<WindowGeometry>)
+      }
+    }
+  }
+
   return {
     version: 1,
     hasVisited: Boolean(obj.hasVisited),
@@ -148,14 +183,9 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     wallpaperMode,
     reducedMotionOverride,
     brightness,
-    openToOpportunities:
-      typeof obj.openToOpportunities === "boolean"
-        ? obj.openToOpportunities
-        : true,
     sidebarCollapsed: Boolean(obj.sidebarCollapsed),
-    windowGeometry: clampWindowGeometry(
-      obj.windowGeometry as Partial<WindowGeometry> | undefined,
-    ),
+    windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+    windowGeometries,
   }
 }
 

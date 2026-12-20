@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
-export interface MacBookHardware {
+interface MacBookHardware {
   laptopGroup: THREE.Group
   lidGroup: THREE.Group
   screenMesh: THREE.Mesh

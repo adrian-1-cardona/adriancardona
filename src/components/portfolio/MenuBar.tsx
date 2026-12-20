@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   ABOUT_COPY,
   ASSETS,
@@ -36,7 +37,6 @@ interface MenuBarProps {
   windowOpen: boolean
   windowMinimized: boolean
   maximized: boolean
-  openToOpportunities: boolean
   brightness: number
   wallpaperMode: WallpaperMode
   effectiveAtmosphere: TimeOfDay
@@ -52,7 +52,6 @@ interface MenuBarProps {
   onMinimizeWindow: () => void
   onToggleMaximize: () => void
   onCenterWindow: () => void
-  onToggleOpportunities: () => void
   onOpenSpotlight: () => void
   onCopyShareUrl: () => void
   onReplayIntro: () => void
@@ -85,7 +84,6 @@ export default function MenuBar({
   windowOpen,
   windowMinimized,
   maximized,
-  openToOpportunities,
   brightness,
   wallpaperMode,
   effectiveAtmosphere,
@@ -101,7 +99,6 @@ export default function MenuBar({
   onMinimizeWindow,
   onToggleMaximize,
   onCenterWindow,
-  onToggleOpportunities,
   onOpenSpotlight,
   onCopyShareUrl,
   onReplayIntro,
@@ -283,7 +280,7 @@ export default function MenuBar({
 
         <button
           type="button"
-          className="menu-tray-btn spotlight"
+          className="menu-tray-btn"
           aria-label="Spotlight Search (Command+K)"
           title="Spotlight Search (⌘K)"
           onClick={() => {
@@ -291,7 +288,7 @@ export default function MenuBar({
             onOpenSpotlight()
           }}
         >
-          ⌕
+          <SystemIcon name="magnifyingglass" size={13} />
         </button>
 
         <button
@@ -352,14 +349,6 @@ export default function MenuBar({
                 }}
               >
                 Replay Entrance
-              </button>
-              <span className="dock-menu-separator" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setActiveMenu(null)}
-              >
-                Close Menu
               </button>
             </>
           )}
@@ -491,7 +480,7 @@ export default function MenuBar({
                   }}
                 >
                   <span>{tab.sidebarLabel}</span>
-                  <small className="menu-shortcut">⌘{idx + 1}</small>
+                  <small className="menu-shortcut">{idx + 1}</small>
                 </button>
               ))}
               <span className="dock-menu-separator" />
@@ -631,20 +620,6 @@ export default function MenuBar({
           <button
             type="button"
             className="control-toggle-row"
-            aria-pressed={openToOpportunities}
-            onClick={onToggleOpportunities}
-          >
-            <span>Open to opportunities</span>
-            <span
-              className={`control-badge${openToOpportunities ? " on" : ""}`}
-            >
-              {openToOpportunities ? "Active" : "Off"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="control-toggle-row"
             aria-pressed={reducedMotion}
             onClick={onToggleReducedMotion}
           >
@@ -767,7 +742,9 @@ export default function MenuBar({
             />
           </div>
           <div className="about-mac-body">
-            <div className="about-mac-icon">⌘</div>
+            <div className="about-mac-icon">
+              <img alt="" src={ASSETS.appleLogo} />
+            </div>
             <h3>MacBook Pro</h3>
             <p className="about-mac-sub">16-inch · Space Black · portfolioOS</p>
             <div className="about-mac-specs">

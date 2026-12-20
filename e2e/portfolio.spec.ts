@@ -49,15 +49,8 @@ async function seedReturningVisitor(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: false,
         brightness: 100,
-        openToOpportunities: true,
         sidebarCollapsed: false,
-        windowGeometry: {
-          left: 14,
-          top: 10,
-          width: 72,
-          height: 68,
-          maximized: false,
-        },
+        windowLayoutRevision: 3,
       }),
     )
   })
@@ -70,13 +63,28 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await mockPublicGitHubApi(page)
   })
 
-  test("startup sequence, keypress skip, and returning-visitor zero-3D reload", async ({
+  test("first visit opens on the desktop with zero 3D, and the optional intro skips on keypress", async ({
     page,
   }) => {
     const requestedUrls: string[] = []
     page.on("request", (req) => requestedUrls.push(req.url()))
 
     await page.goto("/")
+    await expect(
+      page.getByRole("heading", { name: "About Adrian" }),
+    ).toBeVisible()
+    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
+    expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
+
+    // Opt in to the intro, as Control Center "Always" does
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("portfolioOS.state.v1") ?? "{}")
+      localStorage.setItem(
+        "portfolioOS.state.v1",
+        JSON.stringify({ ...raw, startupMode: "always" }),
+      )
+    })
+    await page.reload()
     const entryStage = page.getByTestId("macbook-entry-stage")
     await expect(entryStage).toHaveClass(/stage-entering/)
 
@@ -87,14 +95,6 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
       page.getByRole("heading", { name: "About Adrian" }),
     ).toBeVisible()
 
-    // Reload as returning visitor: enters straight into desktop with zero MacBookCanvas chunk
-    requestedUrls.length = 0
-    await page.reload()
-    await expect(
-      page.getByRole("heading", { name: "About Adrian" }),
-    ).toBeVisible()
-    await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
-    expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
   })
 
   test("respects reduced-motion preference on first visit", async ({ page }) => {
@@ -118,14 +118,23 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
 
     const initialBox = (await win.boundingBox())!
 
+    // Default window sits centered between the menu bar and the Dock
+    const barBox = (await page.locator(".desktop-bar").boundingBox())!
+    const dockBox = (await page
+      .getByRole("navigation", { name: "Portfolio application dock" })
+      .boundingBox())!
+    const gapAbove = initialBox.y - (barBox.y + barBox.height)
+    const gapBelow = dockBox.y - (initialBox.y + initialBox.height)
+    expect(Math.abs(gapAbove - gapBelow)).toBeLessThan(6)
+
     // Click empty desktop wallpaper to blur/unfocus, then click window back to focus
-    await page.locator(".mac-screen").click({ position: { x: 24, y: 180 } })
+    await page.locator(".mac-screen").click({ position: { x: 720, y: 58 } })
     await expect(win).toHaveClass(/unfocused/)
     await win.click()
     await expect(win).toHaveClass(/focused/)
 
     // Drag toolbar horizontally & vertically
-    const toolbar = page.locator(".window-toolbar")
+    const toolbar = win.locator(".window-toolbar")
     const tbBox = (await toolbar.boundingBox())!
     await page.mouse.move(tbBox.x + tbBox.width * 0.45, tbBox.y + tbBox.height / 2)
     await page.mouse.down()
@@ -139,7 +148,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(draggedBox.y).toBeGreaterThan(initialBox.y + 8)
 
     // Drag SE resize handle
-    const seHandle = page.locator(".window-resize-handle.resize-se")
+    const seHandle = win.locator(".window-resize-handle.resize-se")
     const seBox = (await seHandle.boundingBox())!
     await page.mouse.move(seBox.x + seBox.width / 2, seBox.y + seBox.height / 2)
     await page.mouse.down()
@@ -150,16 +159,37 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(resizedBox.width).toBeGreaterThan(draggedBox.width + 30)
     expect(resizedBox.height).toBeGreaterThan(draggedBox.height + 20)
 
-    // Maximize & restore
-    await page.getByRole("button", { name: "Maximize window", exact: true }).click()
-    await expect(win).toHaveClass(/maximized/)
-    await page.getByRole("button", { name: "Restore window", exact: true }).click()
-    await expect(win).not.toHaveClass(/maximized/)
+    // Dragging and resizing never scroll the desktop itself
+    expect(
+      await page
+        .locator(".mac-screen")
+        .evaluate((el) => [el.scrollLeft, el.scrollTop]),
+    ).toEqual([0, 0])
 
-    // Minimize & Dock restore
-    await page.getByRole("button", { name: "Minimize window" }).click()
+    // Maximize & restore with the green traffic light, like macOS
+    await win.getByRole("button", { name: "Enter full screen" }).filter({ visible: true }).click()
+    await expect(win).toHaveClass(/maximized/)
+    // The traffic lights move from the toolbar to the sidebar as the window widens; wait for the zoom to finish
+    await expect.poll(async () => (await win.boundingBox())!.width).toBeGreaterThan(1300)
+    await win.getByRole("button", { name: "Restore window size" }).filter({ visible: true }).click()
+    await expect(win).not.toHaveClass(/maximized/)
+    await expect.poll(async () => (await win.boundingBox())!.width).toBeLessThan(640)
+
+    // Minimize shrinks the window into its own Dock icon, then Dock restore
+    await win.getByRole("button", { name: "Minimize window" }).filter({ visible: true }).click()
     await expect(win).toHaveClass(/minimized/)
     const restoreBtn = page.getByRole("button", { name: "Restore About Adrian" })
+    const iconBox = (await restoreBtn.boundingBox())!
+    await expect
+      .poll(async () => {
+        const box = (await win.boundingBox())!
+        return Math.max(
+          Math.abs(box.x + box.width / 2 - (iconBox.x + iconBox.width / 2)),
+          Math.abs(box.y + box.height / 2 - (iconBox.y + iconBox.height / 2)),
+          Math.abs(box.width - iconBox.width),
+        )
+      })
+      .toBeLessThan(4)
     await restoreBtn.click()
     await expect(win).not.toHaveClass(/minimized/)
 
@@ -174,9 +204,12 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     // Reset Window Position via Window menu
     await page.getByRole("button", { name: "Window", exact: true }).click()
     await page.getByRole("menuitem", { name: "Reset Window Position" }).click()
-    await page.waitForTimeout(240)
-    const resetBox = (await win.boundingBox())!
-    expect(Math.abs(resetBox.width - initialBox.width)).toBeLessThan(6)
+    // Wait for the resize animation to settle instead of assuming its speed (CI runners are slower)
+    await expect
+      .poll(async () =>
+        Math.abs((await win.boundingBox())!.width - initialBox.width),
+      )
+      .toBeLessThan(6)
   })
 
   test("dock magnification, keyboard navigation, and context menu", async ({
@@ -202,10 +235,10 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     const hoveredDockBox = (await dock.boundingBox())!
     expect(Math.abs(hoveredDockBox.height - initialDockBox.height)).toBeLessThanOrEqual(1)
 
-    // Keyboard arrow navigation in Dock
+    // Keyboard arrow navigation in Dock (sidebar order: About, then Experience)
     await dock.getByRole("button", { name: "Show introduction" }).focus()
     await page.keyboard.press("ArrowRight")
-    await expect(projectsBtn).toBeFocused()
+    await expect(dock.getByRole("button", { name: "Show experience" })).toBeFocused()
 
     // Right-click context menu on Dock
     await projectsBtn.click({ button: "right" })
@@ -318,8 +351,21 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.goto("/")
     const screen = page.locator(".mac-screen")
 
+    await expect(
+      page.getByText("Available for full-time roles · May 2027."),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("img", { name: "Portrait of Adrian Cardona" }),
+    ).toHaveCount(0)
+
+    // The oversized wallpaper covers the whole screen, right edge included
+    const wallpaperBox = (await page.locator(".mac-wallpaper").boundingBox())!
+    expect(wallpaperBox.x + wallpaperBox.width).toBeGreaterThanOrEqual(1440)
+
     // Wheel inside the active window should NOT modulate --desktop-depth
-    const winBox = (await page.locator(".mac-window").boundingBox())!
+    const winBox = (await page
+      .getByRole("region", { name: "About Adrian window" })
+      .boundingBox())!
     await page.mouse.move(
       winBox.x + winBox.width / 2,
       winBox.y + winBox.height / 2,
@@ -332,7 +378,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(depthInsideWin).toBe(0)
 
     // Wheel over unoccupied wallpaper smoothly modulates --desktop-depth (> 0)
-    await page.mouse.move(28, 360)
+    await page.mouse.move(200, 802)
     await page.mouse.wheel(0, 320)
     await expect
       .poll(async () =>
@@ -376,9 +422,16 @@ test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
   }) => {
     await page.goto("/")
 
-    const sidebar = page.getByRole("complementary", {
-      name: "Portfolio sections",
-    })
+    // The whole Dock fits on a phone screen
+    const dockBox = (await page
+      .getByRole("navigation", { name: "Portfolio application dock" })
+      .boundingBox())!
+    expect(dockBox.x).toBeGreaterThanOrEqual(0)
+    expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(390)
+
+    const sidebar = page
+      .getByRole("region", { name: "About Adrian window" })
+      .getByRole("complementary", { name: "Portfolio sections" })
     await expect(sidebar).not.toBeInViewport()
 
     // Open mobile drawer and verify >= 44px touch targets

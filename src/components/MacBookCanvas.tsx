@@ -101,7 +101,7 @@ export default function MacBookCanvas({
     resizeDrawingBuffer()
     renderer.autoClear = false
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 0.85
     container.appendChild(renderer.domElement)
