@@ -841,59 +841,42 @@ button {
   transition: filter 0.12s, transform 0.12s;
 }
 
+/* Flat macOS colors with a hairline edge; symbols appear on hover, like macOS */
 .window-controls button::before {
   content: "";
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #f06e6a;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #262626,
-    inset 0 0 3px 0 rgba(153, 31, 0, 0.6),
-    inset 0 17px 4px -10px rgba(153, 31, 0, 0.4);
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22);
 }
 
 .window-controls button.minimize::before {
-  background: #ffcd30;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #161616,
-    inset 0 0 3px 0 #4d2e0f,
-    inset 0 17px 4px -10px #4d2e0f;
+  background: #febc2e;
 }
 
 .window-controls button.zoom::before {
-  background: #58c73b;
-  box-shadow:
-    inset 0 1.25px 0.5px -0.75px #999,
-    inset 0 -1.25px 0.5px -0.75px #808080,
-    inset 0 5px 4px -3px #262626,
-    inset 0 0 3px 0 rgba(17, 51, 0, 0.8),
-    inset 0 17px 4px -10px rgba(17, 51, 0, 0.6);
+  background: #28c840;
 }
 
 .window-controls button::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #4b140e;
-  font: 600 12px / 1 -apple-system, BlinkMacSystemFont, sans-serif;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background: no-repeat center / 12px 12px url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M3.6%203.6l4.8%204.8M8.4%203.6l-4.8%204.8'%20stroke%3D'%234d0000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
   opacity: 0;
-  content: "×";
 }
 
 .window-controls button.minimize::after {
-  content: "−";
-  color: #6b4500;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M2.9%206h6.2'%20stroke%3D'%23985712'%20stroke-width%3D'1.3'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
 }
 
 .window-controls button.zoom::after {
-  content: "+";
-  color: #145316;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2012%2012'%3E%3Cpath%20d%3D'M3.5%203.5h3.4L3.5%206.9zM8.5%208.5H5.1L8.5%205.1z'%20fill%3D'%230a6500'%2F%3E%3C%2Fsvg%3E");
 }
 
 .window-controls:hover button::after,
@@ -901,12 +884,10 @@ button {
   opacity: 1;
 }
 
-.window-controls button:hover::before {
-  filter: brightness(1.12);
-}
-
-.mac-window.unfocused .window-controls button::before {
-  filter: saturate(0.18) brightness(0.72);
+/* Inactive windows show gray lights, like macOS */
+.mac-window.unfocused .window-controls:not(:hover) button::before {
+  background: #4e4e52;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
 .sidebar-toggle-btn {
