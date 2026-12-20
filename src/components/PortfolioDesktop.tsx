@@ -6,7 +6,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import MacDock from "@/components/portfolio/MacDock"
+import MacDock, { type WindowStatus } from "@/components/portfolio/MacDock"
 import MenuBar from "@/components/portfolio/MenuBar"
 import PortfolioWindow from "@/components/portfolio/PortfolioWindow"
 import SpotlightModal from "@/components/portfolio/SpotlightModal"
@@ -30,8 +30,9 @@ import {
   type GitHubActivityResult,
 } from "@/lib/github"
 import {
-  DEFAULT_WINDOW_GEOMETRY,
+  STARTUP_WINDOWS,
   clampWindowGeometry,
+  defaultWindowGeometry,
   type PersistedOsState,
   type WindowGeometry,
 } from "@/lib/persistence"
@@ -99,9 +100,22 @@ export default function PortfolioDesktop({
   const [historyIndex, setHistoryIndex] = useState(0)
   const currentRoute = routeHistory[historyIndex] ?? initialRoute
 
-  const [windowOpen, setWindowOpen] = useState(true)
-  const [windowMinimized, setWindowMinimized] = useState(false)
+  // One window per section, like one window per macOS app
+  const [windows, setWindows] = useState<Record<TabId, WindowStatus>>(() => {
+    const open = new Set<TabId>([...STARTUP_WINDOWS, initialRoute.tab])
+    return Object.fromEntries(
+      PORTFOLIO_TABS.map((t) => [t.id, { open: open.has(t.id), minimized: false }]),
+    ) as Record<TabId, WindowStatus>
+  })
+  // Stacking order, frontmost last; About starts in front of the tiles
+  const [zOrder, setZOrder] = useState<TabId[]>(() => {
+    const order: TabId[] = [...STARTUP_WINDOWS.filter((t) => t !== "about"), "about"]
+    return [...order.filter((t) => t !== initialRoute.tab), initialRoute.tab]
+  })
   const [windowFocused, setWindowFocused] = useState(true)
+  const frontTab =
+    [...zOrder].reverse().find((t) => windows[t].open && !windows[t].minimized) ??
+    null
   const [spotlightOpen, setSpotlightOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [currentHourTick, setCurrentHourTick] = useState(() =>
@@ -316,16 +330,66 @@ export default function PortfolioDesktop({
       if (window.innerWidth <= 720) return
       onUpdatePersisted((prev) => ({
         ...prev,
-        windowGeometry: clampWindowGeometry(
-          prev.windowGeometry,
-          window.innerWidth,
-          window.innerHeight,
+        windowGeometries: Object.fromEntries(
+          Object.entries(prev.windowGeometries).map(([tab, g]) => [
+            tab,
+            clampWindowGeometry(g, window.innerWidth, window.innerHeight),
+          ]),
         ),
       }))
     }
     window.addEventListener("resize", onResize)
     return () => window.removeEventListener("resize", onResize)
   }, [onUpdatePersisted])
+
+  const showWindow = useCallback((tab: TabId) => {
+    setWindows((prev) => ({ ...prev, [tab]: { open: true, minimized: false } }))
+    setZOrder((prev) => [...prev.filter((t) => t !== tab), tab])
+    setWindowFocused(true)
+    depthRef.current.easeBack?.()
+  }, [])
+
+  const minimizeWindow = useCallback((tab: TabId) => {
+    setWindows((prev) => ({ ...prev, [tab]: { ...prev[tab], minimized: true } }))
+  }, [])
+
+  const closeWindow = useCallback((tab: TabId) => {
+    setWindows((prev) => ({ ...prev, [tab]: { open: false, minimized: false } }))
+  }, [])
+
+  const geometryFor = (tab: TabId): WindowGeometry =>
+    persisted.windowGeometries[tab] ??
+    clampWindowGeometry(defaultWindowGeometry(tab))
+
+  const setGeometry = useCallback(
+    (tab: TabId, update: (prev: WindowGeometry) => WindowGeometry) => {
+      onUpdatePersisted((prev) => {
+        const current =
+          prev.windowGeometries[tab] ??
+          clampWindowGeometry(defaultWindowGeometry(tab))
+        return {
+          ...prev,
+          windowGeometries: { ...prev.windowGeometries, [tab]: update(current) },
+        }
+      })
+    },
+    [onUpdatePersisted],
+  )
+
+  const toggleMaximize = useCallback(
+    (tab: TabId) => setGeometry(tab, (g) => ({ ...g, maximized: !g.maximized })),
+    [setGeometry],
+  )
+
+  // Most recent route shown in a section's window, so each window keeps its own place
+  const routeFor = (tab: TabId): AppRouteState =>
+    routeHistory
+      .slice(0, historyIndex + 1)
+      .reverse()
+      .find((r) => r.tab === tab) ?? {
+      tab,
+      aboutSubView: tab === "about" ? "overview" : undefined,
+    }
 
   // Sync browser History back/forward navigation (`popstate`)
   useEffect(() => {
@@ -336,21 +400,15 @@ export default function PortfolioDesktop({
       }
       setRouteHistory((prev) => [...prev.slice(0, historyIndex + 1), next])
       setHistoryIndex((prev) => prev + 1)
-      setWindowOpen(true)
-      setWindowMinimized(false)
-      setWindowFocused(true)
-      depthRef.current.easeBack?.()
+      showWindow(next.tab)
     }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
-  }, [historyIndex])
+  }, [historyIndex, showWindow])
 
   const commitRoute = useCallback(
     (next: AppRouteState, pushHistory = true) => {
-      setWindowOpen(true)
-      setWindowMinimized(false)
-      setWindowFocused(true)
-      depthRef.current.easeBack?.()
+      showWindow(next.tab)
 
       setRouteHistory((prev) => {
         const curr = prev[historyIndex]
@@ -369,7 +427,7 @@ export default function PortfolioDesktop({
         return updated
       })
     },
-    [historyIndex],
+    [historyIndex, showWindow],
   )
 
   const selectTab = useCallback(
@@ -382,6 +440,12 @@ export default function PortfolioDesktop({
     },
     [commitRoute],
   )
+
+  // Like clicking an app in the macOS Dock: bring its window forward where it was left
+  const openApp = (tab: TabId) => commitRoute(routeFor(tab))
+
+  // Menu bar actions apply to the frontmost window
+  const menuTab = frontTab ?? currentRoute.tab
 
   const navigateFromSearch = useCallback(
     (payload: SearchNavigatePayload) => {
@@ -402,9 +466,10 @@ export default function PortfolioDesktop({
     setHistoryIndex(nextIdx)
     const target = routeHistory[nextIdx]
     if (target && typeof window !== "undefined") {
+      showWindow(target.tab)
       window.history.replaceState(target, "", buildUrlForRoute(target))
     }
-  }, [historyIndex, routeHistory])
+  }, [historyIndex, routeHistory, showWindow])
 
   const handleGoForward = useCallback(() => {
     if (historyIndex >= routeHistory.length - 1) return
@@ -412,9 +477,10 @@ export default function PortfolioDesktop({
     setHistoryIndex(nextIdx)
     const target = routeHistory[nextIdx]
     if (target && typeof window !== "undefined") {
+      showWindow(target.tab)
       window.history.replaceState(target, "", buildUrlForRoute(target))
     }
-  }, [historyIndex, routeHistory])
+  }, [historyIndex, routeHistory, showWindow])
 
   const copyShareUrl = useCallback(
     async (projectId?: string) => {
@@ -511,10 +577,10 @@ export default function PortfolioDesktop({
         <div className="mac-wallpaper-glaze" aria-hidden="true" />
 
         <MenuBar
-          activeTab={currentRoute.tab}
-          windowOpen={windowOpen}
-          windowMinimized={windowMinimized}
-          maximized={persisted.windowGeometry.maximized}
+          activeTab={menuTab}
+          windowOpen={windows[menuTab].open}
+          windowMinimized={windows[menuTab].minimized}
+          maximized={geometryFor(menuTab).maximized}
           brightness={persisted.brightness}
           wallpaperMode={persisted.wallpaperMode}
           effectiveAtmosphere={effectiveAtmosphere}
@@ -528,33 +594,16 @@ export default function PortfolioDesktop({
           onChangeStartupMode={(startupMode) =>
             onUpdatePersisted({ startupMode })
           }
-          onSelectTab={selectTab}
-          onOpenWindow={() => {
-            setWindowOpen(true)
-            setWindowMinimized(false)
-            setWindowFocused(true)
-          }}
-          onCloseWindow={() => {
-            setWindowOpen(false)
-            setWindowMinimized(false)
-          }}
-          onMinimizeWindow={() => setWindowMinimized(true)}
-          onToggleMaximize={() =>
-            onUpdatePersisted((prev) => ({
-              ...prev,
-              windowGeometry: {
-                ...prev.windowGeometry,
-                maximized: !prev.windowGeometry.maximized,
-              },
-            }))
-          }
+          onSelectTab={openApp}
+          onOpenWindow={() => showWindow(menuTab)}
+          onCloseWindow={() => closeWindow(menuTab)}
+          onMinimizeWindow={() => minimizeWindow(menuTab)}
+          onToggleMaximize={() => toggleMaximize(menuTab)}
           onCenterWindow={() => {
-            onUpdatePersisted({
-              windowGeometry: clampWindowGeometry(DEFAULT_WINDOW_GEOMETRY),
-            })
-            setWindowOpen(true)
-            setWindowMinimized(false)
-            setWindowFocused(true)
+            setGeometry(menuTab, () =>
+              clampWindowGeometry(defaultWindowGeometry(menuTab)),
+            )
+            showWindow(menuTab)
           }}
           onOpenSpotlight={() => setSpotlightOpen(true)}
           onCopyShareUrl={() => copyShareUrl()}
@@ -563,86 +612,81 @@ export default function PortfolioDesktop({
           onNotify={notify}
         />
 
-        <PortfolioWindow
-          activeTab={currentRoute.tab}
-          aboutSubView={currentRoute.aboutSubView ?? "overview"}
-          selectedProjectId={currentRoute.projectId ?? null}
-          selectedExperienceId={currentRoute.experienceId ?? null}
-          selectedSkillGroup={currentRoute.skillGroup ?? null}
-          windowOpen={windowOpen}
-          windowMinimized={windowMinimized}
-          windowFocused={windowFocused}
-          sidebarCollapsed={persisted.sidebarCollapsed}
-          geometry={persisted.windowGeometry}
-          githubData={githubData}
-          canGoBack={historyIndex > 0}
-          canGoForward={historyIndex < routeHistory.length - 1}
-          onGoBack={handleGoBack}
-          onGoForward={handleGoForward}
-          onFocusWindow={() => {
-            setWindowFocused(true)
-            depthRef.current.easeBack?.()
-          }}
-          onChangeGeometry={(windowGeometry: WindowGeometry) =>
-            onUpdatePersisted({ windowGeometry })
-          }
-          onToggleSidebar={() =>
-            onUpdatePersisted((prev) => ({
-              ...prev,
-              sidebarCollapsed: !prev.sidebarCollapsed,
-            }))
-          }
-          onSelectTab={selectTab}
-          onNavigate={navigateFromSearch}
-          onChangeAboutSubView={(aboutSubView: AboutSubView) =>
-            commitRoute({ tab: "about", aboutSubView })
-          }
-          onSelectProject={(projectId: string | null) =>
-            commitRoute({
-              tab: "projects",
-              projectId: projectId ?? undefined,
-            })
-          }
-          onSelectExperience={(experienceId: string | null) =>
-            commitRoute({
-              tab: "experience",
-              experienceId: experienceId ?? undefined,
-            })
-          }
-          onSelectSkillGroup={(skillGroup: SkillGroupId | null) =>
-            commitRoute({
-              tab: "skills",
-              skillGroup,
-            })
-          }
-          onCopyShareUrl={copyShareUrl}
-          onClose={() => {
-            setWindowOpen(false)
-            setWindowMinimized(false)
-          }}
-          onMinimize={() => setWindowMinimized(true)}
-          onToggleMaximize={() =>
-            onUpdatePersisted((prev) => ({
-              ...prev,
-              windowGeometry: {
-                ...prev.windowGeometry,
-                maximized: !prev.windowGeometry.maximized,
-              },
-            }))
-          }
-        />
+        {PORTFOLIO_TABS.map(({ id: tab }) => {
+          const route = routeFor(tab)
+          return (
+            <PortfolioWindow
+              key={tab}
+              activeTab={tab}
+              aboutSubView={route.aboutSubView ?? "overview"}
+              selectedProjectId={route.projectId ?? null}
+              selectedExperienceId={route.experienceId ?? null}
+              selectedSkillGroup={route.skillGroup ?? null}
+              windowOpen={windows[tab].open}
+              windowMinimized={windows[tab].minimized}
+              windowFocused={windowFocused && frontTab === tab}
+              isFront={frontTab === tab}
+              zIndex={12 + zOrder.indexOf(tab)}
+              sidebarCollapsed={persisted.sidebarCollapsed}
+              geometry={geometryFor(tab)}
+              githubData={githubData}
+              canGoBack={historyIndex > 0}
+              canGoForward={historyIndex < routeHistory.length - 1}
+              onGoBack={handleGoBack}
+              onGoForward={handleGoForward}
+              onFocusWindow={() => {
+                if (frontTab === tab) {
+                  setWindowFocused(true)
+                  depthRef.current.easeBack?.()
+                } else {
+                  openApp(tab)
+                }
+              }}
+              onChangeGeometry={(g: WindowGeometry) => setGeometry(tab, () => g)}
+              onToggleSidebar={() =>
+                onUpdatePersisted((prev) => ({
+                  ...prev,
+                  sidebarCollapsed: !prev.sidebarCollapsed,
+                }))
+              }
+              onSelectTab={openApp}
+              onNavigate={navigateFromSearch}
+              onChangeAboutSubView={(aboutSubView: AboutSubView) =>
+                commitRoute({ tab: "about", aboutSubView })
+              }
+              onSelectProject={(projectId: string | null) =>
+                commitRoute({
+                  tab: "projects",
+                  projectId: projectId ?? undefined,
+                })
+              }
+              onSelectExperience={(experienceId: string | null) =>
+                commitRoute({
+                  tab: "experience",
+                  experienceId: experienceId ?? undefined,
+                })
+              }
+              onSelectSkillGroup={(skillGroup: SkillGroupId | null) =>
+                commitRoute({
+                  tab: "skills",
+                  skillGroup,
+                })
+              }
+              onCopyShareUrl={copyShareUrl}
+              onClose={() => closeWindow(tab)}
+              onMinimize={() => minimizeWindow(tab)}
+              onToggleMaximize={() => toggleMaximize(tab)}
+            />
+          )
+        })}
 
         <MacDock
-          activeTab={currentRoute.tab}
-          windowOpen={windowOpen}
-          windowMinimized={windowMinimized}
+          frontTab={frontTab}
+          windows={windows}
           reducedMotion={effectiveReducedMotion}
-          onSelectApp={selectTab}
-          onMinimizeWindow={() => setWindowMinimized(true)}
-          onCloseAllWindows={() => {
-            setWindowOpen(false)
-            setWindowMinimized(false)
-          }}
+          onSelectApp={openApp}
+          onMinimizeWindow={minimizeWindow}
+          onCloseWindow={closeWindow}
         />
 
         <SpotlightModal

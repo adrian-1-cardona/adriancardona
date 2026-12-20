@@ -141,19 +141,33 @@ describe("PortfolioOS interactive application", () => {
     })
   })
 
+  it("opens Experience, About, and Resume side by side with About in front", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+    for (const name of ["Work Experience window", "About Adrian window", "Adrian Cardona — Resume window"]) {
+      expect(screen.getByRole("region", { name })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole("region", { name: "Selected Work window" })).not.toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "About Adrian window" })).toHaveClass("front")
+    await act(async () => {})
+  })
+
   it("supports window close, minimize, dock restore, and Control Center persisted settings", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
     )
     render(<App />)
+    const about = () =>
+      within(screen.getByRole("region", { name: "About Adrian window" }))
 
-    fireEvent.click(screen.getByRole("button", { name: "Minimize window" }))
+    fireEvent.click(about().getAllByRole("button", { name: "Minimize window" })[0])
     const aboutDock = screen.getByRole("button", {
       name: "Restore About Adrian",
     })
-    expect(aboutDock).toBeInTheDocument()
-
     fireEvent.click(aboutDock)
     expect(
       screen.getByRole("button", { name: "Show introduction" }),
@@ -167,20 +181,28 @@ describe("PortfolioOS interactive application", () => {
     expect(savedRaw).toContain('"wallpaperMode":"sunset"')
     expect(savedRaw).toContain('"reducedMotionOverride":true')
 
-    fireEvent.click(screen.getByRole("button", { name: "Close window" }))
+    // Closing About leaves the other two windows open
+    fireEvent.click(about().getAllByRole("button", { name: "Close window" })[0])
     expect(
       screen.queryByRole("heading", { name: "About Adrian" }),
     ).not.toBeInTheDocument()
-    // The closed window stays mounted (inert) only while it fades out
     await waitFor(() => {
-      expect(document.querySelector(".mac-window")).toBeNull()
+      expect(
+        screen.queryByRole("region", { name: "About Adrian window" }),
+      ).not.toBeInTheDocument()
     })
+    expect(
+      screen.getByRole("region", { name: "Work Experience window" }),
+    ).toBeInTheDocument()
 
+    // Opening a section that has no window yet plays the open animation
     fireEvent.click(screen.getByRole("button", { name: "Show projects" }))
     expect(
       screen.getByRole("heading", { name: "Selected Work" }),
     ).toBeInTheDocument()
-    expect(document.querySelector(".mac-window")).toHaveClass("opening")
+    expect(
+      screen.getByRole("region", { name: "Selected Work window" }),
+    ).toHaveClass("opening", "front")
 
     await act(async () => {})
   })
@@ -192,16 +214,19 @@ describe("PortfolioOS interactive application", () => {
     )
     render(<App />)
 
-    // Dock follows the macOS default order: ... Calendar, Contacts, Pages, System Settings
+    // Dock follows the sidebar order: About, Experience, Projects, Skills, Resume
     const aboutDock = screen.getByRole("button", { name: "Show introduction" })
     aboutDock.focus()
     fireEvent.keyDown(aboutDock, { key: "ArrowRight" })
-    expect(screen.getByRole("button", { name: "Show resume" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: "Show experience" })).toHaveFocus()
 
-    const navToggle = screen.getByRole("button", { name: "Open sections menu" })
+    const aboutWindow = within(
+      screen.getByRole("region", { name: "About Adrian window" }),
+    )
+    const navToggle = aboutWindow.getByRole("button", { name: "Open sections menu" })
     fireEvent.click(navToggle)
     expect(
-      screen.getByRole("button", { name: "Close sections menu" }),
+      aboutWindow.getByRole("button", { name: "Close sections menu" }),
     ).toHaveAttribute("aria-expanded", "true")
 
     await act(async () => {})
@@ -295,11 +320,12 @@ describe("PortfolioOS interactive application", () => {
       screen.getByRole("navigation", { name: "Portfolio application dock" }),
     )
 
-    // Safari, Messages, and Mail open Adrian's profiles
-    expect(
-      dock.getByRole("link", { name: /GitHub in a new tab/i }),
-    ).toHaveAttribute("href", "https://github.com/adrian-1-cardona")
-    expect(dock.getByRole("link", { name: /on LinkedIn/i })).toHaveAttribute(
+    // GitHub, LinkedIn, and Mail open Adrian's profiles
+    expect(dock.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      "https://github.com/adrian-1-cardona",
+    )
+    expect(dock.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
       "href",
       "https://linkedin.com/in/adrian-cardona",
     )
@@ -313,30 +339,32 @@ describe("PortfolioOS interactive application", () => {
       }
     }
 
-    // Each app icon opens its section
+    // Each app icon brings its section's window to the front
     const apps: [string, string][] = [
-      ["Show projects", "Selected Work"],
-      ["Show experience", "Work Experience"],
-      ["Show resume", "Adrian Cardona — Resume"],
-      ["Show skills", "Engineering Toolkit"],
-      ["Show introduction", "About Adrian"],
+      ["Show projects", "Selected Work window"],
+      ["Show experience", "Work Experience window"],
+      ["Show resume", "Adrian Cardona — Resume window"],
+      ["Show skills", "Engineering Toolkit window"],
+      ["Show introduction", "About Adrian window"],
     ]
-    for (const [button, heading] of apps) {
+    for (const [button, region] of apps) {
       fireEvent.click(dock.getByRole("button", { name: button }))
-      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument()
+      expect(screen.getByRole("region", { name: region })).toHaveClass("front")
     }
 
-    // Trash minimizes the open window, then the right-click menu can quit it
-    fireEvent.click(
-      dock.getByRole("button", { name: "Minimize or close all windows" }),
-    )
-    expect(document.querySelector(".mac-window")).toHaveClass("minimized")
-    fireEvent.click(dock.getByRole("button", { name: "Restore About Adrian" }))
-    fireEvent.contextMenu(dock.getByRole("button", { name: "Show introduction" }))
-    fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
+    // Right-click menu minimizes, then quits, that app's window
+    fireEvent.contextMenu(dock.getByRole("button", { name: "Show resume" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Minimize" }))
     expect(
-      screen.queryByRole("heading", { name: "About Adrian" }),
-    ).not.toBeInTheDocument()
+      screen.getByRole("region", { name: "Adrian Cardona — Resume window" }),
+    ).toHaveClass("minimized")
+    fireEvent.contextMenu(dock.getByRole("button", { name: "Restore Resume" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Adrian Cardona — Resume window" }),
+      ).not.toBeInTheDocument()
+    })
 
     await act(async () => {})
   })

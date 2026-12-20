@@ -1,3 +1,4 @@
+import type { TabId } from "@/data/portfolioOsData"
 import type { WallpaperMode } from "@/lib/environment"
 
 export type StartupMode = "auto" | "always" | "skip"
@@ -19,7 +20,8 @@ export interface PersistedOsState {
   brightness: number
   sidebarCollapsed: boolean
   windowLayoutRevision: number
-  windowGeometry: WindowGeometry
+  // Saved position per window; missing entries use defaultWindowGeometry()
+  windowGeometries: Partial<Record<TabId, WindowGeometry>>
 }
 
 export const STORAGE_KEY = "portfolioOS.state.v1"
@@ -33,8 +35,26 @@ export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
   maximized: false,
 }
 
-// Bump whenever DEFAULT_WINDOW_GEOMETRY changes so returning visitors get the new default once
-export const WINDOW_LAYOUT_REVISION = 2
+// Windows open at startup, left to right; About is in front
+export const STARTUP_WINDOWS: TabId[] = ["experience", "about", "resume"]
+
+const TAB_IDS: TabId[] = ["about", "experience", "projects", "skills", "resume"]
+const TILE_GAP = 1
+const TILE_WIDTH = (100 - 3 - 2 * TILE_GAP) / STARTUP_WINDOWS.length
+
+// Startup windows tile side by side at equal size; others open centered
+export function defaultWindowGeometry(tab: TabId): WindowGeometry {
+  const slot = STARTUP_WINDOWS.indexOf(tab)
+  if (slot === -1) return { ...DEFAULT_WINDOW_GEOMETRY }
+  return {
+    ...DEFAULT_WINDOW_GEOMETRY,
+    left: Math.round((1.5 + slot * (TILE_WIDTH + TILE_GAP)) * 100) / 100,
+    width: Math.round(TILE_WIDTH * 100) / 100,
+  }
+}
+
+// Bump whenever the default window layout changes so returning visitors get it once
+export const WINDOW_LAYOUT_REVISION = 3
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -45,7 +65,7 @@ export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   brightness: 100,
   sidebarCollapsed: false,
   windowLayoutRevision: WINDOW_LAYOUT_REVISION,
-  windowGeometry: { ...DEFAULT_WINDOW_GEOMETRY },
+  windowGeometries: {},
 }
 
 const VALID_WALLPAPER_MODES = new Set<WallpaperMode>([
@@ -75,7 +95,7 @@ export function clampWindowGeometry(
   const safeW = Math.max(320, viewportWidth)
   const safeH = Math.max(400, viewportHeight)
 
-  const minWidthPct = Math.min(94, Math.max(42, (520 / safeW) * 100))
+  const minWidthPct = Math.min(94, Math.max(26, (360 / safeW) * 100))
   const minHeightPct = Math.min(82, Math.max(38, (360 / safeH) * 100))
 
   const width = clampNumber(
@@ -119,7 +139,6 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
   if (!raw || typeof raw !== "object") {
     return {
       ...DEFAULT_PERSISTED_STATE,
-      windowGeometry: clampWindowGeometry(DEFAULT_WINDOW_GEOMETRY),
     }
   }
   const obj = raw as Record<string, unknown>
@@ -145,11 +164,17 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     115,
   )
 
-  // Geometry saved under an older default layout is replaced by the current default
-  const storedGeometry =
-    obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION
-      ? (obj.windowGeometry as Partial<WindowGeometry> | undefined)
-      : DEFAULT_WINDOW_GEOMETRY
+  // Geometry saved under an older default layout is dropped so the current layout shows
+  const windowGeometries: Partial<Record<TabId, WindowGeometry>> = {}
+  const rawGeometries = obj.windowGeometries as Record<string, unknown> | undefined
+  if (obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION && rawGeometries && typeof rawGeometries === "object") {
+    for (const tab of TAB_IDS) {
+      const g = rawGeometries[tab]
+      if (g && typeof g === "object") {
+        windowGeometries[tab] = clampWindowGeometry(g as Partial<WindowGeometry>)
+      }
+    }
+  }
 
   return {
     version: 1,
@@ -160,7 +185,7 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     brightness,
     sidebarCollapsed: Boolean(obj.sidebarCollapsed),
     windowLayoutRevision: WINDOW_LAYOUT_REVISION,
-    windowGeometry: clampWindowGeometry(storedGeometry),
+    windowGeometries,
   }
 }
 

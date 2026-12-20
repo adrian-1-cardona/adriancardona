@@ -10,29 +10,32 @@ import {
 } from "@/data/portfolioOsData"
 import { isCoarsePointerDevice } from "@/lib/environment"
 
-type ContextMenuTarget = TabId | "mail" | "trash" | null
+type ContextMenuTarget = TabId | "mail" | null
 
 const isDockLink = (id: TabId | DockLinkId): id is DockLinkId =>
   id in DOCK_LINKS
 
+export interface WindowStatus {
+  open: boolean
+  minimized: boolean
+}
+
 interface MacDockProps {
-  activeTab: TabId
-  windowOpen: boolean
-  windowMinimized: boolean
+  frontTab: TabId | null
+  windows: Record<TabId, WindowStatus>
   reducedMotion: boolean
   onSelectApp: (tab: TabId) => void
-  onMinimizeWindow: () => void
-  onCloseAllWindows: () => void
+  onMinimizeWindow: (tab: TabId) => void
+  onCloseWindow: (tab: TabId) => void
 }
 
 export default function MacDock({
-  activeTab,
-  windowOpen,
-  windowMinimized,
+  frontTab,
+  windows,
   reducedMotion,
   onSelectApp,
   onMinimizeWindow,
-  onCloseAllWindows,
+  onCloseWindow,
 }: MacDockProps) {
   const [contextTarget, setContextTarget] = useState<ContextMenuTarget>(null)
   const [bouncingTab, setBouncingTab] = useState<TabId | null>(null)
@@ -122,10 +125,8 @@ export default function MacDock({
 
   const handleOpenApp = (tab: TabId) => {
     setContextTarget(null)
-    if (
-      !reducedMotion &&
-      (!windowOpen || windowMinimized || activeTab !== tab)
-    ) {
+    // Bounce like macOS when an app launches or comes back from the Dock
+    if (!reducedMotion && (!windows[tab].open || windows[tab].minimized)) {
       setBouncingTab(tab)
       window.setTimeout(() => setBouncingTab(null), 460)
     }
@@ -156,12 +157,10 @@ export default function MacDock({
   }
 
   const contextTabMeta =
-    contextTarget && contextTarget !== "mail" && contextTarget !== "trash"
+    contextTarget && contextTarget !== "mail"
       ? PORTFOLIO_TABS.find((t) => t.id === contextTarget)
       : null
-  const contextIsOpen = Boolean(
-    contextTabMeta && windowOpen && activeTab === contextTabMeta.id,
-  )
+  const contextWindow = contextTabMeta ? windows[contextTabMeta.id] : null
 
   return (
     <nav
@@ -176,7 +175,11 @@ export default function MacDock({
       {DOCK_ORDER.map((id, index) => {
         if (isDockLink(id)) {
           const link = DOCK_LINKS[id]
-          return (
+          const firstLink = !isDockLink(DOCK_ORDER[index - 1])
+          return [
+            firstLink && (
+              <span key="divider" className="dock-separator" aria-hidden="true" />
+            ),
             <a
               key={id}
               ref={(el) => {
@@ -199,14 +202,13 @@ export default function MacDock({
               }
             >
               <img alt="" src={link.icon} decoding="async" />
-            </a>
-          )
+            </a>,
+          ]
         }
 
         const meta = PORTFOLIO_TABS.find((t) => t.id === id)!
-        const isCurrentApp = windowOpen && activeTab === id
-        const isActiveVisible = isCurrentApp && !windowMinimized
-        const isMinimizedHere = isCurrentApp && windowMinimized
+        const isRunning = windows[id].open
+        const isMinimizedHere = isRunning && windows[id].minimized
         return (
           <button
             key={id}
@@ -215,13 +217,13 @@ export default function MacDock({
             }}
             type="button"
             data-app={id}
-            className={`${isActiveVisible ? "active" : ""} ${
+            className={`${isRunning && !isMinimizedHere ? "active" : ""} ${
               isMinimizedHere ? "minimized-indicator" : ""
             } ${bouncingTab === id ? "bouncing" : ""}`.trim()}
             aria-label={
               isMinimizedHere ? `Restore ${meta.dockLabel}` : meta.dockAriaLabel
             }
-            aria-current={isActiveVisible ? "page" : undefined}
+            aria-current={frontTab === id ? "page" : undefined}
             data-label={
               isMinimizedHere ? `${meta.dockLabel} (Minimized)` : meta.dockLabel
             }
@@ -240,32 +242,9 @@ export default function MacDock({
         )
       })}
 
-      <span className="dock-separator" aria-hidden="true" />
-
-      <button
-        ref={(el) => {
-          itemRefs.current[DOCK_ORDER.length] = el
-        }}
-        type="button"
-        className="dock-trash"
-        aria-label="Minimize or close all windows"
-        data-label={windowOpen && !windowMinimized ? "Minimize" : "Desktop"}
-        onClick={() => {
-          setContextTarget(null)
-          if (windowOpen && !windowMinimized) onMinimizeWindow()
-          else onCloseAllWindows()
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          setContextTarget("trash")
-        }}
-      >
-        <img alt="" src={ASSETS.trashIcon} decoding="async" />
-      </button>
-
       {contextTarget && (
         <div className="dock-context-menu" role="menu">
-          {contextTabMeta && (
+          {contextTabMeta && contextWindow && (
             <>
               <strong>{contextTabMeta.dockLabel}</strong>
               <button
@@ -273,21 +252,25 @@ export default function MacDock({
                 role="menuitem"
                 onClick={() => handleOpenApp(contextTabMeta.id)}
               >
-                {contextIsOpen ? (windowMinimized ? "Restore Window" : "Show") : "Open"}
+                {!contextWindow.open
+                  ? "Open"
+                  : contextWindow.minimized
+                    ? "Restore Window"
+                    : "Show"}
               </button>
-              {contextIsOpen && !windowMinimized && (
+              {contextWindow.open && !contextWindow.minimized && (
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => {
                     setContextTarget(null)
-                    onMinimizeWindow()
+                    onMinimizeWindow(contextTabMeta.id)
                   }}
                 >
                   Minimize
                 </button>
               )}
-              {contextIsOpen && (
+              {contextWindow.open && (
                 <>
                   <span className="dock-menu-separator" />
                   <button
@@ -295,7 +278,7 @@ export default function MacDock({
                     role="menuitem"
                     onClick={() => {
                       setContextTarget(null)
-                      onCloseAllWindows()
+                      onCloseWindow(contextTabMeta.id)
                     }}
                   >
                     Quit
@@ -314,21 +297,6 @@ export default function MacDock({
               >
                 New Email
               </a>
-            </>
-          )}
-          {contextTarget === "trash" && (
-            <>
-              <strong>Trash</strong>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setContextTarget(null)
-                  onCloseAllWindows()
-                }}
-              >
-                Close All Windows
-              </button>
             </>
           )}
         </div>

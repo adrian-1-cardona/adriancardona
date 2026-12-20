@@ -46,6 +46,9 @@ interface PortfolioWindowProps {
   windowOpen: boolean
   windowMinimized: boolean
   windowFocused: boolean
+  // Frontmost window; on phones only this one is shown
+  isFront: boolean
+  zIndex: number
   sidebarCollapsed: boolean
   geometry: WindowGeometry
   githubData: GitHubActivityResult | null
@@ -93,6 +96,8 @@ export default function PortfolioWindow({
   windowOpen,
   windowMinimized,
   windowFocused,
+  isFront,
+  zIndex,
   sidebarCollapsed,
   geometry,
   githubData,
@@ -347,11 +352,12 @@ export default function PortfolioWindow({
         windowMinimized ? " minimized" : ""
       }${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}`}
+      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}`}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       data-node-id="4365:31852"
       style={{
+        zIndex,
         left: `${geometry.left}%`,
         top: `${geometry.top}%`,
         width: `${geometry.width}%`,
@@ -545,63 +551,61 @@ export default function PortfolioWindow({
             </button>
           </div>
 
-          {sidebarCollapsed && (
-            <div className="toolbar-collapsed-leading">
-              <div className="window-controls">
-                <button
-                  type="button"
-                  className="close"
-                  aria-label="Close window"
-                  onClick={onClose}
-                />
-                <button
-                  type="button"
-                  className="minimize"
-                  aria-label="Minimize window"
-                  onClick={onMinimize}
-                />
-                <button
-                  type="button"
-                  className="zoom"
-                  aria-label={geometry.maximized ? "Restore window size" : "Enter full screen"}
-                  onClick={onToggleMaximize}
-                />
-              </div>
+          <div className="toolbar-collapsed-leading">
+            <div className="window-controls">
               <button
                 type="button"
-                className="liquid-glass-pill sidebar-toggle-btn"
-                aria-label="Show sidebar"
-                title="Show sidebar"
-                onClick={onToggleSidebar}
-              >
-                <svg
-                  width="14"
-                  height="12"
-                  viewBox="0 0 14 12"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="0.75"
-                    y="0.75"
-                    width="12.5"
-                    height="10.5"
-                    rx="2.2"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  />
-                  <line
-                    x1="4.75"
-                    y1="1"
-                    x2="4.75"
-                    y2="11"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  />
-                </svg>
-              </button>
+                className="close"
+                aria-label="Close window"
+                onClick={onClose}
+              />
+              <button
+                type="button"
+                className="minimize"
+                aria-label="Minimize window"
+                onClick={onMinimize}
+              />
+              <button
+                type="button"
+                className="zoom"
+                aria-label={geometry.maximized ? "Restore window size" : "Enter full screen"}
+                onClick={onToggleMaximize}
+              />
             </div>
-          )}
+            <button
+              type="button"
+              className="liquid-glass-pill sidebar-toggle-btn"
+              aria-label="Show sidebar"
+              title="Show sidebar"
+              onClick={onToggleSidebar}
+            >
+              <svg
+                width="14"
+                height="12"
+                viewBox="0 0 14 12"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.75"
+                  y="0.75"
+                  width="12.5"
+                  height="10.5"
+                  rx="2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1="4.75"
+                  y1="1"
+                  x2="4.75"
+                  y2="11"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            </button>
+          </div>
 
           <div className="toolbar-group liquid-glass-pill">
             <button

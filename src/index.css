@@ -830,9 +830,9 @@ button {
 
 .window-controls button {
   position: relative;
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
+  width: 25px;
+  height: 25px;
+  min-height: 25px;
   flex: none;
   display: grid;
   place-items: center;
@@ -904,10 +904,44 @@ button {
   background: rgba(185, 185, 185, 0.25);
 }
 
+/* Toolbar traffic lights only show when the sidebar (which normally holds them) is hidden */
 .toolbar-collapsed-leading {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 12px;
+}
+
+.mac-window:has(.window-sidebar.collapsed) .toolbar-collapsed-leading {
+  display: flex;
+}
+
+.mac-window {
+  container: mac-window / inline-size;
+}
+
+.window-toolbar-heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow windows (like the three startup tiles) tuck the sidebar away, like a narrow macOS window */
+@media (width > 720px) {
+  @container mac-window (width < 640px) {
+    .window-sidebar {
+      display: none;
+    }
+
+    .toolbar-collapsed-leading {
+      display: flex;
+    }
+
+    .toolbar-collapsed-leading .sidebar-toggle-btn,
+    .window-toolbar .toolbar-group {
+      display: none;
+    }
+  }
 }
 
 .sidebar-label {
@@ -1854,7 +1888,7 @@ button {
 
 .calendar-native-header button,
 .calendar-list-mode {
-  color: #0a84ff;
+  color: #64b0ff;
   background: #3a3a3c;
   border-radius: 8px;
   width: max-content;
@@ -2330,7 +2364,7 @@ button {
 
 .pages-zoom-btn {
   justify-self: end;
-  color: #8e8e93;
+  color: #aeaeb2;
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -2715,6 +2749,11 @@ button {
    ============================================================================ */
 
 @media (width <= 720px) {
+  /* Phones show one full-screen window at a time, the frontmost */
+  .mac-window:not(.front) {
+    display: none;
+  }
+
   .mac-window {
     width: 96% !important;
     height: 80% !important;

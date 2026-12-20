@@ -34,7 +34,6 @@ export function createPortfolioScreenTexture(
   let pagesImg: HTMLImageElement | null = null
   let settingsImg: HTMLImageElement | null = null
   let mailImg: HTMLImageElement | null = null
-  let trashImg: HTMLImageElement | null = null
   const dockIconSrcs = DOCK_ORDER.map((id) =>
     id === "experience"
       ? null
@@ -45,6 +44,7 @@ export function createPortfolioScreenTexture(
   const dockImgs: (HTMLImageElement | null)[] = dockIconSrcs.map(() => null)
   const calendarDockIndex = DOCK_ORDER.indexOf("experience")
   const aboutDockIndex = DOCK_ORDER.indexOf("about")
+  const firstLinkDockIndex = DOCK_ORDER.findIndex((id) => id in DOCK_LINKS)
 
   const drawFallbackWallpaper = () => {
     const grad = ctx.createRadialGradient(
@@ -381,11 +381,11 @@ export function createPortfolioScreenTexture(
     drawRoundedRect(winX, winY, winW, winH, 24)
     ctx.stroke()
 
-    // Bottom Dock, same items and order as the live Dock (Calendar is drawn, Trash after the separator)
+    // Bottom Dock, same items and order as the live Dock (Calendar is drawn, divider before the links)
     const dockIconSize = 62
     const dockGap = 14
     const dockPadX = 18
-    const dockItemsCount = dockImgs.length + 1
+    const dockItemsCount = dockImgs.length
     const dockW =
       dockPadX * 2 + dockItemsCount * dockIconSize + (dockItemsCount - 1) * dockGap + 22
     const dockH = 92
@@ -401,8 +401,8 @@ export function createPortfolioScreenTexture(
 
     const iy = dockY + 12
     let cursorX = dockX + dockPadX
-    ;[...dockImgs, trashImg].forEach((iconImg, idx) => {
-      if (idx === dockImgs.length) {
+    dockImgs.forEach((iconImg, idx) => {
+      if (idx === firstLinkDockIndex) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.18)"
         ctx.fillRect(cursorX + 4, dockY + 14, 2, dockIconSize)
         cursorX += 20
@@ -471,9 +471,6 @@ export function createPortfolioScreenTexture(
   })
   load(ASSETS.mailIcon, (img) => {
     mailImg = img
-  })
-  load(ASSETS.trashIcon, (img) => {
-    trashImg = img
   })
   dockIconSrcs.forEach((src, idx) => {
     if (src) {

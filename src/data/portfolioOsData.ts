@@ -625,14 +625,13 @@ export const ASSETS = {
   wifiIcon: "/assets/5c1a7c727fcd695e.svg",
   controlCenterIcon: "/assets/94305a89ecb5dc6b.svg",
   mailIcon: "/assets/b382641f68b5fc26.webp",
-  trashIcon: "/assets/app-trash.webp",
   skillsIcon: "/assets/b2ff165cb8b7b910.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",
   resumePdf: "/adrian-cardona-resume.pdf",
   emailHref: "mailto:cardonaadrian101@gmail.com",
 } as const
 
-export type DockLinkId = "safari" | "messages" | "mail"
+export type DockLinkId = "github" | "linkedin" | "mail"
 
 interface DockLink {
   label: string
@@ -642,20 +641,20 @@ interface DockLink {
   newTab: boolean
 }
 
-// Apps that open somewhere outside the portfolio window
+// Apps that open something outside the portfolio windows
 export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
-  safari: {
+  github: {
     label: "GitHub",
     ariaLabel: "Open Adrian's GitHub in a new tab",
     href: ABOUT_COPY.profileDetail.githubUrl,
-    icon: "/assets/app-safari.webp",
+    icon: "/assets/github.svg",
     newTab: true,
   },
-  messages: {
+  linkedin: {
     label: "LinkedIn",
-    ariaLabel: "Message Adrian on LinkedIn (opens in a new tab)",
+    ariaLabel: "Open Adrian's LinkedIn in a new tab",
     href: ABOUT_COPY.profileDetail.linkedinUrl,
-    icon: "/assets/app-messages.webp",
+    icon: "/assets/linkedin.svg",
     newTab: true,
   },
   mail: {
@@ -667,14 +666,10 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
   },
 }
 
-// Same left-to-right order as the default macOS Dock: Finder, Safari, Messages, Mail, Calendar, Contacts, Pages, System Settings
+// The five sections in sidebar order, then links after the divider
 export const DOCK_ORDER: (TabId | DockLinkId)[] = [
-  "projects",
-  "safari",
-  "messages",
+  ...PORTFOLIO_TABS.map((tab) => tab.id),
+  "github",
+  "linkedin",
   "mail",
-  "experience",
-  "about",
-  "resume",
-  "skills",
 ]
