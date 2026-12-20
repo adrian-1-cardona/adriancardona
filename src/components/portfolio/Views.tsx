@@ -28,20 +28,11 @@ export function AboutView({
         {subView === "overview" && (
           <div className="about-overview">
             <header className="about-hero">
-              <div className="about-hero-top">
-                <div className="about-hero-heading">
-                  <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
-                  <p className="about-hero-role">{ABOUT_COPY.role}</p>
-                  <div className="about-status-line" role="status">
-                    <span
-                      className="status-dot available"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {ABOUT_COPY.availability.availableText}
-                    </span>
-                  </div>
-                </div>
+              <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
+              <p className="about-hero-role">{ABOUT_COPY.role}</p>
+              <div className="about-status-line" role="status">
+                <span className="status-dot" aria-hidden="true" />
+                <span>{ABOUT_COPY.availability.availableText}</span>
               </div>
 
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>

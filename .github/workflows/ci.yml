@@ -136,3 +136,5 @@ jobs:
         with:
           name: lighthouse-reports
           path: .lighthouseci/
+          # The reports directory starts with a dot, which upload-artifact skips by default
+          include-hidden-files: true

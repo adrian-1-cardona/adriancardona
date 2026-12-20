@@ -31,7 +31,7 @@ export interface SearchEntry {
   command?: "view-3d" | "replay-intro" | "toggle-motion" | "cycle-wallpaper"
 }
 
-export interface RankedSearchResult {
+interface RankedSearchResult {
   entry: SearchEntry
   score: number
 }

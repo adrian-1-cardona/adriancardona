@@ -58,7 +58,7 @@ const VALID_WALLPAPER_MODES = new Set<WallpaperMode>([
 
 const VALID_STARTUP_MODES = new Set<StartupMode>(["auto", "always", "skip"])
 
-export function clampNumber(value: number, min: number, max: number): number {
+function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min
   return Math.min(max, Math.max(min, value))
 }

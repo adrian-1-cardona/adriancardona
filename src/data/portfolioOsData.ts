@@ -4,7 +4,7 @@ export type AboutSubView = "overview" | "profile" | "education"
 
 export type SkillGroupId = "languages" | "frameworks" | "toolbox" | "ai-systems"
 
-export interface TabMeta {
+interface TabMeta {
   id: TabId
   sidebarLabel: string
   appName: string
@@ -23,8 +23,8 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     sidebarLabel: "About Adrian",
     appName: "Contacts",
     toolbarTitle: "About Adrian",
-    sidebarIcon: "/assets/a0a65a6d1bf30335.png",
-    dockIcon: "/assets/a0a65a6d1bf30335.png",
+    sidebarIcon: "/assets/a0a65a6d1bf30335.webp",
+    dockIcon: "/assets/a0a65a6d1bf30335.webp",
     dockLabel: "About Adrian",
     dockAriaLabel: "Show introduction",
     searchSubtitle: "Contacts",
@@ -51,8 +51,8 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     sidebarLabel: "Projects",
     appName: "Finder",
     toolbarTitle: "Selected Work",
-    sidebarIcon: "/assets/6e99d2c4425a7c79.png",
-    dockIcon: "/assets/8ce9dfb7684a7bdf.png",
+    sidebarIcon: "/assets/6e99d2c4425a7c79.webp",
+    dockIcon: "/assets/8ce9dfb7684a7bdf.webp",
     dockLabel: "Projects",
     dockAriaLabel: "Show projects",
     searchSubtitle: "Gitex and Guppty",
@@ -115,8 +115,8 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     sidebarLabel: "Skills",
     appName: "System Settings",
     toolbarTitle: "Engineering Toolkit",
-    sidebarIcon: "/assets/b2ff165cb8b7b910.png",
-    dockIcon: "/assets/b2ff165cb8b7b910.png",
+    sidebarIcon: "/assets/b2ff165cb8b7b910.webp",
+    dockIcon: "/assets/b2ff165cb8b7b910.webp",
     dockLabel: "Skills",
     dockAriaLabel: "Show skills",
     searchSubtitle: "Engineering toolkit",
@@ -155,8 +155,8 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     sidebarLabel: "Resume",
     appName: "Pages",
     toolbarTitle: "Adrian Cardona — Resume",
-    sidebarIcon: "/assets/095de492256868bb.png",
-    dockIcon: "/assets/095de492256868bb.png",
+    sidebarIcon: "/assets/095de492256868bb.webp",
+    dockIcon: "/assets/095de492256868bb.webp",
     dockLabel: "Resume",
     dockAriaLabel: "Show resume",
     searchSubtitle: "PDF document",
@@ -178,11 +178,8 @@ export const ABOUT_COPY = {
   intro:
     "I'm a computer science student at Cal Poly SLO, currently building developer tools and researching multi-agent reinforcement learning.",
   graduation: "Graduating May 2027.",
-  seeking:
-    "Available for full-time software engineering and AI roles (Graduating May 2027).",
   availability: {
     availableText: "Available for full-time roles · May 2027.",
-    unavailableText: "Currently unavailable for new roles.",
   },
   profileDetail: {
     title: "Profile",
@@ -206,20 +203,18 @@ export const ABOUT_COPY = {
   sidebarEducation: {
     schoolShort: "Cal Poly SLO",
     degreeShort: "B.S. Computer Science",
-    graduationShort: "Graduating May 2027",
-    icon: "/assets/095de492256868bb.png",
+    icon: "/assets/095de492256868bb.webp",
   },
 } as const
 
-export interface ProjectArchitectureStage {
+interface ProjectArchitectureStage {
   stage: string
   detail: string
 }
 
-export interface ProjectItem {
+interface ProjectItem {
   id: string
   name: string
-  featured?: boolean
   githubRepoName?: string
   stack: string
   tagline: string
@@ -228,7 +223,6 @@ export interface ProjectItem {
   kind: string
   href: string
   liveUrl?: string
-  docsUrl?: string
   githubUrl: string
   icon: string
   iconAlt: string
@@ -246,7 +240,6 @@ export const PROJECTS_LIST: ProjectItem[] = [
   {
     id: "gitex",
     name: "Gitex",
-    featured: true,
     stack: "TypeScript · React · Next.js · Gemini API · CI/CD · Sentry",
     tagline:
       "Developer onboarding & repository intelligence workspace built with TypeScript, React, Next.js, and Gemini API.",
@@ -290,7 +283,6 @@ export const PROJECTS_LIST: ProjectItem[] = [
   {
     id: "guppty",
     name: "Guppty",
-    featured: true,
     githubRepoName: "Guppty",
     stack: "Rust · Lexer & AST · Bytecode Compiler · Stack VM · CLI & Debugger",
     tagline:
@@ -301,7 +293,6 @@ export const PROJECTS_LIST: ProjectItem[] = [
       "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, alongside a tree-walking interpreter (--interp), CLI scaffolding, and breakpoint debugger.",
     kind: "Programming language",
     href: "https://adrian-1-cardona.github.io/Guppty/#installation",
-    docsUrl: "https://adrian-1-cardona.github.io/Guppty/#installation",
     githubUrl: "https://github.com/adrian-1-cardona/Guppty",
     icon: "/assets/rust-logo.svg",
     iconAlt: "Guppty icon",
@@ -353,7 +344,7 @@ export const PROJECTS_LIST: ProjectItem[] = [
   },
 ]
 
-export interface ExperienceItem {
+interface ExperienceItem {
   id: string
   month: string
   year: string
@@ -464,7 +455,7 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
   },
 ]
 
-export interface SkillGroup {
+interface SkillGroup {
   id: SkillGroupId
   title: string
   summary: string
@@ -477,7 +468,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     id: "languages",
     title: "Languages",
     summary: "Python, TypeScript, JavaScript, Rust, Java, C++, SQL, HTML/CSS",
-    icon: "/assets/88b4d5756abc7f60.png",
+    icon: "/assets/88b4d5756abc7f60.webp",
     items: [
       {
         name: "Python",
@@ -525,7 +516,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     id: "frameworks",
     title: "Frameworks",
     summary: "React, Next.js, Node.js, FastAPI, Ray RLlib, Streamlit, Pygame",
-    icon: "/assets/82b62067f1237fa2.png",
+    icon: "/assets/82b62067f1237fa2.webp",
     items: [
       {
         name: "React",
@@ -564,7 +555,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     title: "Toolbox",
     summary:
       "Git, Docker, GitHub Actions, Sentry, Power Automate, Drupal, pytest",
-    icon: "/assets/b2ff165cb8b7b910.png",
+    icon: "/assets/b2ff165cb8b7b910.webp",
     items: [
       {
         name: "Git",
@@ -608,7 +599,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     title: "AI Systems & Dev Tools",
     summary:
       "RAG, LlamaIndex, Gemini API, Multi-Agent RL, Cursor, Codex, Claude Code",
-    icon: "/assets/75359d208992cf3b.png",
+    icon: "/assets/75359d208992cf3b.webp",
     items: [
       {
         name: "Gemini API",
@@ -640,11 +631,9 @@ export const ASSETS = {
   appleLogo: "/assets/apple-logo.svg",
   wifiIcon: "/assets/5c1a7c727fcd695e.svg",
   controlCenterIcon: "/assets/94305a89ecb5dc6b.svg",
-  mailIcon: "/assets/b382641f68b5fc26.png",
-  trashIcon: "/assets/174de4e6d88e3cac.png",
-  skillsIcon: "/assets/b2ff165cb8b7b910.png",
-  gitexPreview: "/assets/gitex-preview.webp",
-  gupptyPreview: "/assets/guppty-preview.webp",
+  mailIcon: "/assets/b382641f68b5fc26.webp",
+  trashIcon: "/assets/174de4e6d88e3cac.webp",
+  skillsIcon: "/assets/b2ff165cb8b7b910.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",
   resumePdf: "/adrian-cardona-resume.pdf",
   emailHref: "mailto:cardonaadrian101@gmail.com",

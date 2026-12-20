@@ -1,63 +1,14 @@
 @import "@fontsource-variable/geist";
 @import "tailwindcss";
 
-@font-face {
-  font-family: "SF Pro:Regular";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Medium";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 510;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Semibold";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 590;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Bold";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "SF Pro:Heavy";
-  src: url("https://static.figma.com/font/SF-Pro_1") format("woff2");
-  font-style: normal;
-  font-weight: 860;
-  font-display: swap;
-}
-
 :root {
   --entry-opacity: 0;
-  --os-font-regular:
-    "SF Pro:Regular", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-medium:
-    "SF Pro:Medium", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-semibold:
-    "SF Pro:Semibold", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-bold:
-    "SF Pro:Bold", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
-  --os-font-heavy:
-    "SF Pro:Heavy", -apple-system, BlinkMacSystemFont, "Geist Variable",
-    sans-serif;
+  /* System SF Pro on Apple devices, bundled Geist everywhere else */
+  --os-font-regular: -apple-system, BlinkMacSystemFont, "Geist Variable", sans-serif;
+  --os-font-medium: var(--os-font-regular);
+  --os-font-semibold: var(--os-font-regular);
+  --os-font-bold: var(--os-font-regular);
+  --os-font-heavy: var(--os-font-regular);
 }
 
 * {
@@ -1385,27 +1336,6 @@ button {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.about-hero-top {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.about-portrait {
-  width: clamp(80px, 7vw, 104px);
-  height: clamp(80px, 7vw, 104px);
-  border-radius: 22px;
-  object-fit: cover;
-  flex: none;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
-  background: #2b2c32;
-}
-
-.about-hero-heading {
-  min-width: 0;
-}
-
 .about-hero-name {
   margin: 0;
   color: #f5f5f7;
@@ -1434,10 +1364,6 @@ button {
   height: 7px;
   border-radius: 50%;
   flex: none;
-  background: #6e6e73;
-}
-
-.status-dot.available {
   background: #30d158;
 }
 
@@ -1525,12 +1451,6 @@ button {
   margin: 0 auto;
   display: block;
   object-fit: contain;
-}
-
-.about-detail > img.about-detail-portrait {
-  border-radius: 22px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .about-detail h3 {
@@ -2909,22 +2829,8 @@ button {
     margin-bottom: 14px;
   }
 
-  .about-hero-top {
-    gap: 14px;
-  }
-
-  .about-portrait {
-    width: 64px;
-    height: 64px;
-    border-radius: 18px;
-  }
-
   .about-hero-name {
     font-size: 25px;
-  }
-
-  .about-hero-top {
-    align-items: flex-start;
   }
 
   .about-status-line {

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
 async function prepareDeterministicSnapshotState(page: Page) {
-  await page.route("https://static.figma.com/**", (route) => route.abort())
   await page.route("https://api.github.com/users/adrian-1-cardona/repos**", (route) =>
     route.fulfill({
       status: 200,

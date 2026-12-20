@@ -435,19 +435,19 @@ export function createPortfolioScreenTexture(
   load(ASSETS.wallpaper, (img) => {
     wallpaperImg = img
   })
-  load("/assets/a0a65a6d1bf30335.png", (img) => {
+  load("/assets/a0a65a6d1bf30335.webp", (img) => {
     contactsImg = img
   })
-  load("/assets/6e99d2c4425a7c79.png", (img) => {
+  load("/assets/6e99d2c4425a7c79.webp", (img) => {
     projectsImg = img
   })
-  load("/assets/8ce9dfb7684a7bdf.png", (img) => {
+  load("/assets/8ce9dfb7684a7bdf.webp", (img) => {
     finderImg = img
   })
-  load("/assets/095de492256868bb.png", (img) => {
+  load("/assets/095de492256868bb.webp", (img) => {
     pagesImg = img
   })
-  load("/assets/b2ff165cb8b7b910.png", (img) => {
+  load("/assets/b2ff165cb8b7b910.webp", (img) => {
     settingsImg = img
   })
   load(ASSETS.mailIcon, (img) => {

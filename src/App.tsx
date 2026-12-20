@@ -18,7 +18,7 @@ import {
 } from "@/lib/persistence"
 import { parseRouteFromUrl } from "@/lib/routing"
 
-export type EntryStage = "entering" | "inside" | "outside"
+type EntryStage = "entering" | "inside" | "outside"
 
 const MacBookCanvas = lazy(() => import("@/components/MacBookCanvas"))
 

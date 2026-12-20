@@ -482,7 +482,6 @@ export default function PortfolioDesktop({
     "--env-glaze": envPreset.glazeGradient,
     "--env-window-tint": envPreset.windowSurfaceTint,
     "--env-menubar-bg": envPreset.menubarTint,
-    "--env-ambient-accent": envPreset.ambientAccent,
   } as CSSProperties
 
   return (
