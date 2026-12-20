@@ -153,11 +153,16 @@ describe("PortfolioOS interactive application", () => {
     expect(
       screen.queryByRole("heading", { name: "About Adrian" }),
     ).not.toBeInTheDocument()
+    // The closed window stays mounted (inert) only while it fades out
+    await waitFor(() => {
+      expect(document.querySelector(".mac-window")).toBeNull()
+    })
 
     fireEvent.click(screen.getByRole("button", { name: "Show projects" }))
     expect(
       screen.getByRole("heading", { name: "Selected Work" }),
     ).toBeInTheDocument()
+    expect(document.querySelector(".mac-window")).toHaveClass("opening")
 
     await act(async () => {})
   })

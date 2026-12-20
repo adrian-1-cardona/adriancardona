@@ -22,7 +22,6 @@ export function createPortfolioScreenTexture(
 
   let disposed = false
   let wallpaperImg: HTMLImageElement | null = null
-  let portraitImg: HTMLImageElement | null = null
   let contactsImg: HTMLImageElement | null = null
   let projectsImg: HTMLImageElement | null = null
   let finderImg: HTMLImageElement | null = null
@@ -130,9 +129,9 @@ export function createPortfolioScreenTexture(
     })
     ctx.fillText(`${dateLabel}  ${timeLabel}`, width - 32, barH * 0.52)
 
-    // Main macOS Window (left: 10%, top: 7%, width: 80%, height: 78%)
+    // Main macOS Window (matches DEFAULT_WINDOW_GEOMETRY: left 10%, top 8.8%, 80% x 78%)
     const winX = width * 0.1
-    const winY = height * 0.07
+    const winY = height * 0.088
     const winW = width * 0.8
     const winH = height * 0.78
     const sidebarW = winW * 0.25
@@ -207,33 +206,24 @@ export function createPortfolioScreenTexture(
     ctx.font = '700 17px "SF Pro Text", -apple-system, sans-serif'
     ctx.fillText("Education", winX + 34, winY + 412)
 
-    ctx.fillStyle = "#242426"
-    drawRoundedRect(winX + 20, winY + 434, sidebarW - 40, 98, 13)
-    ctx.fill()
-    ctx.strokeStyle = "#3a3a3c"
-    ctx.lineWidth = 1.5
-    ctx.stroke()
+    // Borderless sidebar row, same as the live sidebar
     if (pagesImg && pagesImg.complete && pagesImg.naturalWidth > 0) {
-      ctx.drawImage(pagesImg, winX + 34, winY + 462, 42, 42)
+      ctx.drawImage(pagesImg, winX + 32, winY + 446, 32, 32)
     }
     ctx.fillStyle = "#8e8e93"
     ctx.font = '400 13px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.sidebarEducation.schoolShort, winX + 90, winY + 458)
+    ctx.fillText(ABOUT_COPY.sidebarEducation.schoolShort, winX + 76, winY + 452)
     ctx.fillStyle = "#f5f5f7"
     ctx.font = '600 15px "SF Pro Text", sans-serif'
-    ctx.fillText("B.S. Computer", winX + 90, winY + 478)
-    ctx.fillText("Science", winX + 90, winY + 496)
-    ctx.fillStyle = "#0a84ff"
-    ctx.font = '500 13px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.sidebarEducation.graduationShort, winX + 90, winY + 516)
+    ctx.fillText(ABOUT_COPY.sidebarEducation.degreeShort, winX + 76, winY + 472)
 
     // Sidebar Contact me
     if (mailImg && mailImg.complete && mailImg.naturalWidth > 0) {
-      ctx.drawImage(mailImg, winX + 32, winY + 564, 28, 28)
+      ctx.drawImage(mailImg, winX + 32, winY + 516, 28, 28)
     }
     ctx.fillStyle = "#f5f5f5"
     ctx.font = '500 19px "SF Pro Text", -apple-system, sans-serif'
-    ctx.fillText("Contact me", winX + 74, winY + 578)
+    ctx.fillText("Contact me", winX + 74, winY + 530)
 
     // Window Right Toolbar (#28282a)
     const contentX = winX + sidebarW
@@ -284,82 +274,72 @@ export function createPortfolioScreenTexture(
     // Unboxed Editorial Content Area (#202022)
     const cardW = Math.min(contentW * 0.82, 860)
     const cardX = contentX + (contentW - cardW) / 2
-    const cardY = bodyY + bodyH * 0.16
+    // Vertically centered like the live About view (block runs from the name to the detail links)
+    const aboutBlockH = 390
+    const cardY = bodyY + (bodyH - aboutBlockH) / 2
 
-    const avatarSize = 112
-    ctx.save()
-    drawRoundedRect(cardX, cardY, avatarSize, avatarSize, 26)
-    ctx.clip()
-    if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
-      ctx.drawImage(portraitImg, cardX, cardY, avatarSize, avatarSize)
-    } else {
-      ctx.fillStyle = "#2b2c32"
-      ctx.fillRect(cardX, cardY, avatarSize, avatarSize)
-    }
-    ctx.restore()
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"
-    ctx.lineWidth = 1.5
-    drawRoundedRect(cardX, cardY, avatarSize, avatarSize, 26)
-    ctx.stroke()
-
-    const headX = cardX + avatarSize + 28
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '700 44px "SF Pro Display", "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.name, headX, cardY + 34)
+    ctx.font = '700 52px "SF Pro Display", "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.name, cardX, cardY + 26)
     ctx.fillStyle = "#dcdce4"
-    ctx.font = '500 20px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.role, headX, cardY + 68)
+    ctx.font = '500 21px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.role, cardX, cardY + 72)
 
     // Quiet emerald status indicator
     ctx.fillStyle = "#30d158"
     ctx.beginPath()
-    ctx.arc(headX + 5, cardY + 97, 5, 0, Math.PI * 2)
+    ctx.arc(cardX + 5, cardY + 103, 5, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = "#a8a8b2"
-    ctx.font = '500 16px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.availability.availableText, headX + 19, cardY + 98)
+    ctx.font = '500 17px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.availability.availableText, cardX + 19, cardY + 104)
 
     // Simplified intro
     ctx.fillStyle = "#d0d0d8"
-    ctx.font = '400 18px "SF Pro Text", sans-serif'
+    ctx.font = '400 21px "SF Pro Text", sans-serif'
     ctx.fillText(
-      "I'm a computer science student at Cal Poly SLO, currently building developer",
+      "I'm a computer science student at Cal Poly SLO, currently building",
       cardX,
-      cardY + 172,
+      cardY + 166,
     )
     ctx.fillText(
-      "tools and researching multi-agent reinforcement learning.",
+      "developer tools and researching multi-agent reinforcement learning.",
       cardX,
       cardY + 200,
     )
     ctx.fillStyle = "#9e9ea6"
-    ctx.font = '500 17px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.graduation, cardX, cardY + 240)
+    ctx.font = '500 18px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.graduation, cardX, cardY + 242)
 
     // Hairline action pills row
-    const chipLabels = ["GitHub ↗", "LinkedIn ↗", "Resume", "Email", "Gitex", "Guppty"]
+    const chipLabels = ["GitHub", "LinkedIn", "Resume", "Email", "Gitex", "Guppty"]
     let chipX = cardX
-    const chipY = cardY + 278
-    ctx.font = '500 15px "SF Pro Text", sans-serif'
+    const chipY = cardY + 282
+    ctx.font = '500 16px "SF Pro Text", sans-serif'
     for (const chip of chipLabels) {
-      const chipW = ctx.measureText(chip).width + 28
+      const chipW = ctx.measureText(chip).width + 32
       ctx.fillStyle = "rgba(255, 255, 255, 0.055)"
-      drawRoundedRect(chipX, chipY, chipW, 34, 8)
+      drawRoundedRect(chipX, chipY, chipW, 42, 10)
       ctx.fill()
       ctx.strokeStyle = "rgba(255, 255, 255, 0.11)"
       ctx.lineWidth = 1.2
       ctx.stroke()
       ctx.fillStyle = "#e4e4ec"
-      ctx.fillText(chip, chipX + 14, chipY + 18)
-      chipX += chipW + 10
+      ctx.fillText(chip, chipX + 16, chipY + 22)
+      chipX += chipW + 11
     }
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.08)"
-    ctx.fillRect(cardX, chipY + 62, cardW, 1.5)
+    ctx.fillRect(cardX, chipY + 72, cardW, 1.5)
 
     ctx.fillStyle = "#a6a6b0"
-    ctx.font = '500 16px "SF Pro Text", sans-serif'
-    ctx.fillText("Contact & Links  ›       Coursework & Academics  ›", cardX, chipY + 94)
+    ctx.font = '500 17px "SF Pro Text", sans-serif'
+    ctx.fillText("Contact & Links", cardX, chipY + 104)
+    ctx.fillText(
+      "Coursework & Academics",
+      cardX + ctx.measureText("Contact & Links").width + 34,
+      chipY + 104,
+    )
 
     ctx.restore()
 
@@ -454,9 +434,6 @@ export function createPortfolioScreenTexture(
   paint()
   load(ASSETS.wallpaper, (img) => {
     wallpaperImg = img
-  })
-  load(ASSETS.portrait, (img) => {
-    portraitImg = img
   })
   load("/assets/a0a65a6d1bf30335.png", (img) => {
     contactsImg = img

@@ -40,7 +40,6 @@ for (const file of [
   "assets/gitex-favicon.ico",
   "assets/gitex-preview.webp",
   "assets/guppty-preview.webp",
-  "assets/adrian-portrait.webp",
 ]) {
   try {
     if (!(await stat(path.join(root, file))).size) {

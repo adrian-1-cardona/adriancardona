@@ -7,7 +7,9 @@ import {
 } from "@/lib/github"
 import {
   DEFAULT_PERSISTED_STATE,
+  DEFAULT_WINDOW_GEOMETRY,
   STORAGE_KEY,
+  WINDOW_LAYOUT_REVISION,
   clampWindowGeometry,
   loadPersistedState,
   sanitizePersistedState,
@@ -62,12 +64,37 @@ describe("persistence and window geometry validation", () => {
       wallpaperMode: "invalid-mode",
       startupMode: "bogus",
       brightness: 999,
+      windowLayoutRevision: WINDOW_LAYOUT_REVISION,
       windowGeometry: { left: -999, top: 999 },
     })
     expect(sanitized.wallpaperMode).toBe("auto")
     expect(sanitized.startupMode).toBe("auto")
     expect(sanitized.brightness).toBe(115)
     expect(sanitized.windowGeometry.top).toBeLessThanOrEqual(86)
+  })
+
+  it("resets window geometry saved under an older default layout, keeping other settings", () => {
+    const legacy = sanitizePersistedState({
+      hasVisited: true,
+      wallpaperMode: "sunset",
+      windowGeometry: { left: 1, top: 5, width: 98, height: 87, maximized: true },
+    })
+    expect(legacy.windowGeometry).toEqual(DEFAULT_WINDOW_GEOMETRY)
+    expect(legacy.windowLayoutRevision).toBe(WINDOW_LAYOUT_REVISION)
+    expect(legacy.hasVisited).toBe(true)
+    expect(legacy.wallpaperMode).toBe("sunset")
+
+    const current = sanitizePersistedState({
+      windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+      windowGeometry: { left: 20, top: 12, width: 60, height: 60, maximized: true },
+    })
+    expect(current.windowGeometry).toEqual({
+      left: 20,
+      top: 12,
+      width: 60,
+      height: 60,
+      maximized: true,
+    })
   })
 })
 

@@ -177,6 +177,7 @@ export default function MacDock({
               itemRefs.current[index] = el
             }}
             type="button"
+            data-app={tabId}
             className={`${isActiveVisible ? "active" : ""} ${
               isMinimizedHere ? "minimized-indicator" : ""
             } ${bouncingTab === tabId ? "bouncing" : ""}`.trim()}

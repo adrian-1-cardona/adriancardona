@@ -643,7 +643,6 @@ export const ASSETS = {
   mailIcon: "/assets/b382641f68b5fc26.png",
   trashIcon: "/assets/174de4e6d88e3cac.png",
   skillsIcon: "/assets/b2ff165cb8b7b910.png",
-  portrait: "/assets/adrian-portrait.webp",
   gitexPreview: "/assets/gitex-preview.webp",
   gupptyPreview: "/assets/guppty-preview.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",

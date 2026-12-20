@@ -43,11 +43,11 @@ async function prepareDeterministicSnapshotState(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: true,
         brightness: 100,
-        openToOpportunities: true,
         sidebarCollapsed: false,
+        windowLayoutRevision: 2,
         windowGeometry: {
           left: 10,
-          top: 7,
+          top: 8.8,
           width: 80,
           height: 78,
           maximized: false,

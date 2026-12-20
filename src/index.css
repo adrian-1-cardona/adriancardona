@@ -243,6 +243,8 @@ button {
   position: absolute;
   inset: -28px;
   width: calc(100% + 56px);
+  /* Tailwind preflight caps img at max-width: 100%, which left a 28px uncovered strip on the right */
+  max-width: none;
   height: calc(100% + 56px);
   object-fit: cover;
   pointer-events: none;
@@ -734,10 +736,36 @@ button {
   left: 1% !important;
 }
 
+/* Shrinks into the app's Dock icon (offsets set by PortfolioWindow); fades only at the end */
 .mac-window.minimized {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(34%) scale(0.28);
+  transform: translate3d(var(--minimize-x, 0px), var(--minimize-y, 34%), 0)
+    scale(var(--minimize-scale, 0.28));
+  transition:
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.42s cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+.mac-window.closing {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--desktop-depth, 0) * -6px), 0)
+    scale(0.96);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.mac-window.opening {
+  animation: mac-window-open 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mac-window-open {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
 }
 
 .window-resize-handle {

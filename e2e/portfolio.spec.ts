@@ -49,11 +49,11 @@ async function seedReturningVisitor(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: false,
         brightness: 100,
-        openToOpportunities: true,
         sidebarCollapsed: false,
+        windowLayoutRevision: 2,
         windowGeometry: {
           left: 10,
-          top: 7,
+          top: 8.8,
           width: 80,
           height: 78,
           maximized: false,
@@ -118,6 +118,15 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
 
     const initialBox = (await win.boundingBox())!
 
+    // Default window sits centered between the menu bar and the Dock
+    const barBox = (await page.locator(".desktop-bar").boundingBox())!
+    const dockBox = (await page
+      .getByRole("navigation", { name: "Portfolio application dock" })
+      .boundingBox())!
+    const gapAbove = initialBox.y - (barBox.y + barBox.height)
+    const gapBelow = dockBox.y - (initialBox.y + initialBox.height)
+    expect(Math.abs(gapAbove - gapBelow)).toBeLessThan(6)
+
     // Click empty desktop wallpaper to blur/unfocus, then click window back to focus
     await page.locator(".mac-screen").click({ position: { x: 24, y: 180 } })
     await expect(win).toHaveClass(/unfocused/)
@@ -156,10 +165,21 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.getByRole("button", { name: "Restore window", exact: true }).click()
     await expect(win).not.toHaveClass(/maximized/)
 
-    // Minimize & Dock restore
+    // Minimize shrinks the window into its own Dock icon, then Dock restore
     await page.getByRole("button", { name: "Minimize window" }).click()
     await expect(win).toHaveClass(/minimized/)
     const restoreBtn = page.getByRole("button", { name: "Restore About Adrian" })
+    const iconBox = (await restoreBtn.boundingBox())!
+    await expect
+      .poll(async () => {
+        const box = (await win.boundingBox())!
+        return Math.max(
+          Math.abs(box.x + box.width / 2 - (iconBox.x + iconBox.width / 2)),
+          Math.abs(box.y + box.height / 2 - (iconBox.y + iconBox.height / 2)),
+          Math.abs(box.width - iconBox.width),
+        )
+      })
+      .toBeLessThan(4)
     await restoreBtn.click()
     await expect(win).not.toHaveClass(/minimized/)
 
@@ -311,25 +331,23 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(ogResp.status()).toBe(200)
   })
 
-  test("unoccupied desktop scroll drives environmental depth and real portrait & project screenshots load cleanly", async ({
+  test("unoccupied desktop scroll drives environmental depth and real project screenshots load cleanly", async ({
     page,
   }) => {
     await seedReturningVisitor(page)
     await page.goto("/")
     const screen = page.locator(".mac-screen")
 
-    const portrait = page.getByRole("img", {
-      name: "Portrait of Adrian Cardona",
-    })
-    await expect(portrait).toBeVisible()
-    expect(
-      await portrait.evaluate(
-        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-      ),
-    ).toBe(true)
     await expect(
       page.getByText("Available for full-time roles · May 2027."),
     ).toBeVisible()
+    await expect(
+      page.getByRole("img", { name: "Portrait of Adrian Cardona" }),
+    ).toHaveCount(0)
+
+    // The oversized wallpaper covers the whole screen, right edge included
+    const wallpaperBox = (await page.locator(".mac-wallpaper").boundingBox())!
+    expect(wallpaperBox.x + wallpaperBox.width).toBeGreaterThanOrEqual(1440)
 
     // Wheel inside the active window should NOT modulate --desktop-depth
     const winBox = (await page.locator(".mac-window").boundingBox())!

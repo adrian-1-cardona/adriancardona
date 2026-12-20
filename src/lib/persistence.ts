@@ -17,20 +17,24 @@ export interface PersistedOsState {
   wallpaperMode: WallpaperMode
   reducedMotionOverride: boolean | null
   brightness: number
-  openToOpportunities: boolean
   sidebarCollapsed: boolean
+  windowLayoutRevision: number
   windowGeometry: WindowGeometry
 }
 
 export const STORAGE_KEY = "portfolioOS.state.v1"
 
+// 80% x 78%, vertically centered in the space between the menu bar and the Dock
 export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
   left: 10,
-  top: 11,
+  top: 8.8,
   width: 80,
   height: 78,
   maximized: false,
 }
+
+// Bump whenever DEFAULT_WINDOW_GEOMETRY changes so returning visitors get the new default once
+export const WINDOW_LAYOUT_REVISION = 2
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -39,8 +43,8 @@ export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   wallpaperMode: "auto",
   reducedMotionOverride: null,
   brightness: 100,
-  openToOpportunities: true,
   sidebarCollapsed: false,
+  windowLayoutRevision: WINDOW_LAYOUT_REVISION,
   windowGeometry: { ...DEFAULT_WINDOW_GEOMETRY },
 }
 
@@ -141,6 +145,12 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     115,
   )
 
+  // Geometry saved under an older default layout is replaced by the current default
+  const storedGeometry =
+    obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION
+      ? (obj.windowGeometry as Partial<WindowGeometry> | undefined)
+      : DEFAULT_WINDOW_GEOMETRY
+
   return {
     version: 1,
     hasVisited: Boolean(obj.hasVisited),
@@ -148,14 +158,9 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     wallpaperMode,
     reducedMotionOverride,
     brightness,
-    openToOpportunities:
-      typeof obj.openToOpportunities === "boolean"
-        ? obj.openToOpportunities
-        : true,
     sidebarCollapsed: Boolean(obj.sidebarCollapsed),
-    windowGeometry: clampWindowGeometry(
-      obj.windowGeometry as Partial<WindowGeometry> | undefined,
-    ),
+    windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+    windowGeometry: clampWindowGeometry(storedGeometry),
   }
 }
 

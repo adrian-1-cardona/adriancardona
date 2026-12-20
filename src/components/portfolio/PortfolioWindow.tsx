@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
 import {
   AboutView,
@@ -28,6 +28,13 @@ import {
 type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
 
 const RESIZE_EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"]
+
+// "closing" keeps the window mounted long enough to fade out; "opening" plays the reopen animation
+type WindowPresence = "open" | "opening" | "closing" | "closed"
+
+// Match the .mac-window.closing transition and mac-window-open animation in index.css
+const WINDOW_CLOSE_MS = 180
+const WINDOW_OPEN_MS = 240
 
 interface PortfolioWindowProps {
   activeTab: TabId
@@ -134,6 +141,52 @@ export default function PortfolioWindow({
     [searchIndex, trimmedQuery],
   )
 
+  const [presence, setPresence] = useState<WindowPresence>(
+    windowOpen ? "open" : "closed",
+  )
+  const [prevWindowOpen, setPrevWindowOpen] = useState(windowOpen)
+  if (prevWindowOpen !== windowOpen) {
+    setPrevWindowOpen(windowOpen)
+    setPresence(
+      windowOpen ? (presence === "closed" ? "opening" : "open") : "closing",
+    )
+  }
+
+  useEffect(() => {
+    if (presence !== "opening" && presence !== "closing") return
+    const id = window.setTimeout(
+      () => setPresence(presence === "closing" ? "closed" : "open"),
+      presence === "closing" ? WINDOW_CLOSE_MS : WINDOW_OPEN_MS,
+    )
+    return () => window.clearTimeout(id)
+  }, [presence])
+
+  // Minimize into this app's Dock icon, like the macOS "Scale" effect
+  useLayoutEffect(() => {
+    if (!windowMinimized) return
+    const win = windowRef.current
+    const screenEl = win?.offsetParent
+    const dockIcon = document.querySelector(
+      `.mac-dock [data-app="${activeTab}"]`,
+    )
+    if (!win || !(screenEl instanceof HTMLElement) || !dockIcon) return
+    const screenRect = screenEl.getBoundingClientRect()
+    const iconRect = dockIcon.getBoundingClientRect()
+    const dx =
+      iconRect.left - screenRect.left + iconRect.width / 2 -
+      (win.offsetLeft + win.offsetWidth / 2)
+    const dy =
+      iconRect.top - screenRect.top + iconRect.height / 2 -
+      (win.offsetTop + win.offsetHeight / 2)
+    const scale = Math.min(
+      0.3,
+      Math.max(0.02, iconRect.width / Math.max(1, win.offsetWidth)),
+    )
+    win.style.setProperty("--minimize-x", `${Math.round(dx)}px`)
+    win.style.setProperty("--minimize-y", `${Math.round(dy)}px`)
+    win.style.setProperty("--minimize-scale", scale.toFixed(3))
+  }, [activeTab, windowMinimized])
+
   useEffect(() => {
     if (!interacting) return
 
@@ -227,7 +280,8 @@ export default function PortfolioWindow({
     }
   }, [interacting, onChangeGeometry])
 
-  if (!windowOpen) return null
+  if (presence === "closed") return null
+  const closing = presence === "closing"
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     onFocusWindow()
@@ -292,7 +346,9 @@ export default function PortfolioWindow({
         windowMinimized ? " minimized" : ""
       }${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }`}
+      }${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}`}
+      aria-hidden={closing || undefined}
+      inert={closing || undefined}
       data-node-id="4365:31852"
       style={{
         left: `${geometry.left}%`,
