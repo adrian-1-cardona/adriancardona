@@ -16,7 +16,6 @@ interface AboutViewProps {
   onChangeSubView: (next: AboutSubView) => void
   onNavigateTab: (tab: TabId, projectId?: string) => void
   openToOpportunities: boolean
-  onToggleOpportunities: () => void
 }
 
 export function AboutView({
@@ -24,7 +23,6 @@ export function AboutView({
   onChangeSubView,
   onNavigateTab,
   openToOpportunities,
-  onToggleOpportunities,
 }: AboutViewProps) {
   return (
     <div className="screen-panel hello-panel">
@@ -32,14 +30,35 @@ export function AboutView({
         {subView === "overview" && (
           <div className="about-overview">
             <header className="about-hero">
-              <p className="about-hero-eyebrow">
-                San Luis Obispo, CA · B.S. Computer Science · May 2027
-              </p>
-              <h2 className="about-hero-name">Adrian Cardona</h2>
-              <p className="about-hero-role">
-                Software Engineer &amp; Undergraduate Researcher at Cal Poly SLO
-              </p>
+              <div className="about-hero-top">
+                <img
+                  className="about-portrait"
+                  src={ASSETS.portrait}
+                  alt="Portrait of Adrian Cardona"
+                  width={440}
+                  height={440}
+                  decoding="async"
+                />
+                <div className="about-hero-heading">
+                  <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
+                  <p className="about-hero-role">{ABOUT_COPY.role}</p>
+                  <div className="about-status-line" role="status">
+                    <span
+                      className={`status-dot${openToOpportunities ? " available" : ""}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {openToOpportunities
+                        ? ABOUT_COPY.availability.availableText
+                        : ABOUT_COPY.availability.unavailableText}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
+              <p className="about-grad-line">{ABOUT_COPY.graduation}</p>
+
               <div
                 className="about-quick-links"
                 role="group"
@@ -88,54 +107,19 @@ export function AboutView({
               </div>
             </header>
 
-            <h3 className="about-section-label">Profile</h3>
-            <div className="about-native-list">
+            <nav
+              className="about-detail-links"
+              aria-label="Additional profile sections"
+            >
               <button type="button" onClick={() => onChangeSubView("profile")}>
-                <img alt="" src={ABOUT_COPY.profileRow.icon} decoding="async" />
-                <span>
-                  <strong>{ABOUT_COPY.profileRow.name}</strong>
-                  <small>{ABOUT_COPY.profileRow.subtitle}</small>
-                </span>
+                <span>Contact &amp; Links</span>
                 <b aria-hidden="true">›</b>
               </button>
-            </div>
-
-            <h3 className="about-section-label">Education</h3>
-            <div className="about-native-list">
-              <button
-                type="button"
-                onClick={() => onChangeSubView("education")}
-              >
-                <img
-                  className="about-education-icon"
-                  alt=""
-                  src={ABOUT_COPY.educationRow.icon}
-                  decoding="async"
-                />
-                <span>
-                  <strong>{ABOUT_COPY.educationRow.name}</strong>
-                  <small>{ABOUT_COPY.educationRow.subtitle}</small>
-                </span>
+              <button type="button" onClick={() => onChangeSubView("education")}>
+                <span>Coursework &amp; Academics</span>
                 <b aria-hidden="true">›</b>
               </button>
-            </div>
-
-            <div className="availability-setting">
-              <span>
-                <strong>{ABOUT_COPY.availability.title}</strong>
-                <small>{ABOUT_COPY.availability.subtitle}</small>
-              </span>
-              <button
-                type="button"
-                className={openToOpportunities ? "enabled" : ""}
-                role="switch"
-                aria-checked={openToOpportunities}
-                aria-label={ABOUT_COPY.availability.title}
-                onClick={onToggleOpportunities}
-              >
-                <i />
-              </button>
-            </div>
+            </nav>
           </div>
         )}
 
@@ -154,8 +138,11 @@ export function AboutView({
             </header>
             <div className="about-detail">
               <img
-                alt="Adrian Cardona profile icon"
-                src={ABOUT_COPY.profileRow.icon}
+                className="about-detail-portrait"
+                alt="Portrait of Adrian Cardona"
+                src={ASSETS.portrait}
+                width={440}
+                height={440}
                 decoding="async"
               />
               <h3>{ABOUT_COPY.profileDetail.name}</h3>
@@ -207,7 +194,7 @@ export function AboutView({
               <img
                 className="about-education-icon large"
                 alt="Education document icon"
-                src={ABOUT_COPY.educationRow.icon}
+                src={ABOUT_COPY.sidebarEducation.icon}
                 decoding="async"
               />
               <h3>{ABOUT_COPY.educationDetail.school}</h3>

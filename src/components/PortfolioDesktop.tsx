@@ -214,9 +214,9 @@ export default function PortfolioDesktop({
       if (e.pointerType === "touch" || document.hidden) return
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2
-      // Very small, subtle motion range (±6px horizontal, ±4px vertical)
-      parallaxRef.current.targetX = Math.max(-6, Math.min(6, -nx * 6))
-      parallaxRef.current.targetY = Math.max(-4, Math.min(4, -ny * 4))
+      // Subtle, visible peripheral wallpaper depth (±10px horizontal, ±6px vertical)
+      parallaxRef.current.targetX = Math.max(-10, Math.min(10, -nx * 10))
+      parallaxRef.current.targetY = Math.max(-6, Math.min(6, -ny * 6))
       if (parallaxRef.current.rafId === null) {
         parallaxRef.current.rafId = requestAnimationFrame(stepParallax)
       }
@@ -623,12 +623,6 @@ export default function PortfolioDesktop({
               tab: "skills",
               skillGroup,
             })
-          }
-          onToggleOpportunities={() =>
-            onUpdatePersisted((prev) => ({
-              ...prev,
-              openToOpportunities: !prev.openToOpportunities,
-            }))
           }
           onCopyShareUrl={copyShareUrl}
           onClose={() => {

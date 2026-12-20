@@ -52,10 +52,10 @@ async function seedReturningVisitor(page: Page) {
         openToOpportunities: true,
         sidebarCollapsed: false,
         windowGeometry: {
-          left: 14,
-          top: 10,
-          width: 72,
-          height: 68,
+          left: 10,
+          top: 7,
+          width: 80,
+          height: 78,
           maximized: false,
         },
       }),
@@ -311,12 +311,25 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(ogResp.status()).toBe(200)
   })
 
-  test("unoccupied desktop scroll drives environmental depth and real project screenshots load cleanly", async ({
+  test("unoccupied desktop scroll drives environmental depth and real portrait & project screenshots load cleanly", async ({
     page,
   }) => {
     await seedReturningVisitor(page)
     await page.goto("/")
     const screen = page.locator(".mac-screen")
+
+    const portrait = page.getByRole("img", {
+      name: "Portrait of Adrian Cardona",
+    })
+    await expect(portrait).toBeVisible()
+    expect(
+      await portrait.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      ),
+    ).toBe(true)
+    await expect(
+      page.getByText("Available for full-time roles · May 2027."),
+    ).toBeVisible()
 
     // Wheel inside the active window should NOT modulate --desktop-depth
     const winBox = (await page.locator(".mac-window").boundingBox())!

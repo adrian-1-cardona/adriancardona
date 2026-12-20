@@ -55,7 +55,6 @@ interface PortfolioWindowProps {
   onSelectProject: (projectId: string | null) => void
   onSelectExperience: (experienceId: string | null) => void
   onSelectSkillGroup: (group: SkillGroupId | null) => void
-  onToggleOpportunities: () => void
   onCopyShareUrl: (projectId?: string) => void
   onClose: () => void
   onMinimize: () => void
@@ -104,7 +103,6 @@ export default function PortfolioWindow({
   onSelectProject,
   onSelectExperience,
   onSelectSkillGroup,
-  onToggleOpportunities,
   onCopyShareUrl,
   onClose,
   onMinimize,
@@ -660,7 +658,6 @@ export default function PortfolioWindow({
                 onNavigate(projectId ? { tab, projectId } : { tab })
               }
               openToOpportunities={openToOpportunities}
-              onToggleOpportunities={onToggleOpportunities}
             />
           )}
           {activeTab === "projects" && (

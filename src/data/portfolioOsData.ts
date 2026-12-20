@@ -173,23 +173,16 @@ export const DOCK_APP_ORDER: TabId[] = [
 ]
 
 export const ABOUT_COPY = {
+  name: "Adrian Cardona",
+  role: "Software Engineer & Undergraduate Researcher",
   intro:
-    "I'm a software engineer and undergraduate researcher at Cal Poly San Luis Obispo, graduating in May 2027. I'm interested in building developer tools, reliable software systems, and intelligent applications.",
+    "I'm a computer science student at Cal Poly SLO, currently building developer tools and researching multi-agent reinforcement learning.",
+  graduation: "Graduating May 2027.",
   seeking:
-    "Seeking software engineering and applied AI internships or full-time engineering roles (Graduating May 2027).",
-  profileRow: {
-    name: "Adrian Cardona",
-    subtitle: "Software Engineer · Undergraduate Researcher",
-    icon: "/assets/a0a65a6d1bf30335.png",
-  },
-  educationRow: {
-    name: "Cal Poly San Luis Obispo",
-    subtitle: "B.S. Computer Science · Graduating May 2027",
-    icon: "/assets/095de492256868bb.png",
-  },
+    "Available for full-time software engineering and AI roles (Graduating May 2027).",
   availability: {
-    title: "Open to opportunities",
-    subtitle: "Software engineering & AI roles · Graduating May 2027",
+    availableText: "Available for full-time roles · May 2027.",
+    unavailableText: "Currently unavailable for new roles.",
   },
   profileDetail: {
     title: "Profile",
@@ -650,6 +643,7 @@ export const ASSETS = {
   mailIcon: "/assets/b382641f68b5fc26.png",
   trashIcon: "/assets/174de4e6d88e3cac.png",
   skillsIcon: "/assets/b2ff165cb8b7b910.png",
+  portrait: "/assets/adrian-portrait.webp",
   gitexPreview: "/assets/gitex-preview.webp",
   gupptyPreview: "/assets/guppty-preview.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",

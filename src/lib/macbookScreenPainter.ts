@@ -22,6 +22,7 @@ export function createPortfolioScreenTexture(
 
   let disposed = false
   let wallpaperImg: HTMLImageElement | null = null
+  let portraitImg: HTMLImageElement | null = null
   let contactsImg: HTMLImageElement | null = null
   let projectsImg: HTMLImageElement | null = null
   let finderImg: HTMLImageElement | null = null
@@ -129,11 +130,11 @@ export function createPortfolioScreenTexture(
     })
     ctx.fillText(`${dateLabel}  ${timeLabel}`, width - 32, barH * 0.52)
 
-    // Main macOS Window (left: 14%, top: 10%, width: 72%, height: 68%)
-    const winX = width * 0.14
-    const winY = height * 0.1
-    const winW = width * 0.72
-    const winH = height * 0.68
+    // Main macOS Window (left: 10%, top: 7%, width: 80%, height: 78%)
+    const winX = width * 0.1
+    const winY = height * 0.07
+    const winW = width * 0.8
+    const winH = height * 0.78
     const sidebarW = winW * 0.25
 
     ctx.save()
@@ -280,118 +281,85 @@ export function createPortfolioScreenTexture(
     ctx.fillStyle = "#202022"
     ctx.fillRect(contentX, bodyY, contentW, bodyH)
 
-    // Utility container (.about-utility)
-    const cardW = Math.min(contentW * 0.88, 820)
-    const cardH = bodyH * 0.86
+    // Unboxed Editorial Content Area (#202022)
+    const cardW = Math.min(contentW * 0.82, 860)
     const cardX = contentX + (contentW - cardW) / 2
-    const cardY = bodyY + (bodyH - cardH) / 2
-    ctx.fillStyle = "#232326"
-    drawRoundedRect(cardX, cardY, cardW, cardH, 24)
-    ctx.fill()
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"
+    const cardY = bodyY + bodyH * 0.16
+
+    const avatarSize = 112
+    ctx.save()
+    drawRoundedRect(cardX, cardY, avatarSize, avatarSize, 26)
+    ctx.clip()
+    if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
+      ctx.drawImage(portraitImg, cardX, cardY, avatarSize, avatarSize)
+    } else {
+      ctx.fillStyle = "#2b2c32"
+      ctx.fillRect(cardX, cardY, avatarSize, avatarSize)
+    }
+    ctx.restore()
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"
     ctx.lineWidth = 1.5
+    drawRoundedRect(cardX, cardY, avatarSize, avatarSize, 26)
     ctx.stroke()
 
-    const innerPad = 42
-
-    // Editorial About Masthead
-    ctx.fillStyle = "#9e9ea6"
-    ctx.font = '600 13px "SF Pro Text", sans-serif'
-    ctx.fillText(
-      "SAN LUIS OBISPO, CA  ·  B.S. COMPUTER SCIENCE  ·  MAY 2027",
-      cardX + innerPad,
-      cardY + 42,
-    )
+    const headX = cardX + avatarSize + 28
     ctx.fillStyle = "#f5f5f7"
-    ctx.font = '700 42px "SF Pro Display", "SF Pro Text", sans-serif'
-    ctx.fillText("Adrian Cardona", cardX + innerPad, cardY + 86)
-    ctx.fillStyle = "#dadae2"
-    ctx.font = '500 18px "SF Pro Text", sans-serif'
-    ctx.fillText(
-      "Software Engineer & Undergraduate Researcher at Cal Poly SLO",
-      cardX + innerPad,
-      cardY + 122,
-    )
-    ctx.fillStyle = "rgba(255, 255, 255, 0.09)"
-    ctx.fillRect(cardX + innerPad, cardY + 154, cardW - innerPad * 2, 1.5)
+    ctx.font = '700 44px "SF Pro Display", "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.name, headX, cardY + 34)
+    ctx.fillStyle = "#dcdce4"
+    ctx.font = '500 20px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.role, headX, cardY + 68)
 
-    // Profile row
-    ctx.fillStyle = "#a0a0aa"
-    ctx.font = '600 13px "SF Pro Text", sans-serif'
-    ctx.fillText("PROFILE", cardX + innerPad, cardY + 184)
-
-    ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 202, cardW - innerPad * 2, 96, 16)
-    ctx.fill()
-    ctx.strokeStyle = "#3f3f42"
-    ctx.stroke()
-    if (contactsImg && contactsImg.complete && contactsImg.naturalWidth > 0) {
-      ctx.drawImage(contactsImg, cardX + innerPad + 20, cardY + 219, 62, 62)
-    }
-    ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 19px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.profileRow.name, cardX + innerPad + 102, cardY + 240)
-    ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 15px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.profileRow.subtitle, cardX + innerPad + 102, cardY + 266)
-    ctx.fillStyle = "#9a9a9f"
-    ctx.font = '400 24px "SF Pro Text", sans-serif'
-    ctx.fillText("›", cardX + cardW - innerPad - 30, cardY + 250)
-
-    // Education row
-    ctx.fillStyle = "#a0a0aa"
-    ctx.font = '600 13px "SF Pro Text", sans-serif'
-    ctx.fillText("EDUCATION", cardX + innerPad, cardY + 330)
-
-    ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 348, cardW - innerPad * 2, 96, 16)
-    ctx.fill()
-    ctx.strokeStyle = "#3f3f42"
-    ctx.stroke()
-    if (pagesImg && pagesImg.complete && pagesImg.naturalWidth > 0) {
-      ctx.drawImage(pagesImg, cardX + innerPad + 20, cardY + 365, 62, 62)
-    }
-    ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 19px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.educationRow.name, cardX + innerPad + 102, cardY + 386)
-    ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 15px "SF Pro Text", sans-serif'
-    ctx.fillText(
-      ABOUT_COPY.educationRow.subtitle,
-      cardX + innerPad + 102,
-      cardY + 412,
-    )
-    ctx.fillStyle = "#9a9a9f"
-    ctx.font = '400 24px "SF Pro Text", sans-serif'
-    ctx.fillText("›", cardX + cardW - innerPad - 30, cardY + 396)
-
-    // Open to opportunities toggle row
-    ctx.fillStyle = "#323234"
-    drawRoundedRect(cardX + innerPad, cardY + 468, cardW - innerPad * 2, 96, 16)
-    ctx.fill()
-    ctx.strokeStyle = "#3f3f42"
-    ctx.stroke()
-    ctx.fillStyle = "#f5f5f7"
-    ctx.font = '600 19px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.availability.title, cardX + innerPad + 24, cardY + 506)
-    ctx.fillStyle = "#a0a0a5"
-    ctx.font = '400 15px "SF Pro Text", sans-serif'
-    ctx.fillText(
-      ABOUT_COPY.availability.subtitle,
-      cardX + innerPad + 24,
-      cardY + 532,
-    )
-
-    // Green switch pill
-    const swX = cardX + cardW - innerPad - 110
-    const swY = cardY + 494
+    // Quiet emerald status indicator
     ctx.fillStyle = "#30d158"
-    drawRoundedRect(swX, swY, 80, 44, 22)
-    ctx.fill()
-    ctx.fillStyle = "#ffffff"
     ctx.beginPath()
-    ctx.arc(swX + 57, swY + 22, 18, 0, Math.PI * 2)
+    ctx.arc(headX + 5, cardY + 97, 5, 0, Math.PI * 2)
     ctx.fill()
+    ctx.fillStyle = "#a8a8b2"
+    ctx.font = '500 16px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.availability.availableText, headX + 19, cardY + 98)
+
+    // Simplified intro
+    ctx.fillStyle = "#d0d0d8"
+    ctx.font = '400 18px "SF Pro Text", sans-serif'
+    ctx.fillText(
+      "I'm a computer science student at Cal Poly SLO, currently building developer",
+      cardX,
+      cardY + 172,
+    )
+    ctx.fillText(
+      "tools and researching multi-agent reinforcement learning.",
+      cardX,
+      cardY + 200,
+    )
+    ctx.fillStyle = "#9e9ea6"
+    ctx.font = '500 17px "SF Pro Text", sans-serif'
+    ctx.fillText(ABOUT_COPY.graduation, cardX, cardY + 240)
+
+    // Hairline action pills row
+    const chipLabels = ["GitHub ↗", "LinkedIn ↗", "Resume", "Email", "Gitex", "Guppty"]
+    let chipX = cardX
+    const chipY = cardY + 278
+    ctx.font = '500 15px "SF Pro Text", sans-serif'
+    for (const chip of chipLabels) {
+      const chipW = ctx.measureText(chip).width + 28
+      ctx.fillStyle = "rgba(255, 255, 255, 0.055)"
+      drawRoundedRect(chipX, chipY, chipW, 34, 8)
+      ctx.fill()
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)"
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.fillStyle = "#e4e4ec"
+      ctx.fillText(chip, chipX + 14, chipY + 18)
+      chipX += chipW + 10
+    }
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)"
+    ctx.fillRect(cardX, chipY + 62, cardW, 1.5)
+
+    ctx.fillStyle = "#a6a6b0"
+    ctx.font = '500 16px "SF Pro Text", sans-serif'
+    ctx.fillText("Contact & Links  ›       Coursework & Academics  ›", cardX, chipY + 94)
 
     ctx.restore()
 
@@ -486,6 +454,9 @@ export function createPortfolioScreenTexture(
   paint()
   load(ASSETS.wallpaper, (img) => {
     wallpaperImg = img
+  })
+  load(ASSETS.portrait, (img) => {
+    portraitImg = img
   })
   load("/assets/a0a65a6d1bf30335.png", (img) => {
     contactsImg = img
