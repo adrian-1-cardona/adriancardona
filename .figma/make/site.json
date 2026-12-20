@@ -1,9 +1,7 @@
 {
   "title": "Adrian Cardona — Software Engineer | PortfolioOS",
   "description": "Interactive PortfolioOS of Adrian Cardona, Computer Science undergraduate (May 2027) and researcher at Cal Poly San Luis Obispo building developer tools, Rust compilers (Guppty), and codebase intelligence (Gitex).",
-  "icons": {
-    "icon": "/favicon.png"
-  },
+  "icons": {},
   "openGraph": {
     "image": "/og.png"
   },

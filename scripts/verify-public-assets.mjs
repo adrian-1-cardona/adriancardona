@@ -28,7 +28,6 @@ await verify(root)
 
 for (const file of [
   "adrian-cardona-resume.pdf",
-  "favicon.png",
   "og.png",
   "robots.txt",
   "sitemap.xml",
