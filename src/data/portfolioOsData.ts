@@ -24,7 +24,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     appName: "Contacts",
     toolbarTitle: "About Adrian",
     sidebarIcon: "/assets/a0a65a6d1bf30335.webp",
-    dockIcon: "/assets/a0a65a6d1bf30335.webp",
+    dockIcon: "/assets/app-contacts.webp",
     dockLabel: "About Adrian",
     dockAriaLabel: "Show introduction",
     searchSubtitle: "Contacts",
@@ -52,7 +52,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     appName: "Finder",
     toolbarTitle: "Selected Work",
     sidebarIcon: "/assets/6e99d2c4425a7c79.webp",
-    dockIcon: "/assets/8ce9dfb7684a7bdf.webp",
+    dockIcon: "/assets/app-finder.webp",
     dockLabel: "Projects",
     dockAriaLabel: "Show projects",
     searchSubtitle: "Gitex and Guppty",
@@ -116,7 +116,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     appName: "System Settings",
     toolbarTitle: "Engineering Toolkit",
     sidebarIcon: "/assets/b2ff165cb8b7b910.webp",
-    dockIcon: "/assets/b2ff165cb8b7b910.webp",
+    dockIcon: "/assets/app-settings.webp",
     dockLabel: "Skills",
     dockAriaLabel: "Show skills",
     searchSubtitle: "Engineering toolkit",
@@ -156,7 +156,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     appName: "Pages",
     toolbarTitle: "Adrian Cardona — Resume",
     sidebarIcon: "/assets/095de492256868bb.webp",
-    dockIcon: "/assets/095de492256868bb.webp",
+    dockIcon: "/assets/app-pages.webp",
     dockLabel: "Resume",
     dockAriaLabel: "Show resume",
     searchSubtitle: "PDF document",
@@ -164,13 +164,6 @@ export const PORTFOLIO_TABS: TabMeta[] = [
   },
 ]
 
-export const DOCK_APP_ORDER: TabId[] = [
-  "about",
-  "projects",
-  "experience",
-  "resume",
-  "skills",
-]
 
 export const ABOUT_COPY = {
   name: "Adrian Cardona",
@@ -632,9 +625,56 @@ export const ASSETS = {
   wifiIcon: "/assets/5c1a7c727fcd695e.svg",
   controlCenterIcon: "/assets/94305a89ecb5dc6b.svg",
   mailIcon: "/assets/b382641f68b5fc26.webp",
-  trashIcon: "/assets/174de4e6d88e3cac.webp",
+  trashIcon: "/assets/app-trash.webp",
   skillsIcon: "/assets/b2ff165cb8b7b910.webp",
   resumePageImage: "/assets/adrian-resume-page.webp",
   resumePdf: "/adrian-cardona-resume.pdf",
   emailHref: "mailto:cardonaadrian101@gmail.com",
 } as const
+
+export type DockLinkId = "safari" | "messages" | "mail"
+
+interface DockLink {
+  label: string
+  ariaLabel: string
+  href: string
+  icon: string
+  newTab: boolean
+}
+
+// Apps that open somewhere outside the portfolio window
+export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
+  safari: {
+    label: "GitHub",
+    ariaLabel: "Open Adrian's GitHub in a new tab",
+    href: ABOUT_COPY.profileDetail.githubUrl,
+    icon: "/assets/app-safari.webp",
+    newTab: true,
+  },
+  messages: {
+    label: "LinkedIn",
+    ariaLabel: "Message Adrian on LinkedIn (opens in a new tab)",
+    href: ABOUT_COPY.profileDetail.linkedinUrl,
+    icon: "/assets/app-messages.webp",
+    newTab: true,
+  },
+  mail: {
+    label: "Email",
+    ariaLabel: "Email Adrian",
+    href: ASSETS.emailHref,
+    icon: "/assets/app-mail.webp",
+    newTab: false,
+  },
+}
+
+// Same left-to-right order as the default macOS Dock: Finder, Safari, Messages, Mail, Calendar, Contacts, Pages, System Settings
+export const DOCK_ORDER: (TabId | DockLinkId)[] = [
+  "projects",
+  "safari",
+  "messages",
+  "mail",
+  "experience",
+  "about",
+  "resume",
+  "skills",
+]

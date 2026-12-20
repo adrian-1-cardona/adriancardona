@@ -1,5 +1,12 @@
 import * as THREE from "three"
-import { ABOUT_COPY, ASSETS, PORTFOLIO_TABS } from "@/data/portfolioOsData"
+import {
+  ABOUT_COPY,
+  ASSETS,
+  DOCK_LINKS,
+  DOCK_ORDER,
+  PORTFOLIO_TABS,
+  type DockLinkId,
+} from "@/data/portfolioOsData"
 
 /**
  * Paints the exact PortfolioOS dark-mode macOS desktop onto the 3D MacBook's
@@ -24,11 +31,20 @@ export function createPortfolioScreenTexture(
   let wallpaperImg: HTMLImageElement | null = null
   let contactsImg: HTMLImageElement | null = null
   let projectsImg: HTMLImageElement | null = null
-  let finderImg: HTMLImageElement | null = null
   let pagesImg: HTMLImageElement | null = null
   let settingsImg: HTMLImageElement | null = null
   let mailImg: HTMLImageElement | null = null
   let trashImg: HTMLImageElement | null = null
+  const dockIconSrcs = DOCK_ORDER.map((id) =>
+    id === "experience"
+      ? null
+      : id in DOCK_LINKS
+        ? DOCK_LINKS[id as DockLinkId].icon
+        : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon,
+  )
+  const dockImgs: (HTMLImageElement | null)[] = dockIconSrcs.map(() => null)
+  const calendarDockIndex = DOCK_ORDER.indexOf("experience")
+  const aboutDockIndex = DOCK_ORDER.indexOf("about")
 
   const drawFallbackWallpaper = () => {
     const grad = ctx.createRadialGradient(
@@ -238,21 +254,28 @@ export function createPortfolioScreenTexture(
     ctx.fillStyle = "#3a3a3c"
     drawRoundedRect(contentX + 36, winY + toolbarH * 0.27, 94, toolbarH * 0.46, 24)
     ctx.fill()
-    ctx.fillStyle = "#f5f5f5"
-    ctx.font = '500 22px "SF Pro Text", sans-serif'
-    ctx.textAlign = "center"
-    ctx.fillText("‹", contentX + 60, winY + toolbarH * 0.5)
-    ctx.fillText("›", contentX + 106, winY + toolbarH * 0.5)
+    // Chevrons and magnifier stroked like the live SystemIcon symbols
+    const midY = winY + toolbarH * 0.5
+    ctx.strokeStyle = "#f5f5f5"
+    ctx.lineWidth = 2.6
+    ctx.lineCap = "round"
+    ctx.lineJoin = "round"
+    ctx.beginPath()
+    ctx.moveTo(contentX + 64, midY - 8)
+    ctx.lineTo(contentX + 57, midY)
+    ctx.lineTo(contentX + 64, midY + 8)
+    ctx.moveTo(contentX + 102, midY - 8)
+    ctx.lineTo(contentX + 109, midY)
+    ctx.lineTo(contentX + 102, midY + 8)
+    ctx.stroke()
 
     ctx.textAlign = "left"
+    ctx.fillStyle = "#f5f5f5"
     ctx.font = '700 21px "SF Pro Text", -apple-system, sans-serif'
-    ctx.fillText("About Adrian", contentX + 154, winY + toolbarH * 0.5)
+    ctx.fillText("About Adrian", contentX + 154, midY)
 
-    // Toolbar maximize & search pill
+    // Toolbar search field
     ctx.fillStyle = "#3a3a3c"
-    ctx.beginPath()
-    ctx.arc(contentX + contentW - 246, winY + toolbarH * 0.5, 22, 0, Math.PI * 2)
-    ctx.fill()
     drawRoundedRect(
       contentX + contentW - 208,
       winY + toolbarH * 0.28,
@@ -261,9 +284,16 @@ export function createPortfolioScreenTexture(
       20,
     )
     ctx.fill()
+    ctx.strokeStyle = "#8a8a8f"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(contentX + contentW - 184, midY - 2, 6, 0, Math.PI * 2)
+    ctx.moveTo(contentX + contentW - 179.5, midY + 2.5)
+    ctx.lineTo(contentX + contentW - 175, midY + 7)
+    ctx.stroke()
     ctx.fillStyle = "#8a8a8f"
     ctx.font = '500 17px "SF Pro Text", sans-serif'
-    ctx.fillText("⌕  Search", contentX + contentW - 190, winY + toolbarH * 0.5)
+    ctx.fillText("Search", contentX + contentW - 164, midY)
 
     // Main Content Area (#202022)
     const bodyY = winY + toolbarH
@@ -349,11 +379,11 @@ export function createPortfolioScreenTexture(
     drawRoundedRect(winX, winY, winW, winH, 24)
     ctx.stroke()
 
-    // Bottom Dock (#2c2c2e)
+    // Bottom Dock, same items and order as the live Dock (Calendar is drawn, Trash after the separator)
     const dockIconSize = 62
     const dockGap = 14
     const dockPadX = 18
-    const dockItemsCount = 7
+    const dockItemsCount = dockImgs.length + 1
     const dockW =
       dockPadX * 2 + dockItemsCount * dockIconSize + (dockItemsCount - 1) * dockGap + 22
     const dockH = 92
@@ -367,42 +397,32 @@ export function createPortfolioScreenTexture(
     ctx.lineWidth = 1.5
     ctx.stroke()
 
-    const dockImgs = [
-      contactsImg,
-      finderImg,
-      null,
-      pagesImg,
-      settingsImg,
-      mailImg,
-      trashImg,
-    ]
+    const iy = dockY + 12
     let cursorX = dockX + dockPadX
-    dockImgs.forEach((iconImg, idx) => {
-      if (idx === 5) {
+    ;[...dockImgs, trashImg].forEach((iconImg, idx) => {
+      if (idx === dockImgs.length) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.18)"
         ctx.fillRect(cursorX + 4, dockY + 14, 2, dockIconSize)
         cursorX += 20
       }
-      const iy = dockY + 12
       if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
         ctx.drawImage(iconImg, cursorX, iy, dockIconSize, dockIconSize)
-      } else if (idx === 2) {
-        ctx.fillStyle = "#171719"
-        drawRoundedRect(cursorX, iy, dockIconSize, dockIconSize, 13)
+      } else if (idx === calendarDockIndex) {
+        ctx.fillStyle = "#ffffff"
+        drawRoundedRect(cursorX, iy, dockIconSize, dockIconSize, 14)
         ctx.fill()
         const now = new Date()
         const weekday = now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()
-        const dayNum = String(now.getDate())
-        ctx.fillStyle = "#ff453a"
+        ctx.fillStyle = "#ff3b30"
         ctx.font = '700 13px "SF Pro Text", sans-serif'
         ctx.textAlign = "center"
         ctx.fillText(weekday, cursorX + dockIconSize / 2, iy + 18)
-        ctx.fillStyle = "#f5f5f7"
+        ctx.fillStyle = "#1d1d1f"
         ctx.font = '400 32px "SF Pro Text", sans-serif'
-        ctx.fillText(dayNum, cursorX + dockIconSize / 2, iy + 44)
+        ctx.fillText(String(now.getDate()), cursorX + dockIconSize / 2, iy + 44)
         ctx.textAlign = "left"
       }
-      if (idx === 0) {
+      if (idx === aboutDockIndex) {
         ctx.fillStyle = "#ffffff"
         ctx.beginPath()
         ctx.arc(cursorX + dockIconSize / 2, dockY + dockH - 9, 3.5, 0, Math.PI * 2)
@@ -441,9 +461,6 @@ export function createPortfolioScreenTexture(
   load("/assets/6e99d2c4425a7c79.webp", (img) => {
     projectsImg = img
   })
-  load("/assets/8ce9dfb7684a7bdf.webp", (img) => {
-    finderImg = img
-  })
   load("/assets/095de492256868bb.webp", (img) => {
     pagesImg = img
   })
@@ -455,6 +472,13 @@ export function createPortfolioScreenTexture(
   })
   load(ASSETS.trashIcon, (img) => {
     trashImg = img
+  })
+  dockIconSrcs.forEach((src, idx) => {
+    if (src) {
+      load(src, (img) => {
+        dockImgs[idx] = img
+      })
+    }
   })
 
   return {

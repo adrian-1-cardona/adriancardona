@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   buildSearchIndex,
   searchPortfolioIndex,
@@ -108,7 +109,9 @@ function SpotlightDialog({
     >
       <div className="spotlight-panel">
         <div className="spotlight-input-row">
-          <span aria-hidden="true">⌕</span>
+          <span className="spotlight-input-icon">
+            <SystemIcon name="magnifyingglass" size={20} />
+          </span>
           <input
             ref={inputRef}
             role="combobox"

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   AboutView,
   ExperienceView,
@@ -609,7 +610,7 @@ export default function PortfolioWindow({
               disabled={!canGoBack}
               onClick={onGoBack}
             >
-              ‹
+              <SystemIcon name="chevron.left" />
             </button>
             <button
               type="button"
@@ -617,7 +618,7 @@ export default function PortfolioWindow({
               disabled={!canGoForward}
               onClick={onGoForward}
             >
-              ›
+              <SystemIcon name="chevron.right" />
             </button>
           </div>
 
@@ -626,19 +627,8 @@ export default function PortfolioWindow({
           </h1>
 
           <div className="toolbar-actions">
-            <button
-              type="button"
-              className="liquid-glass-pill"
-              aria-label={
-                geometry.maximized ? "Restore window" : "Maximize window"
-              }
-              title={geometry.maximized ? "Restore window" : "Maximize window"}
-              onClick={onToggleMaximize}
-            >
-              ▦
-            </button>
             <label className="toolbar-search liquid-glass-pill">
-              <span aria-hidden="true">⌕</span>
+              <SystemIcon name="magnifyingglass" size={13} />
               <input
                 aria-label="Search portfolio"
                 placeholder="Search"

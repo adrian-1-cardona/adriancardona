@@ -159,10 +159,17 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     expect(resizedBox.width).toBeGreaterThan(draggedBox.width + 30)
     expect(resizedBox.height).toBeGreaterThan(draggedBox.height + 20)
 
-    // Maximize & restore
-    await page.getByRole("button", { name: "Maximize window", exact: true }).click()
+    // Dragging and resizing never scroll the desktop itself
+    expect(
+      await page
+        .locator(".mac-screen")
+        .evaluate((el) => [el.scrollLeft, el.scrollTop]),
+    ).toEqual([0, 0])
+
+    // Maximize & restore with the green traffic light, like macOS
+    await page.getByRole("button", { name: "Enter full screen" }).click()
     await expect(win).toHaveClass(/maximized/)
-    await page.getByRole("button", { name: "Restore window", exact: true }).click()
+    await page.getByRole("button", { name: "Restore window size" }).click()
     await expect(win).not.toHaveClass(/maximized/)
 
     // Minimize shrinks the window into its own Dock icon, then Dock restore
@@ -222,10 +229,10 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     const hoveredDockBox = (await dock.boundingBox())!
     expect(Math.abs(hoveredDockBox.height - initialDockBox.height)).toBeLessThanOrEqual(1)
 
-    // Keyboard arrow navigation in Dock
+    // Keyboard arrow navigation in Dock (macOS order: Contacts, then Pages)
     await dock.getByRole("button", { name: "Show introduction" }).focus()
     await page.keyboard.press("ArrowRight")
-    await expect(projectsBtn).toBeFocused()
+    await expect(dock.getByRole("button", { name: "Show resume" })).toBeFocused()
 
     // Right-click context menu on Dock
     await projectsBtn.click({ button: "right" })
@@ -406,6 +413,13 @@ test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
     page,
   }) => {
     await page.goto("/")
+
+    // The whole Dock fits on a phone screen
+    const dockBox = (await page
+      .getByRole("navigation", { name: "Portfolio application dock" })
+      .boundingBox())!
+    expect(dockBox.x).toBeGreaterThanOrEqual(0)
+    expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(390)
 
     const sidebar = page.getByRole("complementary", {
       name: "Portfolio sections",

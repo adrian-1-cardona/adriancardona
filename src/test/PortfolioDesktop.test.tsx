@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
 import { STORAGE_KEY } from "@/lib/persistence"
@@ -174,10 +181,11 @@ describe("PortfolioOS interactive application", () => {
     )
     render(<App />)
 
+    // Dock follows the macOS default order: ... Calendar, Contacts, Pages, System Settings
     const aboutDock = screen.getByRole("button", { name: "Show introduction" })
     aboutDock.focus()
     fireEvent.keyDown(aboutDock, { key: "ArrowRight" })
-    expect(screen.getByRole("button", { name: "Show projects" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: "Show resume" })).toHaveFocus()
 
     const navToggle = screen.getByRole("button", { name: "Open sections menu" })
     fireEvent.click(navToggle)
@@ -249,8 +257,10 @@ describe("PortfolioOS interactive application", () => {
       screen.getByText("Available for full-time roles · May 2027."),
     ).toBeInTheDocument()
 
-    const githubLink = screen.getByRole("link", { name: /GitHub/i })
-    expect(githubLink).toHaveAttribute(
+    const quickLinks = within(
+      screen.getByRole("group", { name: "Quick profile links" }),
+    )
+    expect(quickLinks.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/adrian-1-cardona",
     )
@@ -260,6 +270,62 @@ describe("PortfolioOS interactive application", () => {
       name: /Download full PDF/i,
     })
     expect(downloadLink).toHaveAttribute("href", "/adrian-cardona-resume.pdf")
+
+    await act(async () => {})
+  })
+
+  it("gives every Dock icon a real action", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+    const dock = within(
+      screen.getByRole("navigation", { name: "Portfolio application dock" }),
+    )
+
+    // Safari, Messages, and Mail open Adrian's profiles
+    expect(
+      dock.getByRole("link", { name: /GitHub in a new tab/i }),
+    ).toHaveAttribute("href", "https://github.com/adrian-1-cardona")
+    expect(dock.getByRole("link", { name: /on LinkedIn/i })).toHaveAttribute(
+      "href",
+      "https://linkedin.com/in/adrian-cardona",
+    )
+    expect(dock.getByRole("link", { name: "Email Adrian" })).toHaveAttribute(
+      "href",
+      "mailto:cardonaadrian101@gmail.com",
+    )
+    for (const link of dock.getAllByRole("link")) {
+      if (link.getAttribute("target") === "_blank") {
+        expect(link).toHaveAttribute("rel", "noreferrer")
+      }
+    }
+
+    // Each app icon opens its section
+    const apps: [string, string][] = [
+      ["Show projects", "Selected Work"],
+      ["Show experience", "Work Experience"],
+      ["Show resume", "Adrian Cardona — Resume"],
+      ["Show skills", "Engineering Toolkit"],
+      ["Show introduction", "About Adrian"],
+    ]
+    for (const [button, heading] of apps) {
+      fireEvent.click(dock.getByRole("button", { name: button }))
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument()
+    }
+
+    // Trash minimizes the open window, then the right-click menu can quit it
+    fireEvent.click(
+      dock.getByRole("button", { name: "Minimize or close all windows" }),
+    )
+    expect(document.querySelector(".mac-window")).toHaveClass("minimized")
+    fireEvent.click(dock.getByRole("button", { name: "Restore About Adrian" }))
+    fireEvent.contextMenu(dock.getByRole("button", { name: "Show introduction" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
+    expect(
+      screen.queryByRole("heading", { name: "About Adrian" }),
+    ).not.toBeInTheDocument()
 
     await act(async () => {})
   })

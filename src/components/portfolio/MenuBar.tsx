@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   ABOUT_COPY,
   ASSETS,
@@ -279,7 +280,7 @@ export default function MenuBar({
 
         <button
           type="button"
-          className="menu-tray-btn spotlight"
+          className="menu-tray-btn"
           aria-label="Spotlight Search (Command+K)"
           title="Spotlight Search (⌘K)"
           onClick={() => {
@@ -287,7 +288,7 @@ export default function MenuBar({
             onOpenSpotlight()
           }}
         >
-          ⌕
+          <SystemIcon name="magnifyingglass" size={13} />
         </button>
 
         <button
@@ -348,14 +349,6 @@ export default function MenuBar({
                 }}
               >
                 Replay Entrance
-              </button>
-              <span className="dock-menu-separator" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setActiveMenu(null)}
-              >
-                Close Menu
               </button>
             </>
           )}
@@ -487,7 +480,7 @@ export default function MenuBar({
                   }}
                 >
                   <span>{tab.sidebarLabel}</span>
-                  <small className="menu-shortcut">⌘{idx + 1}</small>
+                  <small className="menu-shortcut">{idx + 1}</small>
                 </button>
               ))}
               <span className="dock-menu-separator" />
@@ -749,7 +742,9 @@ export default function MenuBar({
             />
           </div>
           <div className="about-mac-body">
-            <div className="about-mac-icon">⌘</div>
+            <div className="about-mac-icon">
+              <img alt="" src={ASSETS.appleLogo} />
+            </div>
             <h3>MacBook Pro</h3>
             <p className="about-mac-sub">16-inch · Space Black · portfolioOS</p>
             <div className="about-mac-specs">

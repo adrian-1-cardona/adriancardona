@@ -183,7 +183,10 @@ button {
   background: #11111f;
   color: #f5f5f5;
   font-family: var(--os-font-regular);
+  /* clip, not just hidden: the oversized wallpaper made this box scrollable, and dragging
+     a window could autoscroll the whole desktop by ~50px */
   overflow: hidden;
+  overflow: clip;
   user-select: none;
   --wp-x: 0px;
   --wp-y: 0px;
@@ -307,11 +310,6 @@ button {
 
 .menu-trailing .menu-tray-btn:nth-of-type(3) img {
   width: clamp(14px, 1.1vw, 18px);
-}
-
-.spotlight {
-  font-size: 1.25em;
-  line-height: 1;
 }
 
 .menu-datetime {
@@ -567,8 +565,11 @@ button {
   border: 1px solid #4d4d55;
   display: grid;
   place-items: center;
-  font-size: 26px;
-  color: #ffffff;
+}
+
+.about-mac-icon img {
+  width: 24px;
+  height: 24px;
 }
 
 .about-mac-body h3 {
@@ -2429,9 +2430,12 @@ button {
   display: block;
 }
 
+/* Same look as the real Calendar Dock icon: white tile, red weekday, dark date */
 .mac-dock .calendar-app-icon {
   width: 100%;
   height: 100%;
+  color: #1d1d1f;
+  background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
 }
 
 .mac-dock .calendar-app-icon::before {
@@ -2611,8 +2615,8 @@ button {
   border-bottom: 1px solid #3c3c40;
 }
 
-.spotlight-input-row span {
-  font-size: 20px;
+.spotlight-input-icon {
+  display: grid;
   color: #a0a0a6;
 }
 
@@ -2943,14 +2947,25 @@ button {
   }
 
   .mac-dock {
+    /* max-content: left: 50% would otherwise cap the Dock at half the screen */
+    width: max-content;
     max-width: 96%;
     gap: 4px;
   }
 
+  /* Icons shrink to fit narrow phones instead of overflowing the screen */
   .mac-dock > button,
   .mac-dock > a {
+    flex: 0 1 40px;
+    min-width: 0;
     width: 40px;
-    height: 40px;
+    height: auto;
+  }
+
+  /* Phone-sized Dock has no Trash, like the iPhone Dock */
+  .mac-dock > .dock-separator,
+  .mac-dock > .dock-trash {
+    display: none;
   }
 
   .dock-context-menu {

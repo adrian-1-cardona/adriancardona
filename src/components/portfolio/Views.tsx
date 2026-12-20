@@ -1,4 +1,5 @@
 import { useState } from "react"
+import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   ABOUT_COPY,
   ASSETS,
@@ -108,7 +109,7 @@ export function AboutView({
                 aria-label="Back to About"
                 onClick={() => onChangeSubView("overview")}
               >
-                ‹
+                <SystemIcon name="chevron.left" size={16} />
               </button>
               <h2>{ABOUT_COPY.profileDetail.title}</h2>
               <span />
@@ -154,7 +155,7 @@ export function AboutView({
                 aria-label="Back to About"
                 onClick={() => onChangeSubView("overview")}
               >
-                ‹
+                <SystemIcon name="chevron.left" size={16} />
               </button>
               <h2>{ABOUT_COPY.educationDetail.title}</h2>
               <span />
@@ -613,7 +614,7 @@ export function SkillsView({
               aria-label="Back to Engineering Toolkit"
               onClick={() => onSelectGroup(null)}
             >
-              ‹
+              <SystemIcon name="chevron.left" size={16} />
             </button>
             <img
               className="settings-app-icon"
@@ -686,7 +687,7 @@ export function ResumeView() {
           Open PDF
         </a>
         <a className="screen-download" href={ASSETS.resumePdf} download="">
-          Download full PDF <span aria-hidden="true">↓</span>
+          Download full PDF
         </a>
       </div>
     </div>
