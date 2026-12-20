@@ -237,10 +237,9 @@ describe("PortfolioOS interactive application", () => {
     )
     render(<App />)
 
-    const portrait = screen.getByRole("img", {
+    expect(screen.queryByRole("img", {
       name: "Portrait of Adrian Cardona",
-    })
-    expect(portrait).toHaveAttribute("src", "/assets/adrian-portrait.webp")
+    })).not.toBeInTheDocument()
     expect(
       screen.getByText("Available for full-time roles · May 2027."),
     ).toBeInTheDocument()

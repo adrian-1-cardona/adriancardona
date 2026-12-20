@@ -29,14 +29,6 @@ export function AboutView({
           <div className="about-overview">
             <header className="about-hero">
               <div className="about-hero-top">
-                <img
-                  className="about-portrait"
-                  src={ASSETS.portrait}
-                  alt="Portrait of Adrian Cardona"
-                  width={440}
-                  height={440}
-                  decoding="async"
-                />
                 <div className="about-hero-heading">
                   <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
                   <p className="about-hero-role">{ABOUT_COPY.role}</p>
@@ -66,7 +58,7 @@ export function AboutView({
                   rel="noreferrer"
                   className="about-inline-link"
                 >
-                  GitHub ↗
+                  GitHub
                 </a>
                 <a
                   href={ABOUT_COPY.profileDetail.linkedinUrl}
@@ -74,7 +66,7 @@ export function AboutView({
                   rel="noreferrer"
                   className="about-inline-link"
                 >
-                  LinkedIn ↗
+                  LinkedIn
                 </a>
                 <button
                   type="button"
@@ -109,11 +101,9 @@ export function AboutView({
             >
               <button type="button" onClick={() => onChangeSubView("profile")}>
                 <span>Contact &amp; Links</span>
-                <b aria-hidden="true">›</b>
               </button>
               <button type="button" onClick={() => onChangeSubView("education")}>
                 <span>Coursework &amp; Academics</span>
-                <b aria-hidden="true">›</b>
               </button>
             </nav>
           </div>
@@ -133,14 +123,6 @@ export function AboutView({
               <span />
             </header>
             <div className="about-detail">
-              <img
-                className="about-detail-portrait"
-                alt="Portrait of Adrian Cardona"
-                src={ASSETS.portrait}
-                width={440}
-                height={440}
-                decoding="async"
-              />
               <h3>{ABOUT_COPY.profileDetail.name}</h3>
               <p>{ABOUT_COPY.profileDetail.bio}</p>
               <div className="about-detail-list">
@@ -293,7 +275,7 @@ export function ProjectsView({
                       rel="noreferrer"
                       className="project-action-btn"
                     >
-                      {project.liveUrl ? "Live App ↗" : "Docs ↗"}
+                      {project.liveUrl ? "Live App" : "Docs"}
                     </a>
                     <a
                       href={project.githubUrl}
@@ -301,7 +283,7 @@ export function ProjectsView({
                       rel="noreferrer"
                       className="project-action-btn"
                     >
-                      GitHub ↗
+                      GitHub
                     </a>
                   </div>
                 </div>
@@ -563,7 +545,7 @@ export function ExperienceView({
                           {repoMeta
                             ? `(${formatRelativeRepoDate(repoMeta.pushedAt)}) `
                             : ""}
-                          ↗
+
                         </a>
                       )}
                     </div>
@@ -580,7 +562,7 @@ export function ExperienceView({
         href={ASSETS.resumePdf}
         download=""
       >
-        View full experience in resume <span aria-hidden="true">↗</span>
+        View full experience in resume
       </a>
     </div>
   )
@@ -628,7 +610,6 @@ export function SkillsView({
                 />
                 <strong>{group.title}</strong>
                 <span>{group.summary}</span>
-                <b aria-hidden="true">›</b>
               </button>
             ))}
           </div>
@@ -664,7 +645,6 @@ export function SkillsView({
               >
                 <strong>{item.name}</strong>
                 <span>{item.context}</span>
-                <b aria-hidden="true">↗</b>
               </button>
             ))}
           </div>
@@ -712,7 +692,7 @@ export function ResumeView() {
           target="_blank"
           rel="noreferrer"
         >
-          Open PDF <span aria-hidden="true">↗</span>
+          Open PDF
         </a>
         <a className="screen-download" href={ASSETS.resumePdf} download="">
           Download full PDF <span aria-hidden="true">↓</span>

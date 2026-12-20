@@ -506,7 +506,7 @@ export default function PortfolioWindow({
                 <button
                   type="button"
                   className="zoom"
-                  aria-label="Enter full screen"
+                  aria-label={geometry.maximized ? "Restore window size" : "Enter full screen"}
                   onClick={onToggleMaximize}
                 />
               </div>
