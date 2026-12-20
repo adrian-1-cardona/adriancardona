@@ -15,14 +15,12 @@ interface AboutViewProps {
   subView: AboutSubView
   onChangeSubView: (next: AboutSubView) => void
   onNavigateTab: (tab: TabId, projectId?: string) => void
-  openToOpportunities: boolean
 }
 
 export function AboutView({
   subView,
   onChangeSubView,
   onNavigateTab,
-  openToOpportunities,
 }: AboutViewProps) {
   return (
     <div className="screen-panel hello-panel">
@@ -44,13 +42,11 @@ export function AboutView({
                   <p className="about-hero-role">{ABOUT_COPY.role}</p>
                   <div className="about-status-line" role="status">
                     <span
-                      className={`status-dot${openToOpportunities ? " available" : ""}`}
+                      className="status-dot available"
                       aria-hidden="true"
                     />
                     <span>
-                      {openToOpportunities
-                        ? ABOUT_COPY.availability.availableText
-                        : ABOUT_COPY.availability.unavailableText}
+                      {ABOUT_COPY.availability.availableText}
                     </span>
                   </div>
                 </div>

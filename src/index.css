@@ -700,10 +700,10 @@ button {
   transform: translate3d(0, calc(var(--desktop-depth, 0) * -6px), 0)
     scale(calc(1 - var(--desktop-depth, 0) * 0.016));
   transition:
-    left 0.18s ease,
-    top 0.18s ease,
-    width 0.18s ease,
-    height 0.18s ease,
+    left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 0.18s ease,
     border-color 0.22s ease,
     opacity 0.22s ease,
@@ -974,8 +974,8 @@ button {
 .sidebar-education {
   width: 100%;
   text-align: left;
-  background: #242426;
-  border: 1px solid #3a3a3c;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -1265,7 +1265,7 @@ button {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  width: min(100%, 660px);
+  width: min(100%, 680px);
   max-height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
@@ -1310,7 +1310,7 @@ button {
 }
 
 .about-overview {
-  padding: 20px 18px;
+  padding: 28px 24px;
   animation: panel-subview-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1338,8 +1338,8 @@ button {
 }
 
 .about-portrait {
-  width: clamp(72px, 6.2vw, 88px);
-  height: clamp(72px, 6.2vw, 88px);
+  width: clamp(80px, 7vw, 104px);
+  height: clamp(80px, 7vw, 104px);
   border-radius: 22px;
   object-fit: cover;
   flex: none;
@@ -1355,7 +1355,7 @@ button {
 .about-hero-name {
   margin: 0;
   color: #f5f5f7;
-  font: 700 clamp(26px, 2.5vw, 34px) / 1.05 var(--os-font-bold);
+  font: 700 clamp(28px, 2.65vw, 38px) / 1.05 var(--os-font-bold);
   letter-spacing: -0.03em;
 }
 
@@ -1391,7 +1391,7 @@ button {
   margin: 20px 0 0;
   color: #d0d0d8;
   max-width: 56ch;
-  font: 400 clamp(12.5px, 0.98vw, 13.8px) / 1.58 var(--os-font-regular);
+  font: 400 clamp(14px, 1.05vw, 16px) / 1.65 var(--os-font-regular);
 }
 
 .about-grad-line {
@@ -1403,19 +1403,20 @@ button {
 .about-quick-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 22px;
 }
 
 .about-inline-link {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
-  border-radius: 7px;
+  min-height: 32px;
+  padding: 7px 12px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.11);
   color: #e4e4ec;
-  font: 510 11.5px / 1.15 var(--os-font-medium);
+  font: 510 12px / 1.15 var(--os-font-medium);
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 
@@ -2866,6 +2867,24 @@ button {
 
   .about-hero-name {
     font-size: 25px;
+  }
+
+  .about-hero-top {
+    align-items: flex-start;
+  }
+
+  .about-status-line {
+    align-items: flex-start;
+    line-height: 1.5;
+  }
+
+  .about-status-line .status-dot {
+    margin-top: 5px;
+  }
+
+  .about-inline-link {
+    min-height: 40px;
+    padding-inline: 14px;
   }
 
   .finder-column-headings {

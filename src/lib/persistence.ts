@@ -26,7 +26,7 @@ export const STORAGE_KEY = "portfolioOS.state.v1"
 
 export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
   left: 10,
-  top: 7,
+  top: 11,
   width: 80,
   height: 78,
   maximized: false,

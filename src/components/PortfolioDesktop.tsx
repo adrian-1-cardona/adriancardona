@@ -516,7 +516,6 @@ export default function PortfolioDesktop({
           windowOpen={windowOpen}
           windowMinimized={windowMinimized}
           maximized={persisted.windowGeometry.maximized}
-          openToOpportunities={persisted.openToOpportunities}
           brightness={persisted.brightness}
           wallpaperMode={persisted.wallpaperMode}
           effectiveAtmosphere={effectiveAtmosphere}
@@ -558,12 +557,6 @@ export default function PortfolioDesktop({
             setWindowMinimized(false)
             setWindowFocused(true)
           }}
-          onToggleOpportunities={() =>
-            onUpdatePersisted((prev) => ({
-              ...prev,
-              openToOpportunities: !prev.openToOpportunities,
-            }))
-          }
           onOpenSpotlight={() => setSpotlightOpen(true)}
           onCopyShareUrl={() => copyShareUrl()}
           onReplayIntro={onReplayIntro}
@@ -577,7 +570,6 @@ export default function PortfolioDesktop({
           selectedProjectId={currentRoute.projectId ?? null}
           selectedExperienceId={currentRoute.experienceId ?? null}
           selectedSkillGroup={currentRoute.skillGroup ?? null}
-          openToOpportunities={persisted.openToOpportunities}
           windowOpen={windowOpen}
           windowMinimized={windowMinimized}
           windowFocused={windowFocused}

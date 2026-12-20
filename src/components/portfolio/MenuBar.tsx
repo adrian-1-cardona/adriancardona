@@ -36,7 +36,6 @@ interface MenuBarProps {
   windowOpen: boolean
   windowMinimized: boolean
   maximized: boolean
-  openToOpportunities: boolean
   brightness: number
   wallpaperMode: WallpaperMode
   effectiveAtmosphere: TimeOfDay
@@ -52,7 +51,6 @@ interface MenuBarProps {
   onMinimizeWindow: () => void
   onToggleMaximize: () => void
   onCenterWindow: () => void
-  onToggleOpportunities: () => void
   onOpenSpotlight: () => void
   onCopyShareUrl: () => void
   onReplayIntro: () => void
@@ -85,7 +83,6 @@ export default function MenuBar({
   windowOpen,
   windowMinimized,
   maximized,
-  openToOpportunities,
   brightness,
   wallpaperMode,
   effectiveAtmosphere,
@@ -101,7 +98,6 @@ export default function MenuBar({
   onMinimizeWindow,
   onToggleMaximize,
   onCenterWindow,
-  onToggleOpportunities,
   onOpenSpotlight,
   onCopyShareUrl,
   onReplayIntro,
@@ -627,20 +623,6 @@ export default function MenuBar({
           aria-label="Control Center"
         >
           <strong>Control Center</strong>
-
-          <button
-            type="button"
-            className="control-toggle-row"
-            aria-pressed={openToOpportunities}
-            onClick={onToggleOpportunities}
-          >
-            <span>Open to opportunities</span>
-            <span
-              className={`control-badge${openToOpportunities ? " on" : ""}`}
-            >
-              {openToOpportunities ? "Active" : "Off"}
-            </span>
-          </button>
 
           <button
             type="button"

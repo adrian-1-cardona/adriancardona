@@ -35,7 +35,6 @@ interface PortfolioWindowProps {
   selectedProjectId: string | null
   selectedExperienceId: string | null
   selectedSkillGroup: SkillGroupId | null
-  openToOpportunities: boolean
   windowOpen: boolean
   windowMinimized: boolean
   windowFocused: boolean
@@ -83,7 +82,6 @@ export default function PortfolioWindow({
   selectedProjectId,
   selectedExperienceId,
   selectedSkillGroup,
-  openToOpportunities,
   windowOpen,
   windowMinimized,
   windowFocused,
@@ -433,7 +431,6 @@ export default function PortfolioWindow({
           <div>
             <small>{ABOUT_COPY.sidebarEducation.schoolShort}</small>
             <strong>{ABOUT_COPY.sidebarEducation.degreeShort}</strong>
-            <p>{ABOUT_COPY.sidebarEducation.graduationShort}</p>
           </div>
         </button>
 
@@ -657,7 +654,6 @@ export default function PortfolioWindow({
               onNavigateTab={(tab, projectId) =>
                 onNavigate(projectId ? { tab, projectId } : { tab })
               }
-              openToOpportunities={openToOpportunities}
             />
           )}
           {activeTab === "projects" && (
