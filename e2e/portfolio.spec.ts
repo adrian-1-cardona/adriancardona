@@ -408,6 +408,44 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     )
     expect(loaded).toBe(true)
     await expect(page.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeVisible()
+    await expect(page.getByText(/fib\(n - 1\) \+ fib\(n - 2\)/i)).toBeVisible()
+  })
+
+  test("responsive viewports (1280x800, 768x1024, 1920x1080) & Mission Control resize guard without page errors", async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on("pageerror", (err) => errors.push(err.message))
+    await seedReturningVisitor(page)
+    await page.goto("/?app=projects&project=gitex")
+
+    await expect(
+      page.getByText(/Nearly 9x faster incremental static indexing/i),
+    ).toBeVisible()
+
+    for (const vp of [
+      { width: 1920, height: 1080 },
+      { width: 1280, height: 800 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(vp)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      )
+      expect(overflow).toBe(true)
+      const winBox = (await page
+        .getByRole("region", { name: "Selected Work window" })
+        .boundingBox())!
+      expect(winBox.x + winBox.width).toBeLessThanOrEqual(vp.width)
+    }
+
+    // Mission Control exits gracefully when viewport narrows below mobile threshold
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.keyboard.press("Control+ArrowUp")
+    await expect(page.locator(".mac-screen")).toHaveClass(/mission-control/)
+    await page.setViewportSize({ width: 680, height: 844 })
+    await expect(page.locator(".mac-screen")).not.toHaveClass(/mission-control/)
+    expect(errors).toEqual([])
   })
 
   test("Mission Control: scroll up over wallpaper, click to focus, keyboard toggle, Escape, and persistence", async ({

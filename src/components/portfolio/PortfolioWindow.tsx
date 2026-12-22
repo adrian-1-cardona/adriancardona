@@ -24,7 +24,11 @@ import {
   type TabId,
 } from "@/data/portfolioOsData"
 import type { GitHubActivityResult } from "@/lib/github"
-import { clampWindowGeometry, type WindowGeometry } from "@/lib/persistence"
+import {
+  clampNumber,
+  clampWindowGeometry,
+  type WindowGeometry,
+} from "@/lib/persistence"
 import {
   buildSearchIndex,
   searchPortfolioIndex,
@@ -96,6 +100,41 @@ function HighlightInline({ text, query }: { text: string, query: string }) {
   )
 }
 
+function TrafficLights({
+  maximized,
+  onClose,
+  onMinimize,
+  onToggleMaximize,
+}: {
+  maximized: boolean
+  onClose: () => void
+  onMinimize: () => void
+  onToggleMaximize: () => void
+}) {
+  return (
+    <div className="window-controls">
+      <button
+        type="button"
+        className="close"
+        aria-label="Close window"
+        onClick={onClose}
+      />
+      <button
+        type="button"
+        className="minimize"
+        aria-label="Minimize window"
+        onClick={onMinimize}
+      />
+      <button
+        type="button"
+        className="zoom"
+        aria-label={maximized ? "Restore window size" : "Enter full screen"}
+        onClick={onToggleMaximize}
+      />
+    </div>
+  )
+}
+
 export default function PortfolioWindow({
   activeTab,
   aboutSubView,
@@ -131,11 +170,13 @@ export default function PortfolioWindow({
 }: PortfolioWindowProps) {
   const [searchQuery, setSearchQuery] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
+  const [searchActiveIndex, setSearchActiveIndex] = useState(0)
   const [mobileMenuTab, setMobileMenuTab] = useState<TabId | null>(null)
   const mobileMenuOpen = mobileMenuTab === activeTab
   const closeMobileMenu = () => setMobileMenuTab(null)
   const [interacting, setInteracting] = useState(false)
   const windowRef = useRef<HTMLDivElement>(null)
+  const searchBlurTimerRef = useRef<number | null>(null)
   const interactionRef = useRef<{
     kind: "drag" | "resize"
     edge?: ResizeEdge
@@ -167,6 +208,14 @@ export default function PortfolioWindow({
       windowOpen ? (presence === "closed" ? "opening" : "open") : "closing",
     )
   }
+
+  useEffect(() => {
+    return () => {
+      if (searchBlurTimerRef.current !== null) {
+        window.clearTimeout(searchBlurTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (presence !== "opening" && presence !== "closing") return
@@ -230,6 +279,8 @@ export default function PortfolioWindow({
       }
 
       const edge = action.edge ?? "se"
+      const minW = Math.min(94, Math.max(26, (360 / Math.max(320, action.parentW)) * 100))
+      const minH = Math.min(82, Math.max(38, (360 / Math.max(400, action.parentH)) * 100))
       let nextLeft = action.orig.left
       let nextTop = action.orig.top
       let nextWidth = action.orig.width
@@ -238,32 +289,22 @@ export default function PortfolioWindow({
       if (edge.includes("e")) nextWidth = action.orig.width + dxPct
       if (edge.includes("s")) nextHeight = action.orig.height + dyPct
       if (edge.includes("w")) {
-        const clampedCandidate = clampWindowGeometry(
-          {
-            ...action.orig,
-            width: action.orig.width - dxPct,
-          },
-          action.parentW,
-          action.parentH,
+        const anchorRight = action.orig.left + action.orig.width
+        nextLeft = clampNumber(
+          action.orig.left + dxPct,
+          0.5,
+          anchorRight - minW,
         )
-        nextLeft =
-          action.orig.left + (action.orig.width - clampedCandidate.width)
-        nextWidth = clampedCandidate.width
+        nextWidth = anchorRight - nextLeft
       }
       if (edge.includes("n")) {
-        const clampedCandidate = clampWindowGeometry(
-          {
-            ...action.orig,
-            height: action.orig.height - dyPct,
-          },
-          action.parentW,
-          action.parentH,
-        )
-        nextTop = Math.max(
+        const anchorBottom = action.orig.top + action.orig.height
+        nextTop = clampNumber(
+          action.orig.top + dyPct,
           5,
-          action.orig.top + (action.orig.height - clampedCandidate.height),
+          anchorBottom - minH,
         )
-        nextHeight = action.orig.top + action.orig.height - nextTop
+        nextHeight = anchorBottom - nextTop
       }
 
       onChangeGeometry(
@@ -403,28 +444,12 @@ export default function PortfolioWindow({
         aria-label="Portfolio sections"
       >
         <div className="sidebar-header-row">
-          <div className="window-controls">
-            <button
-              type="button"
-              className="close"
-              aria-label="Close window"
-              onClick={onClose}
-            />
-            <button
-              type="button"
-              className="minimize"
-              aria-label="Minimize window"
-              onClick={onMinimize}
-            />
-            <button
-              type="button"
-              className="zoom"
-              aria-label={
-                geometry.maximized ? "Restore window size" : "Enter full screen"
-              }
-              onClick={onToggleMaximize}
-            />
-          </div>
+          <TrafficLights
+            maximized={geometry.maximized}
+            onClose={onClose}
+            onMinimize={onMinimize}
+            onToggleMaximize={onToggleMaximize}
+          />
           <button
             type="button"
             className="liquid-glass-pill sidebar-toggle-btn"
@@ -435,31 +460,7 @@ export default function PortfolioWindow({
               onToggleSidebar()
             }}
           >
-            <svg
-              width="14"
-              height="12"
-              viewBox="0 0 14 12"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="0.75"
-                y="0.75"
-                width="12.5"
-                height="10.5"
-                rx="2.2"
-                stroke="currentColor"
-                strokeWidth="1.2"
-              />
-              <line
-                x1="4.75"
-                y1="1"
-                x2="4.75"
-                y2="11"
-                stroke="currentColor"
-                strokeWidth="1.2"
-              />
-            </svg>
+            <SystemIcon name="sidebar.left" size={14} />
           </button>
         </div>
 
@@ -536,55 +537,17 @@ export default function PortfolioWindow({
                 setMobileMenuTab((prev) => (prev === activeTab ? null : activeTab))
               }
             >
-              <svg
-                width="14"
-                height="12"
-                viewBox="0 0 14 12"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="0.75"
-                  y="0.75"
-                  width="12.5"
-                  height="10.5"
-                  rx="2.2"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-                <line
-                  x1="4.75"
-                  y1="1"
-                  x2="4.75"
-                  y2="11"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-              </svg>
+              <SystemIcon name="sidebar.left" size={14} />
             </button>
           </div>
 
           <div className="toolbar-collapsed-leading">
-            <div className="window-controls">
-              <button
-                type="button"
-                className="close"
-                aria-label="Close window"
-                onClick={onClose}
-              />
-              <button
-                type="button"
-                className="minimize"
-                aria-label="Minimize window"
-                onClick={onMinimize}
-              />
-              <button
-                type="button"
-                className="zoom"
-                aria-label={geometry.maximized ? "Restore window size" : "Enter full screen"}
-                onClick={onToggleMaximize}
-              />
-            </div>
+            <TrafficLights
+              maximized={geometry.maximized}
+              onClose={onClose}
+              onMinimize={onMinimize}
+              onToggleMaximize={onToggleMaximize}
+            />
             <button
               type="button"
               className="liquid-glass-pill sidebar-toggle-btn"
@@ -592,31 +555,7 @@ export default function PortfolioWindow({
               title="Show sidebar"
               onClick={onToggleSidebar}
             >
-              <svg
-                width="14"
-                height="12"
-                viewBox="0 0 14 12"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="0.75"
-                  y="0.75"
-                  width="12.5"
-                  height="10.5"
-                  rx="2.2"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-                <line
-                  x1="4.75"
-                  y1="1"
-                  x2="4.75"
-                  y2="11"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-              </svg>
+              <SystemIcon name="sidebar.left" size={14} />
             </button>
           </div>
 
@@ -647,20 +586,57 @@ export default function PortfolioWindow({
             <label className="toolbar-search liquid-glass-pill">
               <SystemIcon name="magnifyingglass" size={13} />
               <input
+                role="combobox"
                 aria-label="Search portfolio"
+                aria-expanded={trimmedQuery.length > 0 && searchFocused}
+                aria-controls={`quick-search-list-${activeTab}`}
+                aria-activedescendant={
+                  trimmedQuery.length > 0 &&
+                  searchFocused &&
+                  searchMatches[searchActiveIndex]
+                    ? `quick-search-opt-${activeTab}-${searchMatches[searchActiveIndex].entry.id}`
+                    : undefined
+                }
                 placeholder="Search"
                 value={searchQuery}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => {
-                  window.setTimeout(() => setSearchFocused(false), 160)
+                onFocus={() => {
+                  if (searchBlurTimerRef.current !== null) {
+                    window.clearTimeout(searchBlurTimerRef.current)
+                    searchBlurTimerRef.current = null
+                  }
+                  setSearchFocused(true)
                 }}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onBlur={() => {
+                  searchBlurTimerRef.current = window.setTimeout(
+                    () => setSearchFocused(false),
+                    160,
+                  )
+                }}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
+                  setSearchActiveIndex(0)
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     setSearchQuery("")
+                    setSearchActiveIndex(0)
                     ;(e.target as HTMLInputElement).blur()
+                  } else if (e.key === "ArrowDown" && searchMatches.length > 0) {
+                    e.preventDefault()
+                    setSearchActiveIndex(
+                      (prev) => (prev + 1) % searchMatches.length,
+                    )
+                  } else if (e.key === "ArrowUp" && searchMatches.length > 0) {
+                    e.preventDefault()
+                    setSearchActiveIndex(
+                      (prev) =>
+                        (prev - 1 + searchMatches.length) %
+                        searchMatches.length,
+                    )
                   } else if (e.key === "Enter" && searchMatches.length > 0) {
-                    handleToolbarSearchRun(searchMatches[0].entry)
+                    const selected =
+                      searchMatches[searchActiveIndex] ?? searchMatches[0]
+                    handleToolbarSearchRun(selected.entry)
                   }
                 }}
               />
@@ -670,6 +646,7 @@ export default function PortfolioWindow({
 
         {trimmedQuery.length > 0 && searchFocused && (
           <div
+            id={`quick-search-list-${activeTab}`}
             className="search-results"
             role="listbox"
             aria-label="Quick search results"
@@ -682,10 +659,13 @@ export default function PortfolioWindow({
               searchMatches.map(({ entry }, idx) => (
                 <button
                   key={entry.id}
+                  id={`quick-search-opt-${activeTab}-${entry.id}`}
                   type="button"
                   role="option"
-                  aria-selected={idx === 0}
+                  aria-selected={idx === searchActiveIndex}
+                  className={idx === searchActiveIndex ? "active" : ""}
                   onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setSearchActiveIndex(idx)}
                   onClick={() => handleToolbarSearchRun(entry)}
                 >
                   <div>

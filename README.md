@@ -55,21 +55,26 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ### State, routing, and persistence
 
-- **Routing** (`routing.ts`): the front window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`) with `pushState`, so links are shareable and browser Back/Forward work. `popstate` reopens the matching window.
-- **Persistence** (`persistence.ts`): settings and window geometry are stored under a versioned key. `sanitizePersistedState` validates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number discards saved geometry once when the default layout changes.
-- **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata on failure.
+- **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
+- **Persistence** (`persistence.ts`): settings and window geometry are stored under a versioned key. `sanitizePersistedState` validates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 4`) discards legacy saved geometry once when defaults update.
+- **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 
-### Animation and rendering
+### Animation, shortcuts, and resizing
 
-- Wallpaper parallax and scroll depth are driven by `requestAnimationFrame` writing CSS custom properties directly, so pointer movement does not cause React re-renders. Loops stop when settled or when the tab is hidden.
-- All motion respects `prefers-reduced-motion` and an in-app override; with reduced motion, Mission Control switches instantly.
-- The 3D intro is `React.lazy`-loaded. Returning visitors, deep links, reduced-motion users, and small touch devices never download it unless they ask for it.
+- Wallpaper parallax and scroll depth are driven by `requestAnimationFrame` writing CSS custom properties directly, so pointer movement does not cause React re-renders. Unoccupied-desktop wheel scrolling integrates cleanly with Mission Control: downward scroll deepens wallpaper parallax (`--desktop-depth`), and upward scroll first unwinds depth back to `0` before triggering Mission Control (`Control+Up` or `wheel < -60`). Loops stop when settled or hidden.
+- Window dragging and 8-edge resizing anchor the opposite edge during North/West clamped resizes so bounds clamping never shifts the anchored side, and viewport resizing updates or exits Mission Control cleanly below `720px`.
+- Quick shortcuts (`1`–`5`) ignore modifier keys (`Cmd`/`Ctrl`/`Alt`) so browser tab shortcuts remain untouched; all motion respects `prefers-reduced-motion` and an in-app override.
+- The 3D intro is `React.lazy`-loaded on demand. Returning visitors, deep links, reduced-motion users, and small touch devices do not fetch Three.js unless requested.
 
 ### Accessibility
 
-- Windows are labelled regions; the Dock, menu bar, and Spotlight are fully keyboard operable (Arrow keys in the Dock, Command+K for Spotlight, 1–5 to switch sections).
-- Below 720px the desktop becomes a single-column layout with a navigation drawer and 44px touch targets.
-- The resume is available as a regular PDF link and download, not only as an image preview.
+- Windows are labelled `region` landmarks; the Dock, Menu Bar, toolbar quick search (`role="combobox"` with arrow-key option stepping), and Spotlight are keyboard operable (`Arrow` keys in Dock and search dropdowns, `Command+K` for Spotlight, unmodified `1`–`5` to switch sections).
+- Below `720px`, the desktop adapts to a single-column layout with a slide-over navigation drawer, `44px` navigation targets, and full-width bottom Dock.
+- The resume is available both as an inline preview image and as a direct PDF link/download.
+
+### Analytics & Telemetry Evaluation
+
+- No client-side tracking scripts, analytics cookies, or browser fingerprinting run on PortfolioOS. Because deployment targets static hosting (`dist/server/index.js`), emitting client-side beacon POSTs to nonexistent endpoints was intentionally avoided to keep production zero-error. Aggregate page/download analytics (visits, resume PDF requests, outbound clicks) are best handled zero-JS at the DNS/CDN edge (e.g., Cloudflare Web Analytics) without collecting visitor PII.
 
 ## Engineering decisions and trade-offs
 
@@ -80,7 +85,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ## Verified results
 
-All numbers below were measured on December 20, 2026 on an Apple Silicon Mac against the production build (`dist/`). Lighthouse runs use simulated throttling; these are lab measurements, not field data from real visitors.
+All numbers below were measured on December 22, 2026 on an Apple Silicon Mac against the production build (`dist/`). Lighthouse runs use simulated throttling; these are lab measurements, not field data from real visitors.
 
 ### Tests
 
@@ -89,34 +94,32 @@ All numbers below were measured on December 20, 2026 on an Apple Silicon Mac aga
 | Lint | `pnpm lint` | Passing |
 | Type check | `pnpm typecheck` | Passing |
 | Unit and component (Vitest, Testing Library) | `pnpm test` | 28 / 28 passing |
-| End-to-end and visual regression (Playwright, desktop 1440x900 and mobile 390x844) | `pnpm test:e2e` | 14 / 14 passing |
+| End-to-end and visual regression (Playwright, `390x844`–`1920x1080`) | `pnpm test:e2e` | 15 / 15 passing (`15` cross-device skipped per project) |
 
-The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, mobile layout without horizontal overflow, and Mission Control (scroll entry, non-overlapping layout, click to focus, Control+Up, Escape, scroll exit, and no restore on reload). Playwright reports tests that belong to the other form factor as skipped.
+The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, responsive viewports (`390x844`, `768x1024`, `1280x800`, `1440x900`, `1920x1080`) without horizontal overflow or console errors, live product preview assets (`gitex-preview.webp`, `guppty-preview.webp`), and Mission Control (scroll entry, non-overlapping layout, click to focus, Control+Up, Escape, scroll exit, mobile resize exit, and no restore on reload).
 
-Visual regression baselines in `e2e/__screenshots__/` were captured on macOS. CI runs the functional suite on Linux only, because font rendering differs between operating systems.
+Visual regression baselines in `e2e/__screenshots__/` were captured on macOS (`maxDiffPixelRatio: 0.005`). CI runs the functional suite on Linux only, because font rendering differs between operating systems.
 
 ### Lighthouse (3 runs per URL, medians unless noted)
 
 | Profile and URL | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Desktop `/` | 100 | 100 | 100 | 100 | 0.20 s | 0 ms | 0 |
-| Desktop `/?app=projects` | 100 | 100 | 100 | 100 | 0.70 s | 0 ms | 0 |
-| Mobile `/` | 100 | 100 | 100 | 100 | 1.73 s | 17 ms | 0 |
-| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | 2.86 s | 33 ms | 0 |
+| Desktop `/` | 100 | 96 | 100 | 100 | `203 ms` | `0 ms` | `0` |
+| Desktop `/?app=projects` | 100 | 96 | 100 | 100 | `750 ms` | `0 ms` | `0` |
+| Mobile `/` | 100 | 100 | 100 | 100 | `1,730 ms` | `1 ms` | `0` |
+| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | `2,779 ms` | `9 ms` | `0` |
 
-One of the three desktop `/` runs was an outlier (performance 66, 1.48 s TBT) on a cold browser start; the other two matched the table.
-
-The mobile Projects LCP is caused by the "Latest public GitHub push" status line, whose text is replaced when the live GitHub API responds. The page content itself renders at about 0.3 s. The same measurement before the most recent changes was 95 / 2.93 s, so this is not a regression.
+*Notes*: All three Desktop runs scored `100` Performance (`0 ms` TBT) on both URLs; occasional simulated-throttling first-run variance can occur on cold machine loads. Desktop Accessibility scores `96` solely due to WCAG 2.2 `target-size` spacing (`20px` center-to-center) on the compact macOS window traffic lights (`14px` button hit boxes with `6px` spacing to preserve authentic macOS visual spacing; equivalent window actions are available via Menu Bar `File` and `Window` items). Mobile `/?app=projects` LCP reflects the post-fetch text paint of the live GitHub push status line.
 
 ### Bundle size
 
 | Chunk | Size | Gzip |
 | --- | --- | --- |
-| Initial JavaScript | 279.2 kB | 85.6 kB |
-| 3D intro (loaded on demand) | 671.7 kB | 181.5 kB |
-| CSS | 56.6 kB | 13.0 kB |
+| Initial JavaScript | `281.36 kB` | `86.56 kB` |
+| 3D intro (loaded on demand) | `671.57 kB` | `181.51 kB` |
+| CSS | `57.07 kB` | `13.09 kB` |
 
-Mission Control and the latest content changes added 0.74 kB gzip to the initial JavaScript. The wallpaper is served as WebP at 87 kB (2560w) and 20 kB (1280w), down from a 26.2 MB PNG in the original design export.
+The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from `901.70 kB` (`250.59 kB` gzip) baseline to `281.36 kB` (`86.56 kB` gzip, ~68.8% reduction raw / ~65.5% gzip) via Three.js lazy-loading and legacy pruning.
 
 ## Development
 
@@ -136,7 +139,9 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, type check,
 
 ## Known limitations
 
+- **Outdated resume PDF & preview (`public/adrian-cardona-resume.pdf`, `public/assets/adrian-resume-page.webp`).** The bundled resume PDF and preview image match each other cleanly, but their content pre-dates the latest Bailey College metrics (`183` automated tests, 16-site link auditor, JavaScript/REST API media platform) and Gitex static-analysis updates. They are intentionally left untouched pending an approved updated PDF.
 - **GitHub API rate limits.** 60 unauthenticated requests per hour per visitor IP; cached data or bundled fallback metadata is shown when the limit is reached.
+- **Bailey College migration reconciliation.** Validation and broken-link auditing tools run locally (hosted CI/CD not verified), and complete migration reconciliation awaits a full destination library export.
 - **Clean path URLs need a rewrite rule.** `/projects` style paths rely on the hosting fallback; query URLs (`/?app=projects`) work on any static host and are what the app generates.
-- **No real-user performance monitoring.** All performance numbers are lab measurements.
-- **Mission Control is pointer and keyboard only.** It is disabled at 720px and below, where the mobile layout shows one section at a time.
+- **No real-user performance or analytics monitoring.** All performance numbers are lab measurements; edge-level Cloudflare analytics is recommended over client-side tracking scripts.
+- **Mission Control is pointer and keyboard only.** It is disabled at `720px` and below, where the mobile layout shows one section at a time.
