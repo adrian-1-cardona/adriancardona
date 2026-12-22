@@ -67,7 +67,12 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "sharepoint",
       "power automate",
       "onedrive",
+      "rest apis",
+      "javascript",
+      "python",
       "drupal",
+      "183 tests",
+      "link audit",
       "58000",
       "455 gb",
       "csse",
@@ -103,8 +108,14 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "bytecode",
       "vm",
       "typescript",
+      "next.js",
       "react",
-      "gemini",
+      "convex",
+      "rest apis",
+      "ast",
+      "dependency graph",
+      "incremental sync",
+      "aes-256-gcm",
       "sentry",
       "codebase",
       "onboarding",
@@ -146,7 +157,9 @@ export const PORTFOLIO_TABS: TabMeta[] = [
       "sentry",
       "power automate",
       "llamaindex",
-      "gemini",
+      "convex",
+      "rest apis",
+      "ast",
       "reinforcement learning",
     ],
   },
@@ -225,21 +238,23 @@ interface ProjectItem {
   architecture: ProjectArchitectureStage[]
   engineeringDecisions: string[]
   testingAndReliability: string
-  /** Optional structured slots reserved for future verified additions (never shown unless populated cleanly) */
+  /** Optional structured slots reserved for verified additions */
   benchmarks?: { label: string, value: string }[]
+  codeSnippet?: { label: string, code: string }
 }
 
 export const PROJECTS_LIST: ProjectItem[] = [
   {
     id: "gitex",
     name: "Gitex",
-    stack: "TypeScript · Next.js · React · Convex · Clerk · Stripe · Sentry",
+    stack:
+      "Next.js · TypeScript · React · Convex · REST APIs · AST Analysis · Clerk · Sentry",
     tagline:
-      "Developer onboarding platform that helps engineers understand unfamiliar codebases.",
+      "Developer onboarding and code intelligence platform that maps unfamiliar codebases cleanly.",
     problemSolved:
-      "Joining a new codebase means days of reading before you can change anything safely. Gitex indexes a GitHub repository and answers questions about it with exact file and line citations, so every answer can be checked against the source.",
+      "Joining an unfamiliar repository typically requires days of manual code reading before an engineer can change code safely. Gitex indexes repositories statically and builds searchable symbol maps and dependency graphs that work without an API key, with optional user-owned LLM citations.",
     description:
-      "Paste a GitHub repository link and Gitex indexes the project, then generates a learning path, contributor checklist, repository tour, and per-file explanations. Answers cite the files and line ranges they were grounded in.",
+      "Built with Next.js, TypeScript, React, Convex, and REST APIs to automate repository indexing and onboarding. Parses TypeScript abstract syntax trees, runs deterministic multi-signal ranked code search, computes graph-traversal change impact analysis, and supports incremental sync on repository updates.",
     kind: "Codebase intelligence",
     href: "https://gitex.dev",
     liveUrl: "https://gitex.dev",
@@ -251,27 +266,39 @@ export const PROJECTS_LIST: ProjectItem[] = [
     previewUrlLabel: "gitex.dev",
     architecture: [
       {
-        stage: "Full-stack application",
+        stage: "Full-Stack Platform & Auth",
         detail:
-          "Next.js and React frontend with a Convex backend, Clerk authentication, and Stripe billing, deployed with Sentry error monitoring.",
+          "Next.js and React workspace backed by Convex, REST APIs, Clerk authorization checks, Stripe billing, and Sentry error monitoring.",
       },
       {
-        stage: "Repository indexing & retrieval",
+        stage: "Static AST & Dependency Graphs",
         detail:
-          "Ingests a repository, chunks and indexes its source, and retrieves relevant code to ground each answer in cited file and line ranges.",
+          "Parses TypeScript ASTs to index symbols, resolves cross-file imports into dependency graphs with cycle checks, and ranks code search across symbol, prefix, path, BM25, and graph centrality.",
       },
       {
-        stage: "In development: static code intelligence",
+        stage: "Incremental Sync & Security",
         detail:
-          "A model-independent engine (not yet merged) that parses TypeScript ASTs, resolves cross-file imports, ranks search results, builds dependency graphs with cycle detection, and re-indexes only changed files on GitHub sync.",
+          "Re-indexes changed files on repository updates and isolates optional user-owned LLM credentials per user with server-side AES-256-GCM encryption and SSRF guards.",
       },
     ],
     engineeringDecisions: [
-      "Required file and line citations on every answer so users can verify output instead of trusting it.",
-      "Designing the next version so core analysis works without any LLM key; users can optionally connect their own provider, with credentials encrypted per user (AES-256-GCM) and outbound URLs checked against SSRF.",
+      "Kept core code intelligence (AST indexing, search ranking, dependency graphs, change impact analysis) deterministic and functional without any LLM API key.",
+      "Required file-and-line source citations on generated answers and verified auth boundaries, parsing, and core flows with automated tests (excluding unverified OAuth paths).",
     ],
     testingAndReliability:
-      "Unit, integration, security, and Playwright end-to-end suites run in GitHub Actions CI; production errors are tracked in Sentry.",
+      "Automated unit, integration, security, and Playwright end-to-end suites run in GitHub Actions CI, paired with live Sentry telemetry.",
+    benchmarks: [
+      {
+        label: "Incremental vs. Full Indexing",
+        value:
+          "Nearly 9x faster incremental static indexing on a 240-file synthetic test fixture (controlled benchmark, not production telemetry)",
+      },
+      {
+        label: "Deterministic Offline Analysis",
+        value:
+          "Multi-signal AST search (exact, prefix, path, kind, BM25, centrality) and impact graphs run without an API key",
+      },
+    ],
   },
   {
     id: "guppty",
@@ -281,9 +308,9 @@ export const PROJECTS_LIST: ProjectItem[] = [
     tagline:
       "Indentation-based programming language in Rust with a bytecode compiler, stack VM, and interactive debugger.",
     problemSolved:
-      "A from-scratch language implementation covering the full pipeline: lexing, parsing to an AST, compiling to bytecode, and executing on a stack VM, with a tree-walking interpreter kept as a reference to check the VM against.",
+      "Implementing a language from scratch demonstrates how source text turns into verified behavior—keeping lexical indentation checks, recursive parsing, AST representation, bytecode compilation, stack VM execution, and source debugging cleanly separated.",
     description:
-      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, alongside a tree-walking interpreter (--interp), CLI scaffolding, and breakpoint debugger.",
+      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, while retaining a reference tree-walking interpreter (--interp), project CLI (new, check, run, build), and breakpoint debugger.",
     kind: "Programming language",
     href: "https://adrian-1-cardona.github.io/Guppty/#installation",
     githubUrl: "https://github.com/adrian-1-cardona/Guppty",
@@ -295,27 +322,31 @@ export const PROJECTS_LIST: ProjectItem[] = [
     previewUrlLabel: "adrian-1-cardona.github.io/Guppty",
     architecture: [
       {
-        stage: "Lexing & Parsing",
+        stage: "Lexing & AST Parsing",
         detail:
-          "Enforces 4-space indentation rules (rejecting mixed tabs or partial indents with clear source diagnostics) and lowers into an AST.",
+          "Enforces strict 4-space indentation blocks (rejecting mixed tabs or partial indents with source errors) and parses statements, functions, and control flow into an AST.",
       },
       {
-        stage: "Bytecode Compiler & VM",
+        stage: "Compiler & Dual Backends",
         detail:
-          "Compiles ASTs to bytecode for a stack-based virtual machine by default, decoupling fast dispatch from debugger hooks (--interp kept as reference interpreter).",
+          "Lowers ASTs into bytecode for a stack-based virtual machine by default, keeping debugger hooks off the fast dispatch path and preserving --interp as a reference tree-walking interpreter.",
       },
       {
         stage: "CLI & Interactive Debugger",
         detail:
-          "Ships guppty new, check, run, build (standalone executable packaging), and interactive source/bytecode breakpoint debugging.",
+          "Ships guppty new, check, run, build (standalone native executable), and debug with line/function breakpoints and VM inspection.",
       },
     ],
     engineeringDecisions: [
-      "Decoupled the standard VM fast path from debugger hooks so normal bytecode execution incurs 0.0% instrumentation overhead.",
-      "Centralized syntax keywords in src/syntax.rs with clean phase separation across lexer, parser, compiler, VM, and debugger.",
+      "Decoupled the standard VM fast path from debugger hooks so normal execution avoids instrumentation overhead.",
+      "Centralized syntax keywords in src/syntax.rs with clean compiler phase separation and .gup example files doubling as regression checks.",
     ],
     testingAndReliability:
-      "Automated GitHub Actions CI suite running cargo test and verifying example .gup programs against expected outputs on every change.",
+      "Cross-platform GitHub Actions CI matrix (Ubuntu, macOS, Windows on Rust 1.82 and stable) running cargo fmt --check, cargo clippy -D warnings, cargo test, and automated .gup behavior suites.",
+    codeSnippet: {
+      label: "Verified example (examples/recursion_fib.gup)",
+      code: "fib(n)\n    if n <= 1\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nout(fib(6))",
+    },
     benchmarks: [
       {
         label: "fib(18) Deep Recursion",
@@ -364,22 +395,24 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Cal Poly Bailey College of Science & Mathematics",
     location: "San Luis Obispo, CA",
     description:
-      "Building the college's internal system for organizing and migrating its media library.",
+      "Building internal web tools and data workflows to organize 58,000+ college photos and monitor 16 college websites.",
     highlights: [
-      "Designed and built a TypeScript media management and migration system that connects SharePoint, Power Automate, and OneDrive.",
-      "Automated migration with metadata tagging, integrity checks, and per-batch tracking for a source collection of ~58,000 assets (~455 GB), so migrated files can be verified against the source.",
-      "Improved reliability through debugging, added test coverage, and shipped features based on staff feedback.",
-      "Maintain college websites in HTML and Drupal.",
+      "Designed and deployed a media management platform using JavaScript and REST APIs, centralizing organization and search across 58,000+ college photos.",
+      "Automated SharePoint and OneDrive transfers with batch processing, persistent progress tracking, duplicate prevention, and local Python validation tools backed by 183 passing automated tests.",
+      "Built a local Python website auditing tool that automatically detects broken links across 16 college websites and generates operational reports for staff.",
+      "Completed 30 HTML and Drupal website update requests and deployed a shared magazine widget across 16 college websites.",
     ],
     scopeNote:
-      "Source collection scope: ~58,000 assets (~455 GB), tracked separately from verified migrated batches for data integrity.",
+      "Source collection scope: 58,000+ photos (~455 GB). Validation and link-auditing tools run locally (hosted CI/CD not verified); complete migration reconciliation remains pending a full destination library export.",
     techTags: [
-      "TypeScript",
+      "JavaScript",
+      "Python",
+      "REST APIs",
       "SharePoint",
       "Power Automate",
-      "OneDrive",
       "Drupal",
       "HTML",
+      "Automated Testing",
     ],
     colorClass: "event-color-1",
   },
@@ -392,12 +425,12 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Cal Poly Dept. of Computer Science & Software Engineering",
     location: "San Luis Obispo, CA",
     description:
-      "Studying how AI agents learn to cooperate, under Prof. Rodrigo Canaan.",
+      "Researching how AI agents learn to cooperate and complete shared tasks together, under Prof. Rodrigo Canaan.",
     highlights: [
-      "Built an automated multi-agent reinforcement learning training pipeline in Python with Ray RLlib on the Overcooked-AI cooperative cooking benchmark.",
-      "Engineered cross-play evaluation suites pairing distinct policies to measure teamwork outcomes and detect collisions or deadlocks.",
-      "Developed Pygame visualizers and Streamlit coordination matrix dashboards to inspect agent behavior and compare policies side by side.",
-      "Kept experiments reproducible with pytest checks on pipeline behavior running in GitHub Actions CI.",
+      "Built a reproducible Python experimentation platform with Ray RLlib on the Overcooked-AI cooperative environment to study how AI agents learn teamwork.",
+      "Automated cross-play evaluation suites pairing separately trained policies to catch coordination failures, role conflicts, and deadlocks.",
+      "Developed a Pygame simulator and Streamlit coordination matrix dashboard so researchers can inspect episodes and compare policy pairs side by side.",
+      "Maintained experimental reproducibility with pytest contract checks running in GitHub Actions CI.",
     ],
     techTags: [
       "Python",
@@ -421,10 +454,10 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Foundation for California Community Colleges",
     location: "Los Angeles, CA",
     description:
-      "Researched why community college students struggle to complete the FAFSA.",
+      "Analyzed student financial aid and enrollment data to understand where California community college students struggle to complete the FAFSA.",
     highlights: [
-      "Analyzed financial aid and enrollment datasets with SQL.",
-      "Identified barriers to FAFSA completion to help prioritize where student support was needed.",
+      "Queried financial aid and enrollment datasets with SQL to trace completion drop-off across student cohorts.",
+      "Summarized common completion barriers so advising and student support efforts could target high-need steps.",
     ],
     techTags: ["SQL", "Data Analysis", "Higher Education"],
     colorClass: "event-color-3",
@@ -438,10 +471,10 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Extern",
     location: "Los Angeles, CA",
     description:
-      "Built tools that answer questions about long mortgage and lease documents.",
+      "Built Python document retrieval tools so reviewers can ask questions over multi-page mortgage and lease records and check source passages.",
     highlights: [
-      "Implemented retrieval-augmented generation (RAG) pipelines in Python with LlamaIndex over mortgage and lease records.",
-      "Designed prompts so answers quote the source passages they rely on.",
+      "Implemented retrieval-augmented generation (RAG) pipelines in Python with LlamaIndex to index and query long mortgage and lease PDFs.",
+      "Grounded generated answers in retrieved excerpts so reviewers could verify outputs directly against the source document.",
     ],
     techTags: ["Python", "LlamaIndex", "RAG"],
     colorClass: "event-color-4",
@@ -466,17 +499,17 @@ export const SKILL_GROUPS: SkillGroup[] = [
       {
         name: "Python",
         targetTab: "experience",
-        context: "Cal Poly CSSE Overcooked-AI / Ray RLlib & Extern RAG",
+        context: "Cal Poly CSSE Overcooked-AI, Bailey audit/validation & Extern RAG",
       },
       {
         name: "TypeScript",
         targetTab: "projects",
-        context: "Gitex platform & Bailey College SharePoint media system",
+        context: "Gitex code intelligence platform & PortfolioOS",
       },
       {
         name: "JavaScript",
-        targetTab: "projects",
-        context: "Gitex interactive frontend & PortfolioOS",
+        targetTab: "experience",
+        context: "Bailey College 58k-photo media platform & Gitex UI",
       },
       {
         name: "Rust",
@@ -573,7 +606,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       {
         name: "Power Automate & SharePoint",
         targetTab: "experience",
-        context: "Bailey College 58k-asset media workflow",
+        context: "Bailey College 58k-photo transfers & REST integration",
       },
       {
         name: "Drupal",

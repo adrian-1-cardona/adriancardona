@@ -853,15 +853,15 @@ button {
 .window-controls {
   display: flex;
   align-items: center;
-  gap: 0;
-  margin-left: -5px;
+  gap: 6px;
+  margin-left: 0;
 }
 
 .window-controls button {
   position: relative;
-  width: 25px;
-  height: 25px;
-  min-height: 25px;
+  width: 14px;
+  height: 14px;
+  min-height: 14px;
   flex: none;
   display: grid;
   place-items: center;
@@ -870,14 +870,17 @@ button {
   transition: filter 0.12s, transform 0.12s;
 }
 
-/* Flat macOS colors with a hairline edge; symbols appear on hover, like macOS */
+/* Flat macOS colors with closer spacing and a subtle rim bevel; symbols appear on hover */
 .window-controls button::before {
   content: "";
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: #ff5f57;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    inset 0 0.75px 0.75px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.24);
 }
 
 .window-controls button.minimize::before {
@@ -1247,7 +1250,8 @@ button {
 }
 
 .search-results button:hover,
-.search-results button:focus-visible {
+.search-results button:focus-visible,
+.search-results button.active {
   background: #0a84ff;
 }
 
@@ -1263,7 +1267,9 @@ button {
   margin-top: 2px;
 }
 
-.search-results button:hover .search-result-sub {
+.search-results button:hover .search-result-sub,
+.search-results button:focus-visible .search-result-sub,
+.search-results button.active .search-result-sub {
   color: #ffffff;
 }
 
@@ -1813,6 +1819,27 @@ button {
   margin: 0;
   color: #dcdce2;
   font: 400 11.5px / 1.48 var(--os-font-regular);
+}
+
+.inspector-problem {
+  margin: 0;
+  color: #b8b8c2;
+  font: 400 11.2px / 1.46 var(--os-font-regular);
+}
+
+.inspector-code-wrap {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.inspector-code {
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-x: auto;
+  color: #dcdce4;
+  font: 400 10.8px / 1.45 ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 .inspector-meta-block {

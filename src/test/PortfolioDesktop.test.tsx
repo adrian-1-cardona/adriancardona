@@ -431,6 +431,27 @@ describe("PortfolioOS interactive application", () => {
       ).toBeGreaterThan(0)
     })
 
+    // Scrolling up over empty wallpaper first unwinds --desktop-depth back toward 0 without triggering Mission Control prematurely
+    fireEvent.wheel(screenEl, { deltaY: -400 })
+    fireEvent.wheel(screenEl, { deltaY: -400 })
+    await waitFor(() => {
+      expect(
+        Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
+      ).toBe(0)
+    })
+
+    // Modifier-keyed digits (e.g., browser Cmd+2) must not hijack PortfolioOS tabs
+    fireEvent.keyDown(window, { key: "2", metaKey: true })
+    expect(
+      screen.getByRole("region", { name: "Selected Work window" }),
+    ).toHaveClass("front")
+
+    // Unmodified digit 2 opens Experience
+    fireEvent.keyDown(window, { key: "2" })
+    expect(
+      screen.getByRole("region", { name: "Work Experience window" }),
+    ).toHaveClass("front")
+
     window.history.replaceState({}, "", "/")
     await act(async () => {})
   })

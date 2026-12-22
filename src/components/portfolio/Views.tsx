@@ -325,6 +325,7 @@ export function ProjectsView({
                     />
                   </figure>
                   <p className="inspector-lead">{project.description}</p>
+                  <p className="inspector-problem">{project.problemSolved}</p>
                   {project.benchmarks && project.benchmarks.length > 0 && (
                     <div className="inspector-benchmarks">
                       <h2 className="inspector-heading">
@@ -338,6 +339,16 @@ export function ProjectsView({
                           </div>
                         ))}
                       </dl>
+                    </div>
+                  )}
+                  {project.codeSnippet && (
+                    <div className="inspector-code-wrap">
+                      <h2 className="inspector-heading">
+                        {project.codeSnippet.label}
+                      </h2>
+                      <pre className="inspector-code">
+                        <code>{project.codeSnippet.code}</code>
+                      </pre>
                     </div>
                   )}
                   <div className="inspector-stages">
@@ -390,7 +401,10 @@ export function ProjectsView({
       </div>
 
       <p className="finder-status">
-        <span>2 items · Click a project to inspect verified architecture</span>
+        <span>
+          {PROJECTS_LIST.length} items · Click a project to inspect verified
+          architecture
+        </span>
         {latestRepo && (
           <span className="finder-github-status">
             Latest public GitHub push:{" "}

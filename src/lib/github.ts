@@ -123,9 +123,7 @@ function computeRateLimitCooldownUntil(
   return now + RATE_LIMIT_COOLDOWN_MS
 }
 
-async function performPublicGitHubFetch(
-  signal?: AbortSignal,
-): Promise<GitHubActivityResult> {
+async function performPublicGitHubFetch(): Promise<GitHubActivityResult> {
   const now = Date.now()
   const cached = readCachedGitHub()
 
@@ -147,8 +145,6 @@ async function performPublicGitHubFetch(
   try {
     const controller = new AbortController()
     const timeoutId = globalThis.setTimeout(() => controller.abort(), 5000)
-    const onAbort = () => controller.abort()
-    signal?.addEventListener("abort", onAbort, { once: true })
 
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
@@ -157,16 +153,18 @@ async function performPublicGitHubFetch(
       headers["If-None-Match"] = cached.etag
     }
 
-    const response = await fetch(
-      `https://api.github.com/users/${GITHUB_USER}/repos?sort=pushed&per_page=15`,
-      {
-        signal: controller.signal,
-        headers,
-      },
-    )
-
-    globalThis.clearTimeout(timeoutId)
-    signal?.removeEventListener("abort", onAbort)
+    let response: Response
+    try {
+      response = await fetch(
+        `https://api.github.com/users/${GITHUB_USER}/repos?sort=pushed&per_page=15`,
+        {
+          signal: controller.signal,
+          headers,
+        },
+      )
+    } finally {
+      globalThis.clearTimeout(timeoutId)
+    }
 
     // 304 Not Modified revalidates cache without consuming GitHub rate quota
     if (response.status === 304 && cached?.repos?.length) {
@@ -266,11 +264,9 @@ async function performPublicGitHubFetch(
   }
 }
 
-export function fetchPublicGitHubRepos(
-  signal?: AbortSignal,
-): Promise<GitHubActivityResult> {
+export function fetchPublicGitHubRepos(): Promise<GitHubActivityResult> {
   if (!inFlightRequest) {
-    inFlightRequest = performPublicGitHubFetch(signal).finally(() => {
+    inFlightRequest = performPublicGitHubFetch().finally(() => {
       inFlightRequest = null
     })
   }

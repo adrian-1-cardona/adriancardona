@@ -95,10 +95,19 @@ export default function PortfolioDesktop({
     )
   }, [])
 
-  const [routeHistory, setRouteHistory] = useState<AppRouteState[]>([
-    initialRoute,
-  ])
-  const [historyIndex, setHistoryIndex] = useState(0)
+  const [historyState, setHistoryState] = useState<{
+    stack: AppRouteState[]
+    index: number
+  }>({
+    stack: [initialRoute],
+    index: 0,
+  })
+  const historyRef = useRef(historyState)
+  useEffect(() => {
+    historyRef.current = historyState
+  }, [historyState])
+  const routeHistory = historyState.stack
+  const historyIndex = historyState.index
   const currentRoute = routeHistory[historyIndex] ?? initialRoute
 
   // One window per section, like one window per macOS app
@@ -170,11 +179,13 @@ export default function PortfolioDesktop({
 
   // Unauthenticated public GitHub repository sync with cache & graceful fallback
   useEffect(() => {
-    const controller = new AbortController()
-    fetchPublicGitHubRepos(controller.signal).then((res) => {
-      if (!controller.signal.aborted) setGithubData(res)
+    let cancelled = false
+    fetchPublicGitHubRepos().then((res) => {
+      if (!cancelled) setGithubData(res)
     })
-    return () => controller.abort()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const effectiveAtmosphere: TimeOfDay = useMemo(() => {
@@ -252,7 +263,21 @@ export default function PortfolioDesktop({
     }
   }, [effectiveReducedMotion, interactive])
 
-  // Zero-rerender RAF spatial depth when scrolling over unoccupied desktop space
+  const enterMissionControl = useCallback(() => {
+    const el = screenRef.current
+    if (!el || window.innerWidth <= 720) return
+    const rect = el.getBoundingClientRect()
+    depthRef.current.easeBack?.()
+    setMissionControl({
+      width: rect.width || window.innerWidth,
+      height: rect.height || window.innerHeight,
+    })
+  }, [])
+
+  const exitMissionControl = useCallback(() => setMissionControl(null), [])
+
+  // Unified unoccupied-desktop wheel handler:
+  // scroll down deepens wallpaper depth (0..1); scroll up unwinds depth to 0 then triggers Mission Control
   useEffect(() => {
     const screenEl = screenRef.current
     if (!screenEl) return
@@ -268,9 +293,11 @@ export default function PortfolioDesktop({
       screenEl.style.setProperty("--desktop-depth", "0")
     }
 
-    if (!interactive || effectiveReducedMotion || isCoarsePointerDevice()) {
+    const canAnimateDepth =
+      interactive && !effectiveReducedMotion && !isCoarsePointerDevice()
+
+    if (!canAnimateDepth) {
       resetDepth()
-      return
     }
 
     const stepDepth = () => {
@@ -294,11 +321,18 @@ export default function PortfolioDesktop({
     const easeDepthBack = () => {
       if (depthRef.current.target === 0 && depthRef.current.curr === 0) return
       depthRef.current.target = 0
-      if (depthRef.current.rafId === null) {
+      if (canAnimateDepth && depthRef.current.rafId === null) {
         depthRef.current.rafId = requestAnimationFrame(stepDepth)
       }
     }
-    depthRef.current.easeBack = easeDepthBack
+    if (canAnimateDepth) {
+      depthRef.current.easeBack = easeDepthBack
+    }
+
+    if (!interactive) return
+
+    let missionAccum = 0
+    let resetTimer: number | undefined
 
     const onWheel = (e: WheelEvent) => {
       if (
@@ -309,85 +343,81 @@ export default function PortfolioDesktop({
       ) {
         return
       }
-      const targetEl = e.target as HTMLElement | null
-      if (
-        targetEl?.closest(
-          ".mac-window, .desktop-bar, .menu-dropdown, .spotlight-panel, .about-mac-modal, .mac-dock, .dock-context-menu, input, textarea, select, [role='dialog']",
-        )
-      ) {
-        return
-      }
-      if (missionControlRef.current || e.deltaY < 0) return
-      depthRef.current.target = Math.max(
-        0,
-        Math.min(1, depthRef.current.target + e.deltaY * 0.0018),
-      )
-      if (depthRef.current.rafId === null) {
-        depthRef.current.rafId = requestAnimationFrame(stepDepth)
-      }
-    }
 
-    window.addEventListener("wheel", onWheel, { passive: true })
-    return () => {
-      window.removeEventListener("wheel", onWheel)
-      resetDepth()
-    }
-  }, [effectiveReducedMotion, interactive])
-
-  const enterMissionControl = useCallback(() => {
-    const el = screenRef.current
-    if (!el || window.innerWidth <= 720) return
-    const rect = el.getBoundingClientRect()
-    depthRef.current.easeBack?.()
-    setMissionControl({
-      width: rect.width || window.innerWidth,
-      height: rect.height || window.innerHeight,
-    })
-  }, [])
-
-  const exitMissionControl = useCallback(() => setMissionControl(null), [])
-
-  // Mission Control: scroll up over the wallpaper to see every open window; scroll down to leave
-  useEffect(() => {
-    if (!interactive) return
-    let accumulated = 0
-    let resetTimer: number | undefined
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || window.innerWidth <= 720) return
-      const active = missionControlRef.current
-      if (!active) {
+      const activeOverview = missionControlRef.current
+      if (!activeOverview) {
         const targetEl = e.target as HTMLElement | null
         if (
           targetEl?.closest(
             ".mac-window, .desktop-bar, .menu-dropdown, .spotlight-panel, .about-mac-modal, .mac-dock, .dock-context-menu, input, textarea, select, [role='dialog']",
-          ) ||
-          depthRef.current.target > 0
+          )
         ) {
           return
         }
+
+        if (e.deltaY > 0) {
+          missionAccum = 0
+          if (canAnimateDepth) {
+            depthRef.current.target = Math.max(
+              0,
+              Math.min(1, depthRef.current.target + e.deltaY * 0.0018),
+            )
+            if (depthRef.current.rafId === null) {
+              depthRef.current.rafId = requestAnimationFrame(stepDepth)
+            }
+          }
+          return
+        }
+
+        if (canAnimateDepth && depthRef.current.target > 0) {
+          missionAccum = 0
+          depthRef.current.target = Math.max(
+            0,
+            depthRef.current.target + e.deltaY * 0.0022,
+          )
+          if (depthRef.current.rafId === null) {
+            depthRef.current.rafId = requestAnimationFrame(stepDepth)
+          }
+          return
+        }
       }
-      accumulated += e.deltaY
+
+      missionAccum += e.deltaY
       window.clearTimeout(resetTimer)
-      resetTimer = window.setTimeout(() => (accumulated = 0), 220)
-      if (!active && accumulated < -60) {
-        accumulated = 0
+      resetTimer = window.setTimeout(() => {
+        missionAccum = 0
+      }, 220)
+      if (!activeOverview && missionAccum < -60) {
+        missionAccum = 0
         enterMissionControl()
-      } else if (active && accumulated > 60) {
-        accumulated = 0
+      } else if (activeOverview && missionAccum > 60) {
+        missionAccum = 0
         exitMissionControl()
       }
     }
+
     window.addEventListener("wheel", onWheel, { passive: true })
     return () => {
       window.removeEventListener("wheel", onWheel)
       window.clearTimeout(resetTimer)
+      resetDepth()
     }
-  }, [enterMissionControl, exitMissionControl, interactive])
+  }, [effectiveReducedMotion, enterMissionControl, exitMissionControl, interactive])
 
-  // Validate stored window bounds whenever desktop viewport resizes
+  // Validate stored window bounds & keep Mission Control sized accurately whenever viewport resizes
   useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth <= 720) return
+      if (window.innerWidth <= 720) {
+        if (missionControlRef.current) setMissionControl(null)
+        return
+      }
+      if (missionControlRef.current && screenRef.current) {
+        const rect = screenRef.current.getBoundingClientRect()
+        setMissionControl({
+          width: rect.width || window.innerWidth,
+          height: rect.height || window.innerHeight,
+        })
+      }
       onUpdatePersisted((prev) => ({
         ...prev,
         windowGeometries: Object.fromEntries(
@@ -459,36 +489,39 @@ export default function PortfolioDesktop({
         tab: "about",
         aboutSubView: "overview",
       }
-      setRouteHistory((prev) => [...prev.slice(0, historyIndex + 1), next])
-      setHistoryIndex((prev) => prev + 1)
+      setHistoryState((prev) => {
+        const stack = [...prev.stack.slice(0, prev.index + 1), next]
+        return { stack, index: stack.length - 1 }
+      })
       showWindow(next.tab)
     }
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
-  }, [historyIndex, showWindow])
+  }, [showWindow])
 
   const commitRoute = useCallback(
     (next: AppRouteState, pushHistory = true) => {
       showWindow(next.tab)
 
-      setRouteHistory((prev) => {
-        const curr = prev[historyIndex]
-        if (curr && routesEqual(curr, next)) return prev
-        const trimmed = prev.slice(0, historyIndex + 1)
-        const updated = [...trimmed, next]
-        setHistoryIndex(updated.length - 1)
-        if (pushHistory && typeof window !== "undefined") {
-          const targetUrl = buildUrlForRoute(next)
-          if (
-            `${window.location.pathname}${window.location.search}` !== targetUrl
-          ) {
-            window.history.pushState(next, "", targetUrl)
-          }
+      const { stack, index } = historyRef.current
+      const curr = stack[index]
+      if (curr && routesEqual(curr, next)) return
+
+      const updated = [...stack.slice(0, index + 1), next]
+      const nextState = { stack: updated, index: updated.length - 1 }
+      historyRef.current = nextState
+      setHistoryState(nextState)
+
+      if (pushHistory && typeof window !== "undefined") {
+        const targetUrl = buildUrlForRoute(next)
+        if (
+          `${window.location.pathname}${window.location.search}` !== targetUrl
+        ) {
+          window.history.pushState(next, "", targetUrl)
         }
-        return updated
-      })
+      }
     },
-    [historyIndex, showWindow],
+    [showWindow],
   )
 
   const selectTab = useCallback(
@@ -522,26 +555,32 @@ export default function PortfolioDesktop({
   )
 
   const handleGoBack = useCallback(() => {
-    if (historyIndex <= 0) return
-    const nextIdx = historyIndex - 1
-    setHistoryIndex(nextIdx)
-    const target = routeHistory[nextIdx]
+    const { stack, index } = historyRef.current
+    if (index <= 0) return
+    const nextIdx = index - 1
+    const target = stack[nextIdx]
+    const nextState = { stack, index: nextIdx }
+    historyRef.current = nextState
+    setHistoryState(nextState)
     if (target && typeof window !== "undefined") {
       showWindow(target.tab)
       window.history.replaceState(target, "", buildUrlForRoute(target))
     }
-  }, [historyIndex, routeHistory, showWindow])
+  }, [showWindow])
 
   const handleGoForward = useCallback(() => {
-    if (historyIndex >= routeHistory.length - 1) return
-    const nextIdx = historyIndex + 1
-    setHistoryIndex(nextIdx)
-    const target = routeHistory[nextIdx]
+    const { stack, index } = historyRef.current
+    if (index >= stack.length - 1) return
+    const nextIdx = index + 1
+    const target = stack[nextIdx]
+    const nextState = { stack, index: nextIdx }
+    historyRef.current = nextState
+    setHistoryState(nextState)
     if (target && typeof window !== "undefined") {
       showWindow(target.tab)
       window.history.replaceState(target, "", buildUrlForRoute(target))
     }
-  }, [historyIndex, routeHistory, showWindow])
+  }, [showWindow])
 
   const copyShareUrl = useCallback(
     async (projectId?: string) => {
@@ -605,7 +644,14 @@ export default function PortfolioDesktop({
       ) {
         return
       }
-      if (!spotlightOpen && e.key >= "1" && e.key <= "5") {
+      if (
+        !spotlightOpen &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        e.key >= "1" &&
+        e.key <= "5"
+      ) {
         const tab = PORTFOLIO_TABS[Number(e.key) - 1]
         if (tab) selectTab(tab.id)
       }

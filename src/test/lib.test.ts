@@ -116,19 +116,27 @@ describe("persistence and window geometry validation", () => {
 
 describe("Mission Control layout", () => {
   const g = { ...DEFAULT_WINDOW_GEOMETRY }
-  it("returns nothing when no windows are open", () => {
+  it("returns nothing when no windows are open or viewport is invalid", () => {
     expect(computeOverviewTransforms([], 1440, 900)).toEqual({})
+    expect(computeOverviewTransforms([{ id: "a", geometry: g }], 0, 900)).toEqual({})
   })
-  it("scales every window down into its own grid cell", () => {
-    const out = computeOverviewTransforms(
-      [{ id: "a", geometry: g }, { id: "b", geometry: g }, { id: "c", geometry: g }],
-      1440,
-      900,
-    )
-    const scales = Object.values(out).map((t) => Number(/scale\(([\d.]+)\)/.exec(t as string)?.[1]))
-    expect(scales).toHaveLength(3)
-    for (const s of scales) expect(s).toBeLessThan(1)
-    expect(new Set(Object.values(out)).size).toBe(3)
+  it("scales windows into distinct non-overlapping grid cells including maximized windows", () => {
+    for (const count of [1, 2, 3, 4]) {
+      const items = Array.from({ length: count }, (_, i) => ({
+        id: `w${i}`,
+        geometry: i === 0 ? { ...g, maximized: true } : g,
+      }))
+      const out = computeOverviewTransforms(items, 1440, 900)
+      const scales = Object.values(out).map((t) =>
+        Number(/scale\(([\d.]+)\)/.exec(t as string)?.[1]),
+      )
+      expect(scales).toHaveLength(count)
+      for (const s of scales) {
+        expect(s).toBeGreaterThan(0)
+        expect(s).toBeLessThanOrEqual(1)
+      }
+      expect(new Set(Object.values(out)).size).toBe(count)
+    }
   })
 })
 
@@ -195,9 +203,11 @@ describe("Spotlight & toolbar search ranking and highlighting", () => {
     expect(joined).toContain("Overcooked-AI")
   })
 
-  it("surfaces Bailey College ~58,000-asset SharePoint migration on query", () => {
+  it("surfaces Bailey College 58,000+ photo & Python validation work on query", () => {
     const results = searchPortfolioIndex(index, "SharePoint", 8)
     expect(results.some((r) => r.entry.id === "exp-bailey")).toBe(true)
+    const astResults = searchPortfolioIndex(index, "AST Convex", 8)
+    expect(astResults[0]?.entry.id).toBe("project-gitex")
   })
 
   it("splits matched tokens accurately for highlighting", () => {

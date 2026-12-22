@@ -169,11 +169,11 @@ export function createPortfolioScreenTexture(
     ctx.fillStyle = "rgba(20, 21, 23, 0.88)"
     ctx.fillRect(winX, winY, sidebarW, winH)
 
-    // Traffic lights
-    const tlColors = ["#f06e6a", "#ffcd30", "#58c73b"]
+    // Traffic lights (flat macOS colors, 20px center-to-center spacing)
+    const tlColors = ["#ff5f57", "#febc2e", "#28c840"]
     tlColors.forEach((color, idx) => {
       ctx.beginPath()
-      ctx.arc(winX + 34 + idx * 28, winY + 34, 8.5, 0, Math.PI * 2)
+      ctx.arc(winX + 34 + idx * 24, winY + 34, 8.5, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.fill()
     })
@@ -339,14 +339,11 @@ export function createPortfolioScreenTexture(
       cardX,
       cardY + 200,
     )
-    ctx.fillStyle = "#9e9ea6"
-    ctx.font = '500 18px "SF Pro Text", sans-serif'
-    ctx.fillText(ABOUT_COPY.graduation, cardX, cardY + 242)
 
     // Hairline action pills row
     const chipLabels = ["GitHub", "LinkedIn", "Resume", "Email", "Gitex", "Guppty"]
     let chipX = cardX
-    const chipY = cardY + 282
+    const chipY = cardY + 244
     ctx.font = '500 16px "SF Pro Text", sans-serif'
     for (const chip of chipLabels) {
       const chipW = ctx.measureText(chip).width + 32
