@@ -173,7 +173,9 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await expect.poll(async () => (await win.boundingBox())!.width).toBeGreaterThan(1300)
     await win.getByRole("button", { name: "Restore window size" }).filter({ visible: true }).click()
     await expect(win).not.toHaveClass(/maximized/)
-    await expect.poll(async () => (await win.boundingBox())!.width).toBeLessThan(640)
+    await expect
+      .poll(async () => Math.abs((await win.boundingBox())!.width - resizedBox.width))
+      .toBeLessThan(4)
 
     // Minimize shrinks the window into its own Dock icon, then Dock restore
     await win.getByRole("button", { name: "Minimize window" }).filter({ visible: true }).click()
@@ -406,6 +408,64 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     )
     expect(loaded).toBe(true)
     await expect(page.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeVisible()
+  })
+
+  test("Mission Control: scroll up over wallpaper, click to focus, keyboard toggle, Escape, and persistence", async ({
+    page,
+  }) => {
+    await seedReturningVisitor(page)
+    await page.goto("/")
+    const about = page.getByRole("region", { name: "About Adrian window" })
+    await expect(page.getByRole("region", { name: "Work Experience window" })).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Show experience" }).click()
+    await page.getByRole("button", { name: "Show projects" }).click()
+    const windows = page.locator(".mac-window")
+    await expect(windows).toHaveCount(3)
+
+    // Scrolling up over open wallpaper arranges every window into the overview
+    await page.mouse.move(1400, 120)
+    await page.mouse.wheel(0, -200)
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(3)
+    await expect(page.locator(".mac-screen")).toHaveClass(/mission-control/)
+
+    // Overview cells never overlap each other
+    await page.waitForTimeout(600)
+    const boxes = await Promise.all(
+      (await windows.all()).map(async (w) => (await w.boundingBox())!),
+    )
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]
+        const b = boxes[j]
+        const overlap =
+          a.x < b.x + b.width && b.x < a.x + a.width &&
+          a.y < b.y + b.height && b.y < a.y + a.height
+        expect(overlap).toBe(false)
+      }
+    }
+
+    // Clicking a window exits and brings it to the front
+    await about.click()
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
+    await expect(about).toHaveClass(/front/)
+    await expect(page).not.toHaveURL(/app=projects/)
+
+    // Control+Up toggles; Escape and scrolling down exit
+    await page.keyboard.press("Control+ArrowUp")
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(3)
+    await page.keyboard.press("Escape")
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
+    await page.keyboard.press("Control+ArrowUp")
+    await page.mouse.move(1400, 120)
+    await page.mouse.wheel(0, 200)
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
+
+    // Overview state is transient: a reload never restores into Mission Control
+    await page.keyboard.press("Control+ArrowUp")
+    await page.reload()
+    await expect(page.getByRole("region", { name: "About Adrian window" })).toBeVisible()
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
   })
 })
 

@@ -37,8 +37,6 @@ export function AboutView({
               </div>
 
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
-              <p className="about-grad-line">{ABOUT_COPY.graduation}</p>
-
               <div
                 className="about-quick-links"
                 role="group"

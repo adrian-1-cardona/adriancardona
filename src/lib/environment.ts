@@ -20,7 +20,7 @@ export const ENVIRONMENT_PRESETS: Record<TimeOfDay, EnvironmentPreset> = {
     wallpaperFilter: "brightness(1.03) saturate(0.95) contrast(1.02)",
     glazeGradient:
       "radial-gradient(ellipse 86% 68% at 74% 18%, rgba(164, 190, 236, 0.15) 0%, rgba(18, 22, 38, 0.05) 56%, rgba(8, 10, 18, 0.24) 100%)",
-    windowSurfaceTint: "rgba(29, 30, 35, 0.94)",
+    windowSurfaceTint: "rgba(29, 30, 35, 0.975)",
     menubarTint: "rgba(20, 22, 32, 0.42)",
   },
   day: {
@@ -30,7 +30,7 @@ export const ENVIRONMENT_PRESETS: Record<TimeOfDay, EnvironmentPreset> = {
     wallpaperFilter: "brightness(1.03) saturate(1.0) contrast(1.02)",
     glazeGradient:
       "radial-gradient(ellipse 92% 72% at 50% 34%, rgba(126, 144, 214, 0.10) 0%, rgba(14, 16, 28, 0.04) 58%, rgba(8, 9, 16, 0.22) 100%)",
-    windowSurfaceTint: "rgba(28, 28, 32, 0.95)",
+    windowSurfaceTint: "rgba(28, 28, 32, 0.978)",
     menubarTint: "rgba(16, 17, 22, 0.38)",
   },
   sunset: {
@@ -40,7 +40,7 @@ export const ENVIRONMENT_PRESETS: Record<TimeOfDay, EnvironmentPreset> = {
     wallpaperFilter: "brightness(0.95) saturate(1.06) hue-rotate(-7deg)",
     glazeGradient:
       "radial-gradient(ellipse 82% 64% at 22% 82%, rgba(208, 126, 94, 0.13) 0%, rgba(76, 52, 112, 0.08) 46%, rgba(10, 10, 18, 0.30) 100%)",
-    windowSurfaceTint: "rgba(31, 28, 33, 0.95)",
+    windowSurfaceTint: "rgba(31, 28, 33, 0.978)",
     menubarTint: "rgba(26, 19, 28, 0.44)",
   },
   night: {
@@ -50,7 +50,7 @@ export const ENVIRONMENT_PRESETS: Record<TimeOfDay, EnvironmentPreset> = {
     wallpaperFilter: "brightness(0.84) saturate(0.9) contrast(1.05)",
     glazeGradient:
       "radial-gradient(ellipse 88% 72% at 50% 42%, rgba(56, 62, 118, 0.07) 0%, rgba(8, 10, 18, 0.36) 68%, rgba(4, 5, 10, 0.54) 100%)",
-    windowSurfaceTint: "rgba(24, 24, 28, 0.96)",
+    windowSurfaceTint: "rgba(24, 24, 28, 0.982)",
     menubarTint: "rgba(10, 11, 16, 0.52)",
   },
 }

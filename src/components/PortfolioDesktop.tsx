@@ -42,6 +42,7 @@ import {
   parseRouteFromUrl,
   type AppRouteState,
 } from "@/lib/routing"
+import { computeOverviewTransforms } from "@/lib/missionControl"
 import type { SearchNavigatePayload } from "@/lib/search"
 
 interface PortfolioDesktopProps {
@@ -117,6 +118,14 @@ export default function PortfolioDesktop({
     [...zOrder].reverse().find((t) => windows[t].open && !windows[t].minimized) ??
     null
   const [spotlightOpen, setSpotlightOpen] = useState(false)
+  const [missionControl, setMissionControl] = useState<{
+    width: number
+    height: number
+  } | null>(null)
+  const missionControlRef = useRef(false)
+  useEffect(() => {
+    missionControlRef.current = missionControl !== null
+  }, [missionControl])
   const [toast, setToast] = useState<string | null>(null)
   const [currentHourTick, setCurrentHourTick] = useState(() =>
     new Date().getHours(),
@@ -308,6 +317,7 @@ export default function PortfolioDesktop({
       ) {
         return
       }
+      if (missionControlRef.current || e.deltaY < 0) return
       depthRef.current.target = Math.max(
         0,
         Math.min(1, depthRef.current.target + e.deltaY * 0.0018),
@@ -323,6 +333,56 @@ export default function PortfolioDesktop({
       resetDepth()
     }
   }, [effectiveReducedMotion, interactive])
+
+  const enterMissionControl = useCallback(() => {
+    const el = screenRef.current
+    if (!el || window.innerWidth <= 720) return
+    const rect = el.getBoundingClientRect()
+    depthRef.current.easeBack?.()
+    setMissionControl({
+      width: rect.width || window.innerWidth,
+      height: rect.height || window.innerHeight,
+    })
+  }, [])
+
+  const exitMissionControl = useCallback(() => setMissionControl(null), [])
+
+  // Mission Control: scroll up over the wallpaper to see every open window; scroll down to leave
+  useEffect(() => {
+    if (!interactive) return
+    let accumulated = 0
+    let resetTimer: number | undefined
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || window.innerWidth <= 720) return
+      const active = missionControlRef.current
+      if (!active) {
+        const targetEl = e.target as HTMLElement | null
+        if (
+          targetEl?.closest(
+            ".mac-window, .desktop-bar, .menu-dropdown, .spotlight-panel, .about-mac-modal, .mac-dock, .dock-context-menu, input, textarea, select, [role='dialog']",
+          ) ||
+          depthRef.current.target > 0
+        ) {
+          return
+        }
+      }
+      accumulated += e.deltaY
+      window.clearTimeout(resetTimer)
+      resetTimer = window.setTimeout(() => (accumulated = 0), 220)
+      if (!active && accumulated < -60) {
+        accumulated = 0
+        enterMissionControl()
+      } else if (active && accumulated > 60) {
+        accumulated = 0
+        exitMissionControl()
+      }
+    }
+    window.addEventListener("wheel", onWheel, { passive: true })
+    return () => {
+      window.removeEventListener("wheel", onWheel)
+      window.clearTimeout(resetTimer)
+    }
+  }, [enterMissionControl, exitMissionControl, interactive])
 
   // Validate stored window bounds whenever desktop viewport resizes
   useEffect(() => {
@@ -343,6 +403,7 @@ export default function PortfolioDesktop({
   }, [onUpdatePersisted])
 
   const showWindow = useCallback((tab: TabId) => {
+    setMissionControl(null)
     setWindows((prev) => ({ ...prev, [tab]: { open: true, minimized: false } }))
     setZOrder((prev) => [...prev.filter((t) => t !== tab), tab])
     setWindowFocused(true)
@@ -520,6 +581,16 @@ export default function PortfolioDesktop({
   useEffect(() => {
     if (!interactive) return
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === "ArrowUp") {
+        e.preventDefault()
+        if (missionControlRef.current) exitMissionControl()
+        else enterMissionControl()
+        return
+      }
+      if (e.key === "Escape" && missionControlRef.current) {
+        exitMissionControl()
+        return
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         setSpotlightOpen((prev) => !prev)
@@ -541,7 +612,24 @@ export default function PortfolioDesktop({
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [interactive, selectTab, spotlightOpen])
+  }, [enterMissionControl, exitMissionControl, interactive, selectTab, spotlightOpen])
+
+  const overviewTransforms = useMemo(() => {
+    if (!missionControl) return {}
+    const items = PORTFOLIO_TABS.filter(
+      ({ id }) => windows[id].open && !windows[id].minimized,
+    ).map(({ id }) => ({
+      id,
+      geometry:
+        persisted.windowGeometries[id] ??
+        clampWindowGeometry(defaultWindowGeometry(id)),
+    }))
+    return computeOverviewTransforms(
+      items,
+      missionControl.width,
+      missionControl.height,
+    )
+  }, [missionControl, persisted.windowGeometries, windows])
 
   const screenStyle = {
     "--env-wallpaper-filter": envPreset.wallpaperFilter,
@@ -558,12 +646,15 @@ export default function PortfolioDesktop({
     >
       <div
         ref={screenRef}
-        className="mac-screen"
+        className={`mac-screen${missionControl ? " mission-control" : ""}`}
         style={screenStyle}
         data-atmosphere={effectiveAtmosphere}
         data-node-id="121:13244"
         onPointerDown={(e) => {
-          if (e.target === e.currentTarget) setWindowFocused(false)
+          if (e.target === e.currentTarget) {
+            setWindowFocused(false)
+            setMissionControl(null)
+          }
         }}
       >
         <img
@@ -627,6 +718,7 @@ export default function PortfolioDesktop({
               windowFocused={windowFocused && frontTab === tab}
               isFront={frontTab === tab}
               zIndex={12 + zOrder.indexOf(tab)}
+              overviewTransform={overviewTransforms[tab] ?? null}
               sidebarCollapsed={persisted.sidebarCollapsed}
               geometry={geometryFor(tab)}
               githubData={githubData}
@@ -635,7 +727,9 @@ export default function PortfolioDesktop({
               onGoBack={handleGoBack}
               onGoForward={handleGoForward}
               onFocusWindow={() => {
-                if (frontTab === tab) {
+                if (missionControlRef.current) {
+                  openApp(tab)
+                } else if (frontTab === tab) {
                   setWindowFocused(true)
                   depthRef.current.easeBack?.()
                 } else {

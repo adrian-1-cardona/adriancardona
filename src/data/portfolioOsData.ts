@@ -177,7 +177,7 @@ export const ABOUT_COPY = {
   profileDetail: {
     title: "Profile",
     name: "Adrian Cardona",
-    bio: "Software engineer and undergraduate researcher at Cal Poly San Luis Obispo building developer tools, reliable software systems, and intelligent applications.",
+    bio: "Software engineer and undergraduate researcher at Cal Poly San Luis Obispo building developer tools and researching multi-agent reinforcement learning.",
     email: "cardonaadrian101@gmail.com",
     linkedinHandle: "linkedin.com/in/adrian-cardona",
     linkedinUrl: "https://linkedin.com/in/adrian-cardona",
@@ -233,13 +233,13 @@ export const PROJECTS_LIST: ProjectItem[] = [
   {
     id: "gitex",
     name: "Gitex",
-    stack: "TypeScript · React · Next.js · Gemini API · CI/CD · Sentry",
+    stack: "TypeScript · Next.js · React · Convex · Clerk · Stripe · Sentry",
     tagline:
-      "Developer onboarding & repository intelligence workspace built with TypeScript, React, Next.js, and Gemini API.",
+      "Developer onboarding platform that helps engineers understand unfamiliar codebases.",
     problemSolved:
-      "Helps engineers and onboarding teammates understand unfamiliar GitHub repositories through interactive chat, file source inspection, and impact analysis.",
+      "Joining a new codebase means days of reading before you can change anything safely. Gitex indexes a GitHub repository and answers questions about it with exact file and line citations, so every answer can be checked against the source.",
     description:
-      "Developer onboarding and codebase Q&A web application allowing teams to load a repository, preview highlighted source files, analyze change impact, and run Gemini-powered conversations directly in chat.",
+      "Paste a GitHub repository link and Gitex indexes the project, then generates a learning path, contributor checklist, repository tour, and per-file explanations. Answers cite the files and line ranges they were grounded in.",
     kind: "Codebase intelligence",
     href: "https://gitex.dev",
     liveUrl: "https://gitex.dev",
@@ -251,27 +251,27 @@ export const PROJECTS_LIST: ProjectItem[] = [
     previewUrlLabel: "gitex.dev",
     architecture: [
       {
-        stage: "Workspace & Chat UI",
+        stage: "Full-stack application",
         detail:
-          "Built with TypeScript, React, and Next.js to coordinate repository loading, guided Q&A sessions, and interactive source file inspection.",
+          "Next.js and React frontend with a Convex backend, Clerk authentication, and Stripe billing, deployed with Sentry error monitoring.",
       },
       {
-        stage: "Repository Intelligence",
+        stage: "Repository indexing & retrieval",
         detail:
-          "Integrates Gemini API with repository file previews and change-impact analysis to help engineers trace unfamiliar code paths.",
+          "Ingests a repository, chunks and indexes its source, and retrieves relevant code to ground each answer in cited file and line ranges.",
       },
       {
-        stage: "Delivery & Telemetry",
+        stage: "In development: static code intelligence",
         detail:
-          "Automated CI/CD verification paired with Sentry runtime monitoring before and after production releases.",
+          "A model-independent engine (not yet merged) that parses TypeScript ASTs, resolves cross-file imports, ranks search results, builds dependency graphs with cycle detection, and re-indexes only changed files on GitHub sync.",
       },
     ],
     engineeringDecisions: [
-      "Unified repository chat, inline line-range source previews, and impact analysis triggers inside a single workspace view.",
-      "Structured indexing pipelines to support incremental repository sync and code symbol intelligence while keeping production error paths observable via Sentry.",
+      "Required file and line citations on every answer so users can verify output instead of trusting it.",
+      "Designing the next version so core analysis works without any LLM key; users can optionally connect their own provider, with credentials encrypted per user (AES-256-GCM) and outbound URLs checked against SSRF.",
     ],
     testingAndReliability:
-      "Automated CI/CD verification combined with live Sentry error tracking in production.",
+      "Unit, integration, security, and Playwright end-to-end suites run in GitHub Actions CI; production errors are tracked in Sentry.",
   },
   {
     id: "guppty",
@@ -281,7 +281,7 @@ export const PROJECTS_LIST: ProjectItem[] = [
     tagline:
       "Indentation-based programming language in Rust with a bytecode compiler, stack VM, and interactive debugger.",
     problemSolved:
-      "Delivers clean end-to-end language tooling in Rust with strict indentation lexing, zero-overhead standard VM execution, interactive debugging, and native packaging.",
+      "A from-scratch language implementation covering the full pipeline: lexing, parsing to an AST, compiling to bytecode, and executing on a stack VM, with a tree-walking interpreter kept as a reference to check the VM against.",
     description:
       "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, alongside a tree-walking interpreter (--interp), CLI scaffolding, and breakpoint debugger.",
     kind: "Programming language",
@@ -364,12 +364,12 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Cal Poly Bailey College of Science & Mathematics",
     location: "San Luis Obispo, CA",
     description:
-      "Building internal software tools in TypeScript across SharePoint, Power Automate, and OneDrive for automated media migration, metadata management, and college web systems.",
+      "Building the college's internal system for organizing and migrating its media library.",
     highlights: [
-      "Engineered a TypeScript media management and migration system connecting SharePoint, Power Automate, and OneDrive.",
-      "Structured automated media migration, metadata tagging, integrity checks, and tracking across a source collection of ~58,000 assets (~455 GB).",
-      "Iterated on system reliability and UX from staff feedback using Codex-assisted debugging, test coverage, and feature updates.",
-      "Built and maintained college websites in HTML and Drupal to keep departmental content accurate.",
+      "Designed and built a TypeScript media management and migration system that connects SharePoint, Power Automate, and OneDrive.",
+      "Automated migration with metadata tagging, integrity checks, and per-batch tracking for a source collection of ~58,000 assets (~455 GB), so migrated files can be verified against the source.",
+      "Improved reliability through debugging, added test coverage, and shipped features based on staff feedback.",
+      "Maintain college websites in HTML and Drupal.",
     ],
     scopeNote:
       "Source collection scope: ~58,000 assets (~455 GB), tracked separately from verified migrated batches for data integrity.",
@@ -392,12 +392,12 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Cal Poly Dept. of Computer Science & Software Engineering",
     location: "San Luis Obispo, CA",
     description:
-      "Building a Python multi-agent reinforcement learning experimentation platform with Ray RLlib and Overcooked-AI to evaluate coordination, collisions, and deadlocks.",
+      "Studying how AI agents learn to cooperate, under Prof. Rodrigo Canaan.",
     highlights: [
-      "Built an automated Python multi-agent reinforcement learning training pipeline with Ray RLlib on Overcooked-AI (under Prof. Rodrigo Canaan).",
+      "Built an automated multi-agent reinforcement learning training pipeline in Python with Ray RLlib on the Overcooked-AI cooperative cooking benchmark.",
       "Engineered cross-play evaluation suites pairing distinct policies to measure teamwork outcomes and detect collisions or deadlocks.",
       "Developed Pygame visualizers and Streamlit coordination matrix dashboards to inspect agent behavior and compare policies side by side.",
-      "Verified pipeline contracts and repeatable experiment behavior with pytest and GitHub Actions CI.",
+      "Kept experiments reproducible with pytest checks on pipeline behavior running in GitHub Actions CI.",
     ],
     techTags: [
       "Python",
@@ -421,10 +421,10 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Foundation for California Community Colleges",
     location: "Los Angeles, CA",
     description:
-      "Analyzed student and financial aid datasets with SQL to identify barriers to FAFSA completion and surface where student support was needed.",
+      "Researched why community college students struggle to complete the FAFSA.",
     highlights: [
-      "Queried and analyzed financial aid and student enrollment datasets using SQL.",
-      "Identified structural barriers affecting FAFSA access to prioritize institutional student support.",
+      "Analyzed financial aid and enrollment datasets with SQL.",
+      "Identified barriers to FAFSA completion to help prioritize where student support was needed.",
     ],
     techTags: ["SQL", "Data Analysis", "Higher Education"],
     colorClass: "event-color-3",
@@ -438,10 +438,10 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Extern",
     location: "Los Angeles, CA",
     description:
-      "Built retrieval-augmented generation (RAG) pipelines to index mortgage and lease documents and return grounded answers from retrieved passages.",
+      "Built tools that answer questions about long mortgage and lease documents.",
     highlights: [
-      "Implemented Python and LlamaIndex document retrieval pipelines over complex mortgage and lease records.",
-      "Focused retrieval prompts on citing grounded excerpts from source documents.",
+      "Implemented retrieval-augmented generation (RAG) pipelines in Python with LlamaIndex over mortgage and lease records.",
+      "Designed prompts so answers quote the source passages they rely on.",
     ],
     techTags: ["Python", "LlamaIndex", "RAG"],
     colorClass: "event-color-4",
@@ -568,7 +568,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       {
         name: "Sentry",
         targetTab: "projects",
-        context: "Production monitoring in Gitex",
+        context: "Production error monitoring in Gitex",
       },
       {
         name: "Power Automate & SharePoint",
@@ -591,13 +591,13 @@ export const SKILL_GROUPS: SkillGroup[] = [
     id: "ai-systems",
     title: "AI Systems & Dev Tools",
     summary:
-      "RAG, LlamaIndex, Gemini API, Multi-Agent RL, Cursor, Codex, Claude Code",
+      "RAG, LlamaIndex, LLM APIs, Multi-Agent RL",
     icon: "/assets/75359d208992cf3b.webp",
     items: [
       {
-        name: "Gemini API",
+        name: "LLM APIs",
         targetTab: "projects",
-        context: "Repository Q&A intelligence in Gitex",
+        context: "Grounded, cited repository answers in Gitex",
       },
       {
         name: "Multi-Agent RL (Overcooked-AI)",
@@ -608,11 +608,6 @@ export const SKILL_GROUPS: SkillGroup[] = [
         name: "RAG & LlamaIndex",
         targetTab: "experience",
         context: "Grounded mortgage & lease retrieval",
-      },
-      {
-        name: "AI Coding Workflows",
-        targetTab: "experience",
-        context: "Codex, Cursor, Claude Code, Antigravity & Copilot",
       },
     ],
   },

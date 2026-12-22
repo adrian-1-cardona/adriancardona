@@ -141,17 +141,40 @@ describe("PortfolioOS interactive application", () => {
     })
   })
 
-  it("opens Experience, About, and Resume side by side with About in front", async () => {
+  it("opens only the About window at startup", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
     )
     render(<App />)
-    for (const name of ["Work Experience window", "About Adrian window", "Adrian Cardona — Resume window"]) {
-      expect(screen.getByRole("region", { name })).toBeInTheDocument()
-    }
-    expect(screen.queryByRole("region", { name: "Selected Work window" })).not.toBeInTheDocument()
     expect(screen.getByRole("region", { name: "About Adrian window" })).toHaveClass("front")
+    for (const name of ["Work Experience window", "Selected Work window", "Adrian Cardona — Resume window"]) {
+      expect(screen.queryByRole("region", { name })).not.toBeInTheDocument()
+    }
+    await act(async () => {})
+  })
+
+  it("enters Mission Control with Control+Up and focuses the clicked window", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+    fireEvent.click(screen.getByRole("button", { name: "Show experience" }))
+    const about = screen.getByRole("region", { name: "About Adrian window" })
+    const experience = screen.getByRole("region", { name: "Work Experience window" })
+
+    fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
+    expect(about).toHaveClass("in-overview")
+    expect(experience).toHaveClass("in-overview")
+
+    fireEvent.pointerDown(about)
+    expect(about).not.toHaveClass("in-overview")
+    expect(about).toHaveClass("front")
+
+    fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(about).not.toHaveClass("in-overview")
     await act(async () => {})
   })
 
@@ -181,7 +204,8 @@ describe("PortfolioOS interactive application", () => {
     expect(savedRaw).toContain('"wallpaperMode":"sunset"')
     expect(savedRaw).toContain('"reducedMotionOverride":true')
 
-    // Closing About leaves the other two windows open
+    // Closing About leaves other open windows in place
+    fireEvent.click(screen.getByRole("button", { name: "Show experience" }))
     fireEvent.click(about().getAllByRole("button", { name: "Close window" })[0])
     expect(
       screen.queryByRole("heading", { name: "About Adrian" }),
