@@ -60,6 +60,9 @@ describe("PortfolioOS interactive application", () => {
     ).not.toBeInTheDocument()
     const about = screen.getByRole("region", { name: "About Adrian window" })
     expect(about).toHaveClass("front")
+    expect(about).toHaveClass("workspace-enter")
+    expect(about.querySelector(".status-dot")).toBeNull()
+    expect(about.querySelector(".window-load-bar")).not.toBeNull()
     expect(
       screen.getByRole("region", { name: "Work Experience window" }),
     ).toBeInTheDocument()

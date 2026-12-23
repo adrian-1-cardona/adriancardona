@@ -18,12 +18,19 @@ export const WORKSPACE_Z_ORDER: WindowId[] = [
   "about",
 ]
 
-// Brief, deliberate opening order for first-time desktop visitors (total < 500ms)
+// Crisp staggered launch order for the four-window workspace (settles in ~830ms)
 export const STARTUP_STAGGER_MS: Partial<Record<WindowId, number>> = {
   about: 0,
-  experience: 80,
-  resume: 155,
-  browser: 225,
+  experience: 90,
+  resume: 180,
+  browser: 270,
+}
+
+export function isDefaultFourUpSet(openWindows: WindowId[] | undefined): boolean {
+  if (!openWindows) return true
+  if (openWindows.length !== WORKSPACE_WINDOWS.length) return false
+  const expected = new Set(WORKSPACE_WINDOWS)
+  return openWindows.every((id) => expected.has(id))
 }
 
 export interface WorkspaceLayoutPlan {

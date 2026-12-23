@@ -38,6 +38,7 @@ import {
 import {
   STARTUP_STAGGER_MS,
   computeWorkspaceLayout,
+  isDefaultFourUpSet,
 } from "@/lib/workspaceLayout"
 import {
   buildAbsoluteShareUrl,
@@ -51,7 +52,6 @@ import type { SearchNavigatePayload } from "@/lib/search"
 interface PortfolioDesktopProps {
   interactive: boolean
   persisted: PersistedOsState
-  isFirstVisit?: boolean
   effectiveReducedMotion: boolean
   onUpdatePersisted: (
     updater: Partial<PersistedOsState> | ((
@@ -84,7 +84,6 @@ function routesEqual(a: AppRouteState, b: AppRouteState): boolean {
 export default function PortfolioDesktop({
   interactive,
   persisted,
-  isFirstVisit = false,
   effectiveReducedMotion,
   onUpdatePersisted,
   onReplayIntro,
@@ -129,22 +128,22 @@ export default function PortfolioDesktop({
     [],
   )
 
-  const isFirstWorkspaceVisit = useMemo(
-    () => isFirstVisit && !persisted.openWindows && !hasExplicitRoute,
+  const shouldAnimateWorkspaceOpen = useMemo(
+    () => isDefaultFourUpSet(persisted.openWindows) && !hasExplicitRoute,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
   const [playStartupStagger, setPlayStartupStagger] = useState(
     () =>
-      isFirstWorkspaceVisit &&
+      shouldAnimateWorkspaceOpen &&
       !effectiveReducedMotion &&
       initialLayout.mode === "four-up",
   )
 
   useEffect(() => {
     if (!playStartupStagger) return
-    const id = window.setTimeout(() => setPlayStartupStagger(false), 620)
+    const id = window.setTimeout(() => setPlayStartupStagger(false), 950)
     return () => window.clearTimeout(id)
   }, [playStartupStagger])
 
@@ -677,6 +676,9 @@ export default function PortfolioDesktop({
     setWindows(nextWindows)
     setZOrder(fullZ)
     setWindowFocused(true)
+    if (!effectiveReducedMotion && layout.mode === "four-up") {
+      window.requestAnimationFrame(() => setPlayStartupStagger(true))
+    }
     onUpdatePersisted({
       openWindows: layout.openWindows,
       minimizedWindows: [],
@@ -684,7 +686,7 @@ export default function PortfolioDesktop({
       windowGeometries: layout.geometries,
     })
     notify("Workspace reset to default layout")
-  }, [notify, onUpdatePersisted])
+  }, [effectiveReducedMotion, notify, onUpdatePersisted])
 
   // Most recent route shown in a section's window, so each window keeps its own place
   const routeFor = (tab: WindowId): AppRouteState =>
@@ -894,7 +896,7 @@ export default function PortfolioDesktop({
 
   const screenStyle = {
     "--env-wallpaper-filter": envPreset.wallpaperFilter,
-    "--env-glaze": envPreset.glazeGradient,
+    "--env-glaze": envPreset.glazeTint,
     "--env-window-tint": envPreset.windowSurfaceTint,
     "--env-menubar-bg": envPreset.menubarTint,
   } as CSSProperties

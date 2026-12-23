@@ -32,10 +32,9 @@ export function AboutView({
             <header className="about-hero">
               <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
               <p className="about-hero-role">{ABOUT_COPY.role}</p>
-              <div className="about-status-line" role="status">
-                <span className="status-dot" aria-hidden="true" />
-                <span>{ABOUT_COPY.availability.availableText}</span>
-              </div>
+              <p className="about-status-line" role="status">
+                {ABOUT_COPY.availability.availableText}
+              </p>
 
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
               <div

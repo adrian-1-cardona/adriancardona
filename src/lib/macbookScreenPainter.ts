@@ -47,18 +47,7 @@ export function createPortfolioScreenTexture(
   const firstLinkDockIndex = DOCK_ORDER.findIndex((id) => id in DOCK_LINKS)
 
   const drawFallbackWallpaper = () => {
-    const grad = ctx.createRadialGradient(
-      width * 0.52,
-      height * 0.45,
-      90,
-      width * 0.5,
-      height * 0.5,
-      width * 0.72,
-    )
-    grad.addColorStop(0, "#373a5e")
-    grad.addColorStop(0.55, "#191b2c")
-    grad.addColorStop(1, "#0d0e18")
-    ctx.fillStyle = grad
+    ctx.fillStyle = "#191b2c"
     ctx.fillRect(0, 0, width, height)
   }
 
@@ -102,10 +91,7 @@ export function createPortfolioScreenTexture(
 
     // macOS 27 Transparent Menu Bar over wallpaper
     const barH = Math.round(height * 0.0455)
-    const barGrad = ctx.createLinearGradient(0, 0, 0, barH)
-    barGrad.addColorStop(0, "rgba(18, 19, 24, 0.36)")
-    barGrad.addColorStop(1, "rgba(18, 19, 24, 0.14)")
-    ctx.fillStyle = barGrad
+    ctx.fillStyle = "rgba(18, 19, 24, 0.30)"
     ctx.fillRect(0, 0, width, barH)
 
     // Apple glyph silhouette in menu bar

@@ -32,15 +32,11 @@ function determineInitialStage(
 }
 
 export default function App() {
-  const [bootState] = useState<{
-    loaded: PersistedOsState
-    isFirstVisit: boolean
-  }>(() => {
+  const [persisted, setPersisted] = useState<PersistedOsState>(() => {
     const loaded = loadPersistedState()
-    const isFirstVisit = !loaded.hasVisited
     if (
       typeof window !== "undefined" &&
-      isFirstVisit &&
+      !loaded.hasVisited &&
       determineInitialStage(
         loaded,
         loaded.reducedMotionOverride ?? prefersSystemReducedMotion(),
@@ -48,11 +44,10 @@ export default function App() {
     ) {
       const next = { ...loaded, hasVisited: true }
       savePersistedState(next)
-      return { loaded: next, isFirstVisit: true }
+      return next
     }
-    return { loaded, isFirstVisit }
+    return loaded
   })
-  const [persisted, setPersisted] = useState<PersistedOsState>(bootState.loaded)
   const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(() =>
     prefersSystemReducedMotion(),
   )
@@ -192,7 +187,6 @@ export default function App() {
       <PortfolioDesktop
         interactive={stage === "inside"}
         persisted={persisted}
-        isFirstVisit={bootState.isFirstVisit}
         effectiveReducedMotion={effectiveReducedMotion}
         onUpdatePersisted={updatePersisted}
         onReplayIntro={handleReplayIntro}

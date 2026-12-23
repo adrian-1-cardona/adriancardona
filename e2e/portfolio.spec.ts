@@ -104,12 +104,24 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
     expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
 
-    // Wait for coordinated entrance animation to finish, then confirm zero overlap
-    await page.waitForTimeout(600)
+    // Wait for coordinated pop-in + load-bar sequence to finish, then confirm zero overlap
+    await expect(about).not.toHaveClass(/workspace-enter/)
     const boxes = await Promise.all(
       [about, exp, resume, browser].map(async (w) => (await w.boundingBox())!),
     )
     await assertNoOverlap(boxes)
+
+    // No green status dot in About Adrian and zero CSS gradients on the desktop
+    await expect(about.locator(".status-dot")).toHaveCount(0)
+    const gradientCount = await page.evaluate(() => {
+      let found = 0
+      for (const el of document.querySelectorAll("*")) {
+        const bg = getComputedStyle(el).backgroundImage
+        if (bg && bg.includes("gradient(")) found++
+      }
+      return found
+    })
+    expect(gradientCount).toBe(0)
 
     // Zero upward or external arrows in the UI labels
     await expect(
@@ -197,7 +209,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
 
     const win = page.getByRole("region", { name: "About Adrian window" })
     await expect(win).toHaveClass(/focused/)
-    // Returning visitors do not replay the coordinated startup stagger animation
+    // Wait for the fresh four-window launch pop-in to settle before measuring geometry
     await expect(win).not.toHaveClass(/workspace-enter/)
     const initialBox = (await win.boundingBox())!
 
@@ -261,14 +273,15 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
 
     // Reload persists resized width
     await page.reload()
-    const persistedBox = (await page
-      .getByRole("region", { name: "About Adrian window" })
-      .boundingBox())!
+    const reloadedWin = page.getByRole("region", { name: "About Adrian window" })
+    await expect(reloadedWin).not.toHaveClass(/workspace-enter/)
+    const persistedBox = (await reloadedWin.boundingBox())!
     expect(persistedBox.width).toBeGreaterThan(initialBox.width + 15)
 
     // Reset Workspace restores default four-window layout
     await page.getByRole("button", { name: "Window", exact: true }).click()
     await page.getByRole("menuitem", { name: "Reset Workspace" }).click()
+    await expect(win).not.toHaveClass(/workspace-enter/)
     await expect
       .poll(async () =>
         Math.abs((await win.boundingBox())!.width - initialBox.width),

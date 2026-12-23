@@ -746,6 +746,9 @@ export default function PortfolioWindow({
               Open
             </a>
             <h1 className="sr-only">{currentTabMeta.toolbarTitle}</h1>
+            {isStaggering && (
+              <span className="window-load-bar" aria-hidden="true" />
+            )}
           </div>
         ) : (
           <div
@@ -891,6 +894,9 @@ export default function PortfolioWindow({
                 />
               </label>
             </div>
+            {isStaggering && (
+              <span className="window-load-bar" aria-hidden="true" />
+            )}
           </div>
         )}
 
