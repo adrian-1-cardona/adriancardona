@@ -11,11 +11,11 @@ import MenuBar from "@/components/portfolio/MenuBar"
 import PortfolioWindow from "@/components/portfolio/PortfolioWindow"
 import SpotlightModal from "@/components/portfolio/SpotlightModal"
 import {
+  ALL_WINDOW_METAS,
   ASSETS,
-  PORTFOLIO_TABS,
   type AboutSubView,
   type SkillGroupId,
-  type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
 import {
   ENVIRONMENT_PRESETS,
@@ -30,12 +30,15 @@ import {
   type GitHubActivityResult,
 } from "@/lib/github"
 import {
-  STARTUP_WINDOWS,
   clampWindowGeometry,
   defaultWindowGeometry,
   type PersistedOsState,
   type WindowGeometry,
 } from "@/lib/persistence"
+import {
+  STARTUP_STAGGER_MS,
+  computeWorkspaceLayout,
+} from "@/lib/workspaceLayout"
 import {
   buildAbsoluteShareUrl,
   buildUrlForRoute,
@@ -48,6 +51,7 @@ import type { SearchNavigatePayload } from "@/lib/search"
 interface PortfolioDesktopProps {
   interactive: boolean
   persisted: PersistedOsState
+  isFirstVisit?: boolean
   effectiveReducedMotion: boolean
   onUpdatePersisted: (
     updater: Partial<PersistedOsState> | ((
@@ -72,13 +76,15 @@ function routesEqual(a: AppRouteState, b: AppRouteState): boolean {
     (a.aboutSubView ?? "overview") === (b.aboutSubView ?? "overview") &&
     (a.projectId ?? null) === (b.projectId ?? null) &&
     (a.experienceId ?? null) === (b.experienceId ?? null) &&
-    (a.skillGroup ?? null) === (b.skillGroup ?? null)
+    (a.skillGroup ?? null) === (b.skillGroup ?? null) &&
+    (a.browserUrl ?? null) === (b.browserUrl ?? null)
   )
 }
 
 export default function PortfolioDesktop({
   interactive,
   persisted,
+  isFirstVisit = false,
   effectiveReducedMotion,
   onUpdatePersisted,
   onReplayIntro,
@@ -110,19 +116,80 @@ export default function PortfolioDesktop({
   const historyIndex = historyState.index
   const currentRoute = routeHistory[historyIndex] ?? initialRoute
 
-  // One window per section, like one window per macOS app
-  const [windows, setWindows] = useState<Record<TabId, WindowStatus>>(() => {
-    const open = new Set<TabId>([...STARTUP_WINDOWS, initialRoute.tab])
+  const initialLayout = useMemo(() => {
+    const w = typeof window !== "undefined" ? window.innerWidth : 1440
+    const h = typeof window !== "undefined" ? window.innerHeight : 900
+    return computeWorkspaceLayout(w, h)
+  }, [])
+
+  const hasExplicitRoute = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      parseRouteFromUrl(window.location) !== null,
+    [],
+  )
+
+  const isFirstWorkspaceVisit = useMemo(
+    () => isFirstVisit && !persisted.openWindows && !hasExplicitRoute,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
+  const [playStartupStagger, setPlayStartupStagger] = useState(
+    () =>
+      isFirstWorkspaceVisit &&
+      !effectiveReducedMotion &&
+      initialLayout.mode === "four-up",
+  )
+
+  useEffect(() => {
+    if (!playStartupStagger) return
+    const id = window.setTimeout(() => setPlayStartupStagger(false), 620)
+    return () => window.clearTimeout(id)
+  }, [playStartupStagger])
+
+  // One window per application; restore saved workspace on returning visits, otherwise open adaptive default
+  const [windows, setWindows] = useState<Record<WindowId, WindowStatus>>(() => {
+    const hasSaved = Array.isArray(persisted.openWindows)
+    const openSet = new Set<WindowId>(
+      hasSaved ? persisted.openWindows : initialLayout.openWindows,
+    )
+    const minSet = new Set<WindowId>(
+      hasSaved ? (persisted.minimizedWindows ?? []) : [],
+    )
+    if (hasExplicitRoute || !hasSaved) {
+      openSet.add(initialRoute.tab)
+      minSet.delete(initialRoute.tab)
+    }
     return Object.fromEntries(
-      PORTFOLIO_TABS.map((t) => [t.id, { open: open.has(t.id), minimized: false }]),
-    ) as Record<TabId, WindowStatus>
+      ALL_WINDOW_METAS.map((t) => [
+        t.id,
+        { open: openSet.has(t.id), minimized: openSet.has(t.id) && minSet.has(t.id) },
+      ]),
+    ) as Record<WindowId, WindowStatus>
   })
-  // Stacking order, frontmost last; About starts in front of the tiles
-  const [zOrder, setZOrder] = useState<TabId[]>(() => {
-    const order: TabId[] = [...STARTUP_WINDOWS.filter((t) => t !== "about"), "about"]
-    return [...order.filter((t) => t !== initialRoute.tab), initialRoute.tab]
+  // Stacking order, frontmost last
+  const [zOrder, setZOrder] = useState<WindowId[]>(() => {
+    const hasSavedZ = Array.isArray(persisted.zOrder) && persisted.zOrder.length > 0
+    const base = hasSavedZ ? persisted.zOrder! : initialLayout.zOrder
+    const missing = ALL_WINDOW_METAS.map((m) => m.id).filter(
+      (id) => !base.includes(id),
+    )
+    const merged = [...missing, ...base]
+    if (hasExplicitRoute || !hasSavedZ) {
+      return [...merged.filter((id) => id !== initialRoute.tab), initialRoute.tab]
+    }
+    return merged
   })
   const [windowFocused, setWindowFocused] = useState(true)
+  const windowsRef = useRef(windows)
+  const zOrderRef = useRef(zOrder)
+  useEffect(() => {
+    windowsRef.current = windows
+  }, [windows])
+  useEffect(() => {
+    zOrderRef.current = zOrder
+  }, [zOrder])
   const frontTab =
     [...zOrder].reverse().find((t) => windows[t].open && !windows[t].minimized) ??
     null
@@ -145,10 +212,10 @@ export default function PortfolioDesktop({
 
   const screenRef = useRef<HTMLDivElement>(null)
   const preOverviewFocusRef = useRef<HTMLElement | null>(null)
-  const visibleWindowsRef = useRef<TabId[]>([])
+  const visibleWindowsRef = useRef<WindowId[]>([])
   const visibleWindows = useMemo(
     () =>
-      PORTFOLIO_TABS.filter(
+      ALL_WINDOW_METAS.filter(
         ({ id }) => windows[id].open && !windows[id].minimized,
       ).map(({ id }) => id),
     [windows],
@@ -156,6 +223,27 @@ export default function PortfolioDesktop({
   useEffect(() => {
     visibleWindowsRef.current = visibleWindows
   }, [visibleWindows])
+
+  // Persist open/minimized window set and stacking order for returning visits
+  const persistWorkspace = useCallback(
+    (
+      nextWindows: Record<WindowId, WindowStatus>,
+      nextZOrder: WindowId[],
+    ) => {
+      const openWindows = ALL_WINDOW_METAS.filter(
+        ({ id }) => nextWindows[id].open,
+      ).map(({ id }) => id)
+      const minimizedWindows = ALL_WINDOW_METAS.filter(
+        ({ id }) => nextWindows[id].open && nextWindows[id].minimized,
+      ).map(({ id }) => id)
+      onUpdatePersisted({
+        openWindows,
+        minimizedWindows,
+        zOrder: nextZOrder,
+      })
+    },
+    [onUpdatePersisted],
+  )
   const parallaxRef = useRef<{
     targetX: number
     targetY: number
@@ -491,29 +579,55 @@ export default function PortfolioDesktop({
     return () => window.removeEventListener("resize", onResize)
   }, [onUpdatePersisted])
 
-  const showWindow = useCallback((tab: TabId) => {
-    preOverviewFocusRef.current = null
-    setMissionControl(null)
-    setWindows((prev) => ({ ...prev, [tab]: { open: true, minimized: false } }))
-    setZOrder((prev) => [...prev.filter((t) => t !== tab), tab])
-    setWindowFocused(true)
-    depthRef.current.easeBack?.()
-  }, [])
+  const showWindow = useCallback(
+    (tab: WindowId) => {
+      preOverviewFocusRef.current = null
+      setMissionControl(null)
+      setPlayStartupStagger(false)
+      const nextWindows = {
+        ...windowsRef.current,
+        [tab]: { open: true, minimized: false },
+      }
+      const nextZ = [...zOrderRef.current.filter((t) => t !== tab), tab]
+      windowsRef.current = nextWindows
+      zOrderRef.current = nextZ
+      setWindows(nextWindows)
+      setZOrder(nextZ)
+      setWindowFocused(true)
+      depthRef.current.easeBack?.()
+      persistWorkspace(nextWindows, nextZ)
+    },
+    [persistWorkspace],
+  )
 
-  const minimizeWindow = useCallback((tab: TabId) => {
-    setWindows((prev) => ({ ...prev, [tab]: { ...prev[tab], minimized: true } }))
-  }, [])
+  const minimizeWindow = useCallback(
+    (tab: WindowId) => {
+      const prev = windowsRef.current
+      const nextWindows = { ...prev, [tab]: { ...prev[tab], minimized: true } }
+      windowsRef.current = nextWindows
+      setWindows(nextWindows)
+      persistWorkspace(nextWindows, zOrderRef.current)
+    },
+    [persistWorkspace],
+  )
 
-  const closeWindow = useCallback((tab: TabId) => {
-    setWindows((prev) => ({ ...prev, [tab]: { open: false, minimized: false } }))
-  }, [])
+  const closeWindow = useCallback(
+    (tab: WindowId) => {
+      const prev = windowsRef.current
+      const nextWindows = { ...prev, [tab]: { open: false, minimized: false } }
+      windowsRef.current = nextWindows
+      setWindows(nextWindows)
+      persistWorkspace(nextWindows, zOrderRef.current)
+    },
+    [persistWorkspace],
+  )
 
-  const geometryFor = (tab: TabId): WindowGeometry =>
+  const geometryFor = (tab: WindowId): WindowGeometry =>
     persisted.windowGeometries[tab] ??
     clampWindowGeometry(defaultWindowGeometry(tab))
 
   const setGeometry = useCallback(
-    (tab: TabId, update: (prev: WindowGeometry) => WindowGeometry) => {
+    (tab: WindowId, update: (prev: WindowGeometry) => WindowGeometry) => {
       onUpdatePersisted((prev) => {
         const current =
           prev.windowGeometries[tab] ??
@@ -528,19 +642,52 @@ export default function PortfolioDesktop({
   )
 
   const handleChangeGeometry = useCallback(
-    (tab: TabId, next: WindowGeometry) => {
+    (tab: WindowId, next: WindowGeometry) => {
       setGeometry(tab, () => next)
     },
     [setGeometry],
   )
 
   const toggleMaximize = useCallback(
-    (tab: TabId) => setGeometry(tab, (g) => ({ ...g, maximized: !g.maximized })),
+    (tab: WindowId) => setGeometry(tab, (g) => ({ ...g, maximized: !g.maximized })),
     [setGeometry],
   )
 
+  const resetWorkspace = useCallback(() => {
+    const w = typeof window !== "undefined" ? window.innerWidth : 1440
+    const h = typeof window !== "undefined" ? window.innerHeight : 900
+    const layout = computeWorkspaceLayout(w, h)
+    const openSet = new Set<WindowId>(layout.openWindows)
+    const nextWindows = Object.fromEntries(
+      ALL_WINDOW_METAS.map((m) => [
+        m.id,
+        { open: openSet.has(m.id), minimized: false },
+      ]),
+    ) as Record<WindowId, WindowStatus>
+    const fullZ = [
+      ...ALL_WINDOW_METAS.map((m) => m.id).filter(
+        (id) => !layout.zOrder.includes(id),
+      ),
+      ...layout.zOrder,
+    ]
+    setMissionControl(null)
+    setPlayStartupStagger(false)
+    windowsRef.current = nextWindows
+    zOrderRef.current = fullZ
+    setWindows(nextWindows)
+    setZOrder(fullZ)
+    setWindowFocused(true)
+    onUpdatePersisted({
+      openWindows: layout.openWindows,
+      minimizedWindows: [],
+      zOrder: fullZ,
+      windowGeometries: layout.geometries,
+    })
+    notify("Workspace reset to default layout")
+  }, [notify, onUpdatePersisted])
+
   // Most recent route shown in a section's window, so each window keeps its own place
-  const routeFor = (tab: TabId): AppRouteState =>
+  const routeFor = (tab: WindowId): AppRouteState =>
     routeHistory
       .slice(0, historyIndex + 1)
       .reverse()
@@ -592,7 +739,7 @@ export default function PortfolioDesktop({
   )
 
   const selectTab = useCallback(
-    (tab: TabId) => {
+    (tab: WindowId) => {
       commitRoute({
         tab,
         aboutSubView: tab === "about" ? "overview" : undefined,
@@ -603,7 +750,7 @@ export default function PortfolioDesktop({
   )
 
   // Like clicking an app in the macOS Dock: bring its window forward where it was left
-  const openApp = (tab: TabId) => commitRoute(routeFor(tab))
+  const openApp = (tab: WindowId) => commitRoute(routeFor(tab))
 
   // Menu bar actions apply to the frontmost window
   const menuTab = frontTab ?? currentRoute.tab
@@ -718,9 +865,9 @@ export default function PortfolioDesktop({
         !e.ctrlKey &&
         !e.altKey &&
         e.key >= "1" &&
-        e.key <= "5"
+        e.key <= "6"
       ) {
-        const tab = PORTFOLIO_TABS[Number(e.key) - 1]
+        const tab = ALL_WINDOW_METAS[Number(e.key) - 1]
         if (tab) selectTab(tab.id)
       }
     }
@@ -730,7 +877,7 @@ export default function PortfolioDesktop({
 
   const overviewTransforms = useMemo(() => {
     if (!missionControl) return {}
-    const items = PORTFOLIO_TABS.filter(
+    const items = ALL_WINDOW_METAS.filter(
       ({ id }) => windows[id].open && !windows[id].minimized,
     ).map(({ id }) => ({
       id,
@@ -811,6 +958,7 @@ export default function PortfolioDesktop({
             )
             showWindow(menuTab)
           }}
+          onResetWorkspace={resetWorkspace}
           onOpenMissionControl={enterMissionControl}
           onOpenSpotlight={() => setSpotlightOpen(true)}
           onCopyShareUrl={() => copyShareUrl()}
@@ -819,7 +967,7 @@ export default function PortfolioDesktop({
           onNotify={notify}
         />
 
-        {PORTFOLIO_TABS.map(({ id: tab }) => {
+        {ALL_WINDOW_METAS.map(({ id: tab }) => {
           const route = routeFor(tab)
           return (
             <PortfolioWindow
@@ -829,11 +977,15 @@ export default function PortfolioDesktop({
               selectedProjectId={route.projectId ?? null}
               selectedExperienceId={route.experienceId ?? null}
               selectedSkillGroup={route.skillGroup ?? null}
+              browserUrl={tab === "browser" ? route.browserUrl : undefined}
               windowOpen={windows[tab].open}
               windowMinimized={windows[tab].minimized}
               windowFocused={windowFocused && frontTab === tab}
               isFront={frontTab === tab}
               zIndex={12 + zOrder.indexOf(tab)}
+              startupDelayMs={
+                playStartupStagger ? (STARTUP_STAGGER_MS[tab] ?? null) : null
+              }
               overviewTransform={overviewTransforms[tab] ?? null}
               sidebarCollapsed={persisted.sidebarCollapsed}
               geometry={geometryFor(tab)}
@@ -907,6 +1059,12 @@ export default function PortfolioDesktop({
                 commitRoute({
                   tab: "skills",
                   skillGroup,
+                })
+              }
+              onChangeBrowserUrl={(browserUrl: string) =>
+                commitRoute({
+                  tab: "browser",
+                  browserUrl,
                 })
               }
               onCopyShareUrl={copyShareUrl}

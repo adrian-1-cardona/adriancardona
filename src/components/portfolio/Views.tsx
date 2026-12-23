@@ -9,13 +9,14 @@ import {
   type AboutSubView,
   type SkillGroupId,
   type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
 import { formatRelativeRepoDate, type GitHubActivityResult } from "@/lib/github"
 
 interface AboutViewProps {
   subView: AboutSubView
   onChangeSubView: (next: AboutSubView) => void
-  onNavigateTab: (tab: TabId, projectId?: string) => void
+  onNavigateTab: (tab: WindowId, projectId?: string) => void
 }
 
 export function AboutView({
@@ -57,14 +58,13 @@ export function AboutView({
                 >
                   GitHub
                 </a>
-                <a
-                  href={ABOUT_COPY.profileDetail.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
                   className="about-inline-link"
+                  onClick={() => onNavigateTab("browser")}
                 >
                   LinkedIn
-                </a>
+                </button>
                 <a href={ASSETS.emailHref} className="about-inline-link">
                   Email
                 </a>
@@ -76,7 +76,6 @@ export function AboutView({
                     onClick={() => onNavigateTab("projects", "gitex")}
                   >
                     <span>Gitex</span>
-                    <SystemIcon name="chevron.right" size={11} />
                   </button>
                   <button
                     type="button"
@@ -84,7 +83,6 @@ export function AboutView({
                     onClick={() => onNavigateTab("projects", "guppty")}
                   >
                     <span>Guppty</span>
-                    <SystemIcon name="chevron.right" size={11} />
                   </button>
                 </span>
               </div>
@@ -96,11 +94,9 @@ export function AboutView({
             >
               <button type="button" onClick={() => onChangeSubView("profile")}>
                 <span>Contact &amp; Links</span>
-                <SystemIcon name="chevron.right" size={12} />
               </button>
               <button type="button" onClick={() => onChangeSubView("education")}>
                 <span>Education</span>
-                <SystemIcon name="chevron.right" size={12} />
               </button>
             </nav>
           </div>
@@ -629,9 +625,6 @@ export function SkillsView({
                 />
                 <strong>{group.title}</strong>
                 <span>{group.summary}</span>
-                <span className="row-chevron" aria-hidden="true">
-                  <SystemIcon name="chevron.right" size={12} />
-                </span>
               </button>
             ))}
           </div>
@@ -669,7 +662,6 @@ export function SkillsView({
                 <span>{item.context}</span>
                 <span className="settings-detail-dest">
                   {SKILL_TARGET_LABELS[item.targetTab]}
-                  <SystemIcon name="chevron.right" size={11} />
                 </span>
               </button>
             ))}

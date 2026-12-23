@@ -713,10 +713,22 @@ button {
   animation: mac-window-open 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.mac-window.workspace-enter {
+  animation: workspace-window-in 0.26s cubic-bezier(0.22, 1, 0.36, 1)
+    var(--enter-delay, 0ms) both;
+}
+
 @keyframes mac-window-open {
   from {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.96);
+  }
+}
+
+@keyframes workspace-window-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.975);
   }
 }
 
@@ -2095,7 +2107,7 @@ button {
 }
 
 .calendar-native-header > div span {
-  color: #8e8e93;
+  color: #a8a8b0;
   margin-top: 2px;
   font: 400 11px / 1.2 var(--os-font-regular);
 }
@@ -2535,7 +2547,7 @@ button {
 }
 
 .pages-document-bar {
-  color: #8e8e93;
+  color: #a8a8b0;
   background: #2c2c2e;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -2580,6 +2592,530 @@ button {
   width: min(88%, 720px);
   height: max-content;
   display: block;
+}
+
+/* Narrow windows (such as 4-up tiles) tune spacing so content stays crisp without clipping */
+@container mac-window (width < 520px) {
+  .hello-panel {
+    align-items: flex-start;
+    padding: 10px 14px;
+  }
+
+  .about-overview {
+    padding: 6px 6px 10px;
+  }
+
+  .about-hero {
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+
+  .about-hero-name {
+    font-size: clamp(22px, 6cqi, 30px);
+  }
+
+  .about-hero-role {
+    font-size: 12.6px;
+    margin-top: 3px;
+  }
+
+  .about-status-line {
+    font-size: 11px;
+    margin-top: 5px;
+  }
+
+  .about-intro-lead {
+    font-size: 12px;
+    line-height: 1.44;
+    margin-top: 9px;
+  }
+
+  .about-quick-links {
+    gap: 5px 6px;
+    margin-top: 10px;
+  }
+
+  .about-inline-link {
+    min-height: 27px;
+    padding: 4px 10px;
+    font-size: 11.4px;
+  }
+
+  .about-work-group {
+    gap: 4px 12px;
+  }
+
+  .about-work-link {
+    min-height: 26px;
+    padding: 3px 10px 3px 0;
+    font-size: 11.4px;
+  }
+
+  .about-detail-links {
+    gap: 2px 16px;
+  }
+
+  .about-detail-links button {
+    font-size: 11.4px;
+    padding: 2px 0;
+  }
+
+  .experience-panel {
+    padding: 0 14px 10px;
+  }
+
+  .calendar-native-header {
+    min-height: 46px;
+    margin-inline: -14px;
+    padding: 8px 14px;
+  }
+
+  .calendar-event {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 0;
+  }
+
+  .calendar-event-date strong {
+    font-size: 20px;
+  }
+
+  .calendar-event-card {
+    padding: 10px 12px;
+  }
+
+  .calendar-event-card > strong {
+    white-space: normal;
+  }
+
+  .resume-panel {
+    background: #1e1e1e;
+    padding: 8px 10px 10px;
+  }
+
+  .pages-document-bar {
+    margin: -8px -10px 10px;
+    padding: 7px 12px;
+  }
+
+  .resume-document img {
+    width: 96% !important;
+  }
+}
+
+/* ============================================================================
+   Integrated Safari-Inspired Browser Window
+   ============================================================================ */
+
+.browser-toolbar {
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.browser-toolbar-leading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.browser-nav-group button {
+  width: 24px;
+  height: 24px;
+}
+
+.browser-refresh-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: #e4e4ec;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s;
+}
+
+.browser-refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.browser-address-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.browser-address-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e8e8f0;
+  text-align: center;
+  font: 500 12px / 1 var(--os-font-medium);
+  transition: background 0.14s, border-color 0.14s, text-align 0.1s;
+}
+
+.browser-address-input:focus {
+  outline: 2px solid #0a84ff;
+  outline-offset: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  text-align: left;
+}
+
+.browser-toolbar-open {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4ec;
+  font: 510 11.5px / 1.1 var(--os-font-medium);
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.browser-toolbar-open:hover,
+.browser-toolbar-open:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.browser-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1d1d20;
+  overflow: auto;
+}
+
+.browser-loading-fallback {
+  align-items: center;
+  justify-content: center;
+  color: #9e9ea9;
+  font-size: 13px;
+}
+
+.browser-error-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(255, 69, 58, 0.14);
+  border-bottom: 1px solid rgba(255, 69, 58, 0.34);
+  color: #ffd0cc;
+  font: 500 12px / 1.3 var(--os-font-medium);
+}
+
+.browser-error-bar button {
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.linkedin-preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.linkedin-banner {
+  position: relative;
+  flex: 0 1 74px;
+  min-height: 46px;
+  background: #2f4257;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 10px 16px;
+}
+
+.linkedin-preview-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(16, 18, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e6ef;
+  font: 510 10.5px / 1.1 var(--os-font-medium);
+}
+
+.linkedin-card-body {
+  position: relative;
+  flex: 1 0 auto;
+  padding: 0 22px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.linkedin-avatar {
+  width: 58px;
+  height: 58px;
+  margin-top: -29px;
+  border-radius: 50%;
+  background: #4e5664;
+  border: 4px solid #1d1d20;
+  color: #f5f5f7;
+  display: grid;
+  place-items: center;
+  font: 700 20px / 1 var(--os-font-bold);
+  letter-spacing: -0.02em;
+}
+
+.linkedin-identity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 8px;
+}
+
+.linkedin-identity h2 {
+  margin: 0;
+  color: #f5f5f7;
+  font: 700 clamp(19px, 1.9vw, 25px) / 1.12 var(--os-font-bold);
+  letter-spacing: -0.025em;
+}
+
+.linkedin-headline {
+  margin: 3px 0 0;
+  color: #c9c9d4;
+  font: 500 13px / 1.28 var(--os-font-medium);
+}
+
+.linkedin-meta {
+  margin: 2px 0 0;
+  color: #9696a2;
+  font: 400 11.6px / 1.28 var(--os-font-regular);
+}
+
+.linkedin-note {
+  margin: 8px 0 0;
+  color: #9a9aa6;
+  max-width: 66ch;
+  font: 400 11.5px / 1.4 var(--os-font-regular);
+}
+
+.linkedin-footer {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.browser-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 16px;
+  border-radius: 8px;
+  background: #006bd6;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font: 590 12.5px / 1.1 var(--os-font-semibold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.browser-primary-btn:hover,
+.browser-primary-btn:focus-visible {
+  background: #0a78e6;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.browser-bookmarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.browser-bookmark-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #c8c8d4;
+  font: 500 11.5px / 1.1 var(--os-font-medium);
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.browser-bookmark-btn:hover,
+.browser-bookmark-btn:focus-visible,
+.browser-bookmark-btn.active {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.browser-embed-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.browser-embed-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #252529;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #a4a4b0;
+  font: 500 11px / 1.2 var(--os-font-medium);
+}
+
+.browser-embed-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.browser-inline-open {
+  color: #6ab5ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: 590 11px / 1.1 var(--os-font-semibold);
+}
+
+.browser-iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 220px;
+  border: 0;
+  background: #ffffff;
+}
+
+.browser-fallback {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.browser-fallback-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.browser-notice-center {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.browser-fallback-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.browser-fallback h2 {
+  margin: 0;
+  color: #f5f5f7;
+  font: 700 18px / 1.2 var(--os-font-bold);
+}
+
+.browser-fallback p {
+  margin: 4px 0 0;
+  color: #a6a6b2;
+  max-width: 58ch;
+  font: 400 12.5px / 1.48 var(--os-font-regular);
+}
+
+.browser-snapshot-frame {
+  margin: 0;
+  max-width: 520px;
+  max-height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #131417;
+}
+
+.browser-snapshot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+@container mac-window (width >= 640px) {
+  .browser-fallback-split {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.92fr) minmax(300px, 1.08fr);
+    align-items: center;
+    gap: 16px 24px;
+    overflow: hidden;
+  }
+
+  .browser-fallback-split .browser-fallback-copy {
+    height: 100%;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+
+  .browser-fallback-split .browser-snapshot-frame {
+    justify-self: end;
+    width: 100%;
+    max-width: 440px;
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .browser-fallback-split .browser-snapshot-frame img {
+    max-height: clamp(190px, 28vh, 275px);
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+}
+
+.browser-self-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (width <= 720px) {
+  .browser-toolbar-leading .window-controls,
+  .browser-nav-group {
+    display: none;
+  }
+
+  .browser-toolbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .linkedin-banner {
+    flex-basis: 64px;
+  }
+
+  .linkedin-card-body {
+    padding: 0 16px 16px;
+  }
 }
 
 /* ============================================================================

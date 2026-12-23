@@ -7,15 +7,16 @@ import {
   SKILL_GROUPS,
   type AboutSubView,
   type SkillGroupId,
-  type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
 
 export interface SearchNavigatePayload {
-  tab: TabId
+  tab: WindowId
   aboutSubView?: AboutSubView
   projectId?: string
   experienceId?: string
   skillGroup?: SkillGroupId | null
+  browserUrl?: string
 }
 
 export interface SearchEntry {
@@ -187,18 +188,23 @@ export function buildSearchIndex(): SearchEntry[] {
     },
     {
       id: "link-linkedin",
-      title: "LinkedIn Profile",
+      title: "LinkedIn — Browser",
       subtitle: ABOUT_COPY.profileDetail.linkedinUrl,
-      badge: "Link",
+      badge: "App",
       keywords: [
         "linkedin",
+        "browser",
+        "safari",
         "adrian cardona",
         "profile",
         "recruiter",
         "network",
       ],
-      actionType: "external",
-      href: ABOUT_COPY.profileDetail.linkedinUrl,
+      actionType: "navigate",
+      payload: {
+        tab: "browser",
+        browserUrl: ABOUT_COPY.profileDetail.linkedinUrl,
+      },
     },
     {
       id: "action-resume-pdf",

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
   ABOUT_COPY,
+  ALL_WINDOW_METAS,
   ASSETS,
-  PORTFOLIO_TABS,
-  type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
 import {
   ENVIRONMENT_PRESETS,
@@ -33,7 +33,7 @@ const WALLPAPER_OPTIONS: { id: WallpaperMode, label: string }[] = [
 ]
 
 interface MenuBarProps {
-  activeTab: TabId
+  activeTab: WindowId
   windowOpen: boolean
   windowMinimized: boolean
   hasVisibleWindows: boolean
@@ -47,12 +47,13 @@ interface MenuBarProps {
   onChangeWallpaperMode: (mode: WallpaperMode) => void
   onToggleReducedMotion: () => void
   onChangeStartupMode: (mode: StartupMode) => void
-  onSelectTab: (tab: TabId) => void
+  onSelectTab: (tab: WindowId) => void
   onOpenWindow: () => void
   onCloseWindow: () => void
   onMinimizeWindow: () => void
   onToggleMaximize: () => void
   onCenterWindow: () => void
+  onResetWorkspace: () => void
   onOpenMissionControl: () => void
   onOpenSpotlight: () => void
   onCopyShareUrl: () => void
@@ -102,6 +103,7 @@ export default function MenuBar({
   onMinimizeWindow,
   onToggleMaximize,
   onCenterWindow,
+  onResetWorkspace,
   onOpenMissionControl,
   onOpenSpotlight,
   onCopyShareUrl,
@@ -119,7 +121,7 @@ export default function MenuBar({
   const menuPopupRef = useRef<HTMLDivElement>(null)
 
   const currentTabMeta =
-    PORTFOLIO_TABS.find((t) => t.id === activeTab) ?? PORTFOLIO_TABS[0]
+    ALL_WINDOW_METAS.find((t) => t.id === activeTab) ?? ALL_WINDOW_METAS[0]
 
   useEffect(() => {
     let timerId: number | null = null
@@ -286,7 +288,7 @@ export default function MenuBar({
           type="button"
           className="menu-tray-btn"
           aria-label="Spotlight Search (Command+K)"
-          title="Spotlight Search (⌘K)"
+          title="Spotlight Search (Cmd+K)"
           onClick={() => {
             setActiveMenu(null)
             onOpenSpotlight()
@@ -474,7 +476,7 @@ export default function MenuBar({
 
           {activeMenu === "go" && (
             <>
-              {PORTFOLIO_TABS.map((tab, idx) => (
+              {ALL_WINDOW_METAS.map((tab, idx) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -484,7 +486,7 @@ export default function MenuBar({
                     onSelectTab(tab.id)
                   }}
                 >
-                  <span>{tab.sidebarLabel}</span>
+                  <span>{tab.id === "browser" ? tab.toolbarTitle : tab.sidebarLabel}</span>
                   <small className="menu-shortcut">{idx + 1}</small>
                 </button>
               ))}
@@ -498,7 +500,7 @@ export default function MenuBar({
                 }}
               >
                 <span>Spotlight Search</span>
-                <small className="menu-shortcut">⌘K</small>
+                <small className="menu-shortcut">Cmd+K</small>
               </button>
             </>
           )}
@@ -537,6 +539,16 @@ export default function MenuBar({
               >
                 Reset Window Position
               </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setActiveMenu(null)
+                  onResetWorkspace()
+                }}
+              >
+                Reset Workspace
+              </button>
               <span className="dock-menu-separator" />
               <button
                 type="button"
@@ -548,7 +560,7 @@ export default function MenuBar({
                 }}
               >
                 <span>Mission Control</span>
-                <small className="menu-shortcut">^↑</small>
+                <small className="menu-shortcut">Ctrl+Up</small>
               </button>
               {(!windowOpen || windowMinimized) && (
                 <button
@@ -575,7 +587,7 @@ export default function MenuBar({
                   onOpenSpotlight()
                 }}
               >
-                Search Portfolio (⌘K)
+                Search Portfolio (Cmd+K)
               </button>
               <button
                 type="button"

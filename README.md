@@ -1,6 +1,6 @@
 # PortfolioOS — Adrian Cardona
 
-Source for [adriancardona.tech](https://adriancardona.tech), my software engineering portfolio. It is presented as a small macOS-style desktop: each section (About, Experience, Projects, Skills, Resume) is a window you can open, move, resize, minimize, and arrange.
+Source for [adriancardona.tech](https://adriancardona.tech), my software engineering portfolio. It is presented as a small macOS-style desktop: each section (About, Experience, Projects, Skills, Resume) and an integrated Safari-inspired browser (`LinkedIn — Browser`) is a window you can open, move, resize, minimize, and arrange.
 
 Built with React 19, TypeScript, Vite 8, and Tailwind CSS v4. Three.js and GSAP are used only for the optional 3D intro, which is loaded on demand.
 
@@ -8,16 +8,19 @@ Built with React 19, TypeScript, Vite 8, and Tailwind CSS v4. Three.js and GSAP 
 
 ```
 src/
-  App.tsx                     Boot flow: optional 3D intro, then the desktop
+  App.tsx                     Boot flow: optional 3D intro, first-visit flag, desktop mount
   components/
     PortfolioDesktop.tsx      Window state, z-order, routing, Mission Control, global shortcuts
     MacBookCanvas.tsx         Lazy-loaded Three.js intro (separate chunk)
     portfolio/
-      PortfolioWindow.tsx     One window: drag, 8-edge resize, maximize, minimize, toolbar search
+      PortfolioWindow.tsx     One window: drag, 8-edge resize, maximize, minimize, toolbars
+      BrowserContent.tsx      Lazy-loaded Safari-style browser body and local previews
       Views.tsx               Section content (About, Experience, Projects, Skills, Resume)
       MacDock.tsx, MenuBar.tsx, SpotlightModal.tsx
-  data/portfolioOsData.ts     All professional content in one typed module
+  data/portfolioOsData.ts     All professional content and window metadata in one typed module
   lib/
+    workspaceLayout.ts        Deterministic adaptive startup layout (4-up, compact, mobile)
+    browser.ts                URL validation, target classification, embed allowlist
     persistence.ts            Versioned, validated localStorage state
     routing.ts                URL <-> route state (shareable links, Back/Forward)
     search.ts                 Spotlight index and ranking
@@ -26,17 +29,35 @@ src/
     environment.ts            Time-of-day wallpaper and window tint presets
 ```
 
-### Window management
+### Window management and default workspace
 
-Each section has exactly one window, like one window per macOS app. `PortfolioDesktop` owns three pieces of state:
+Each application has exactly one window (`WindowId = TabId | "browser"`). `PortfolioDesktop` owns three pieces of state:
 
-- `windows`: `{ open, minimized }` per section.
-- `zOrder`: section ids, frontmost last. Focusing a window moves it to the end; its `z-index` is its index.
+- `windows`: `{ open, minimized }` per window id.
+- `zOrder`: window ids, frontmost last. Focusing a window moves it to the end; its `z-index` is its index.
 - `windowGeometries` (persisted): `left/top/width/height` in percent of the screen, plus `maximized`.
 
-Percent geometry keeps layouts stable across viewport sizes. Every stored or dragged geometry passes through `clampWindowGeometry`, which keeps the window above the Dock, below the menu bar, and at least 360px in each dimension. It runs again on viewport resize.
+Percent geometry keeps layouts stable across viewport sizes. Every stored or dragged geometry passes through `clampWindowGeometry`, which keeps windows above the Dock, below the menu bar, and readable (`>= 320px` wide / `240px` tall minimums for 4-up tiles). It runs again on viewport resize.
 
-Only About opens on first load; About is centered and the other windows open in a small cascade from it, so a newly opened window never covers another exactly.
+On a first visit without a deep link, `computeWorkspaceLayout(width, height)` chooses an adaptive default:
+
+- **Desktop (`>= 1100 × 660`)**: non-overlapping four-window workspace with `Work Experience` (top-left), `About Adrian` (top-center, focused), `LinkedIn — Browser` (bottom spanning left and center), and `Resume` (right full height). Windows enter with a brief staggered animation (`< 500 ms`) skipped on returning visits and under reduced motion.
+- **Compact laptops & tablets (`721..1099px` wide or `< 660px` tall)**: readable cascaded stack prioritizing `About Adrian`.
+- **Mobile (`<= 720px`)**: single `About Adrian` window with Dock navigation between apps and a slide-over sidebar drawer.
+
+Returning visitors restore their persisted open/minimized windows, z-order, and geometry. `Window → Reset Workspace` restores the adaptive default layout.
+
+### Integrated browser and framing policy
+
+`BrowserContent.tsx` is lazy-loaded inside the Safari-inspired `LinkedIn — Browser` window with back/forward history, refresh, and a validated address bar (`validateBrowserUrl` accepts only `http:` and `https:` URLs and rejects `javascript:`, `data:`, `vbscript:`, `file:`, and malformed addresses).
+
+Destination handling reflects live HTTP framing headers verified against each target:
+
+- **LinkedIn (`linkedin.com/in/adrian-cardona/`)**: non-embeddable (`HTTP 999`). Renders an explicitly labeled local profile preview (`AC` monogram, verified summary, quick destinations, `Open LinkedIn` action) with no fake posts, metrics, or session claims.
+- **Guppty Docs (`adrian-1-cardona.github.io/Guppty/`)**: allows framing; rendered in a sandboxed iframe (`sandbox="allow-scripts allow-same-origin allow-forms"`, `referrerPolicy="no-referrer"`, `loading="lazy"`).
+- **Gitex (`gitex.dev`)**: blocks framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`). Shows the bundled real product snapshot (`gitex-preview.webp`) alongside an external open button.
+- **GitHub and other external origins**: blocks framing (`X-Frame-Options: deny`) or untrusted; displays an external-only notice and link.
+- **Self-origin (`adriancardona.tech`)**: links back into PortfolioOS windows instead of recursively framing the app.
 
 ### Mission Control
 
@@ -55,8 +76,8 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ### State, routing, and persistence
 
-- **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
-- **Persistence** (`persistence.ts`): settings and window geometry are stored under a versioned key. `sanitizePersistedState` validates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 4`) discards legacy saved geometry once when defaults update.
+- **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section, selection, and validated browser URL are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`, `/?app=browser&url=...`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
+- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 5`) discards legacy saved geometry once when defaults update.
 - **Search index** (`search.ts`): `getSearchIndex()` caches the static portfolio search index across Spotlight and every mounted window toolbar instead of rebuilding it per component instance.
 - **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 
@@ -64,12 +85,12 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 - Wallpaper parallax and scroll depth are driven by `requestAnimationFrame` writing CSS custom properties directly, so pointer movement does not cause React re-renders. Unoccupied-desktop wheel scrolling integrates cleanly with Mission Control: downward scroll deepens wallpaper parallax (`--desktop-depth`), and upward scroll first unwinds depth back to `0` before triggering Mission Control (`Control+Up` or `wheel < -60`). Loops stop when settled or hidden.
 - Window dragging and 8-edge resizing anchor the opposite edge during North/West clamped resizes so bounds clamping never shifts the anchored side, and viewport resizing updates or exits Mission Control cleanly below `720px`.
-- Quick shortcuts (`1`–`5`) ignore modifier keys (`Cmd`/`Ctrl`/`Alt`) so browser tab shortcuts remain untouched; all motion respects `prefers-reduced-motion` and an in-app override.
+- Quick shortcuts (`1`–`6`) ignore modifier keys (`Cmd`/`Ctrl`/`Alt`) so browser tab shortcuts remain untouched; all motion respects `prefers-reduced-motion` and an in-app override.
 - The 3D intro is `React.lazy`-loaded on demand. Returning visitors, deep links, reduced-motion users, and small touch devices do not fetch Three.js unless requested.
 
 ### Accessibility
 
-- Windows are labelled `region` landmarks; the Dock, Menu Bar, toolbar quick search (`role="combobox"` with arrow-key option stepping), Mission Control (`Window → Mission Control`, `Control+Up`, Arrow keys, `Enter`/`Space` to focus, `Escape` with focus restoration), and Spotlight (`Command+K`) are keyboard operable. Unmodified `1`–`5` switch sections.
+- Windows are labelled `region` landmarks; the Dock, Menu Bar, toolbar quick search (`role="combobox"` with arrow-key option stepping), integrated browser controls, Mission Control (`Window → Mission Control`, `Control+Up`, Arrow keys, `Enter`/`Space` to focus, `Escape` with focus restoration), and Spotlight (`Command+K`) are keyboard operable. Unmodified `1`–`6` switch windows.
 - Below `720px` (and inside narrow desktop/tablet windows under `640px`), the sidebar collapses into a slide-over drawer with a toolbar toggle, `44px` navigation targets on mobile, and a compact Dock.
 - The resume is available both as an inline preview image and as a direct PDF link/download.
 
@@ -94,11 +115,11 @@ All numbers below were measured on December 23, 2026 on an Apple Silicon Mac aga
 | --- | --- | --- |
 | Lint | `pnpm lint` | Passing |
 | Type check | `pnpm typecheck` | Passing |
-| Unit and component (Vitest, Testing Library) | `pnpm test` | 29 / 29 passing |
+| Unit and component (Vitest, Testing Library) | `pnpm test` | 33 / 33 passing |
 | End-to-end (Playwright, `390x844`–`1920x1080`) | `pnpm exec playwright test e2e/portfolio.spec.ts` | 10 / 10 passing (`10` cross-device skipped per project) |
 | Visual regression (Playwright, macOS baselines) | `pnpm exec playwright test e2e/visual.spec.ts` | 5 / 5 passing (`5` cross-device skipped per project) |
 
-The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links (including `/?app=skills`) with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, responsive viewports (`390x844`, `768x1024`, `1280x800`, `1440x900`, `1920x1080`) without horizontal overflow or console errors, tablet narrow-window drawer access, mobile menu bar icon sizing on `System Settings`, live product preview assets (`gitex-preview.webp`, `guppty-preview.webp`), and Mission Control (scroll entry, menu bar entry, non-overlapping layout under both standard and reduced motion, click to focus, `Control+Up`, `Escape`, scroll exit, mobile resize exit, and no restore on reload).
+The end-to-end suite covers the non-overlapping first-visit four-window workspace, absence of `↗`/`↑` arrow labels, returning-visitor startup-animation skip, integrated browser history/validation/fallbacks, window drag/resize/maximize/minimize-to-Dock/restore, geometry persistence and `Window → Reset Workspace`, Dock keyboard navigation and LinkedIn browser switching, Spotlight search, deep links (including `/?app=skills`) with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, responsive viewports (`390x844`, `768x1024`, `1280x800`, `1440x900`, `1920x1080`) without horizontal overflow or console errors, tablet narrow-window drawer access, mobile menu bar icon sizing on `System Settings`, live product preview assets (`gitex-preview.webp`, `guppty-preview.webp`), and Mission Control (scroll entry, menu bar entry, non-overlapping layout under both standard and reduced motion, click to focus, `Control+Up`, `Escape`, scroll exit, mobile resize exit, and no restore on reload).
 
 Visual regression baselines in `e2e/__screenshots__/` were captured on macOS (`maxDiffPixelRatio: 0.005`). CI runs the functional suite on Linux only, because font rendering differs between operating systems.
 
@@ -106,22 +127,23 @@ Visual regression baselines in `e2e/__screenshots__/` were captured on macOS (`m
 
 | Profile and URL | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Desktop `/` | 100 | 96 | 100 | 100 | `204 ms` | `0 ms` | `0` |
-| Desktop `/?app=projects` | 100 | 96 | 100 | 100 | `686 ms` | `0 ms` | `0` |
-| Mobile `/` | 100 | 100 | 100 | 100 | `1,730 ms` | `2 ms` | `0` |
-| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | `2,856 ms` | `8 ms` | `0` |
+| Desktop `/` | 100 | 96 | 100 | 100 | `466 ms` | `0 ms` | `0` |
+| Desktop `/?app=projects` | 99 | 96 | 100 | 100 | `867 ms` | `0 ms` | `0` |
+| Mobile `/` | 100 | 100 | 100 | 100 | `1,804 ms` | `6 ms` | `0` |
+| Mobile `/?app=projects` | 95 | 100 | 100 | 100 | `2,931 ms` | `12 ms` | `0` |
 
-*Notes*: All three Desktop runs scored `100` Performance (`0 ms` TBT) on both URLs. Desktop Accessibility scores `96` solely due to WCAG 2.2 `target-size` spacing (`20px` center-to-center) on the compact macOS window traffic lights (`14px` button hit boxes with `6px` spacing to preserve authentic macOS visual spacing; equivalent window actions are available via Menu Bar `File` and `Window` items). Mobile `/?app=projects` LCP reflects the post-fetch text paint of the live GitHub push status line.
+*Notes*: Desktop runs achieved `0 ms` TBT and `0` CLS on both URLs. Desktop Accessibility scores `96` solely due to WCAG 2.2 `target-size` spacing (`20px` center-to-center) on the compact macOS window traffic lights (`14px` button hit boxes with `6px` spacing to preserve authentic macOS visual spacing; equivalent window actions are available via Menu Bar `File` and `Window` items). During auditing, muted secondary labels in the Experience (`#8e8e93`) and Resume (`#8e8e93`) headers were raised to `#a8a8b0` to clear WCAG AA contrast (`4.5:1`). Mobile `/?app=projects` LCP reflects the post-fetch text paint of the live GitHub push status line.
 
 ### Bundle size
 
 | Chunk | Size | Gzip |
 | --- | --- | --- |
-| Initial JavaScript | `284.63 kB` | `87.38 kB` |
-| 3D intro (loaded on demand) | `671.87 kB` | `181.60 kB` |
-| CSS | `59.60 kB` | `13.49 kB` |
+| Initial JavaScript | `294.41 kB` | `90.40 kB` |
+| Integrated browser (loaded on demand) | `4.84 kB` | `1.49 kB` |
+| 3D intro (loaded on demand) | `671.85 kB` | `181.60 kB` |
+| CSS | `67.38 kB` | `15.08 kB` |
 
-The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from a `901.70 kB` (`250.59 kB` gzip) baseline to `284.63 kB` (`87.38 kB` gzip, ~68.4% reduction raw / ~65.1% gzip) via Three.js lazy-loading and legacy pruning.
+The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from a `901.70 kB` (`250.59 kB` gzip) baseline to `294.41 kB` (`90.40 kB` gzip, ~67.3% reduction raw / ~63.9% gzip) via Three.js and browser lazy-loading plus legacy pruning.
 
 ## Development
 

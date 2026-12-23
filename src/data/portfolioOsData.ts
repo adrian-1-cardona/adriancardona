@@ -1,5 +1,7 @@
 export type TabId = "about" | "projects" | "experience" | "skills" | "resume"
 
+export type WindowId = TabId | "browser"
+
 export type AboutSubView = "overview" | "profile" | "education"
 
 export type SkillGroupId = "languages" | "frameworks" | "toolbox" | "ai-systems"
@@ -15,6 +17,24 @@ interface TabMeta {
   dockAriaLabel: string
   searchSubtitle: string
   keywords: string[]
+}
+
+export interface WindowMeta {
+  id: WindowId
+  sidebarLabel: string
+  appName: string
+  toolbarTitle: string
+  dockLabel: string
+  dockAriaLabel: string
+}
+
+export const BROWSER_WINDOW_META: WindowMeta = {
+  id: "browser",
+  sidebarLabel: "LinkedIn",
+  appName: "Safari",
+  toolbarTitle: "LinkedIn — Browser",
+  dockLabel: "LinkedIn — Browser",
+  dockAriaLabel: "Show LinkedIn browser",
 }
 
 export const PORTFOLIO_TABS: TabMeta[] = [
@@ -192,7 +212,7 @@ export const ABOUT_COPY = {
     bio: "Computer science student at Cal Poly San Luis Obispo building internal software systems, developer tools, and cooperative multi-agent reinforcement learning tooling.",
     email: "cardonaadrian101@gmail.com",
     linkedinHandle: "linkedin.com/in/adrian-cardona",
-    linkedinUrl: "https://linkedin.com/in/adrian-cardona",
+    linkedinUrl: "https://www.linkedin.com/in/adrian-cardona/",
     githubHandle: "github.com/adrian-1-cardona",
     githubUrl: "https://github.com/adrian-1-cardona",
     location: "San Luis Obispo, California",
@@ -664,7 +684,12 @@ export const ASSETS = {
   emailHref: "mailto:cardonaadrian101@gmail.com",
 } as const
 
-export type DockLinkId = "github" | "linkedin" | "mail"
+export const ALL_WINDOW_METAS: WindowMeta[] = [
+  ...PORTFOLIO_TABS,
+  BROWSER_WINDOW_META,
+]
+
+export type DockLinkId = "github" | "mail"
 
 interface DockLink {
   label: string
@@ -683,13 +708,6 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
     icon: "/assets/github.svg",
     newTab: true,
   },
-  linkedin: {
-    label: "LinkedIn",
-    ariaLabel: "Open Adrian's LinkedIn in a new tab",
-    href: ABOUT_COPY.profileDetail.linkedinUrl,
-    icon: "/assets/linkedin.svg",
-    newTab: true,
-  },
   mail: {
     label: "Email",
     ariaLabel: "Email Adrian",
@@ -699,10 +717,10 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
   },
 }
 
-// The five sections in sidebar order, then links after the divider
-export const DOCK_ORDER: (TabId | DockLinkId)[] = [
+// The five portfolio sections, then GitHub, LinkedIn (integrated browser), and Mail after the divider
+export const DOCK_ORDER: (WindowId | DockLinkId)[] = [
   ...PORTFOLIO_TABS.map((tab) => tab.id),
   "github",
-  "linkedin",
+  "browser",
   "mail",
 ]

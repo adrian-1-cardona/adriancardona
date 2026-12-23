@@ -1,4 +1,7 @@
 import {
+  Suspense,
+  lazy,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,12 +20,18 @@ import {
 } from "@/components/portfolio/Views"
 import {
   ABOUT_COPY,
+  ALL_WINDOW_METAS,
   ASSETS,
   PORTFOLIO_TABS,
   type AboutSubView,
   type SkillGroupId,
-  type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
+import {
+  LINKEDIN_PROFILE_URL,
+  formatAddressDisplay,
+  validateBrowserUrl,
+} from "@/lib/browser"
 import type { GitHubActivityResult } from "@/lib/github"
 import {
   clampNumber,
@@ -37,6 +46,10 @@ import {
   type SearchNavigatePayload,
 } from "@/lib/search"
 
+const BrowserContent = lazy(
+  () => import("@/components/portfolio/BrowserContent"),
+)
+
 type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
 
 const RESIZE_EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"]
@@ -49,17 +62,20 @@ const WINDOW_CLOSE_MS = 180
 const WINDOW_OPEN_MS = 240
 
 interface PortfolioWindowProps {
-  activeTab: TabId
+  activeTab: WindowId
   aboutSubView: AboutSubView
   selectedProjectId: string | null
   selectedExperienceId: string | null
   selectedSkillGroup: SkillGroupId | null
+  browserUrl?: string
   windowOpen: boolean
   windowMinimized: boolean
   windowFocused: boolean
   // Frontmost window; on phones only this one is shown
   isFront: boolean
   zIndex: number
+  /** Stagger delay (ms) used only during the initial first-visit four-window opening */
+  startupDelayMs?: number | null
   /** CSS transform placing the window in the Mission Control grid; null outside the overview */
   overviewTransform?: string | null
   sidebarCollapsed: boolean
@@ -70,15 +86,16 @@ interface PortfolioWindowProps {
   onGoBack: () => void
   onGoForward: () => void
   onFocusWindow: () => void
-  onChangeGeometry: (tab: TabId, next: WindowGeometry) => void
+  onChangeGeometry: (tab: WindowId, next: WindowGeometry) => void
   onOverviewKeyDown?: (e: React.KeyboardEvent<HTMLElement>) => void
   onToggleSidebar: () => void
-  onSelectTab: (tab: TabId) => void
+  onSelectTab: (tab: WindowId) => void
   onNavigate: (payload: SearchNavigatePayload) => void
   onChangeAboutSubView: (sub: AboutSubView) => void
   onSelectProject: (projectId: string | null) => void
   onSelectExperience: (experienceId: string | null) => void
   onSelectSkillGroup: (group: SkillGroupId | null) => void
+  onChangeBrowserUrl?: (url: string) => void
   onCopyShareUrl: (projectId?: string) => void
   onClose: () => void
   onMinimize: () => void
@@ -142,11 +159,13 @@ export default function PortfolioWindow({
   selectedProjectId,
   selectedExperienceId,
   selectedSkillGroup,
+  browserUrl,
   windowOpen,
   windowMinimized,
   windowFocused,
   isFront,
   zIndex,
+  startupDelayMs = null,
   overviewTransform = null,
   sidebarCollapsed,
   geometry,
@@ -165,18 +184,88 @@ export default function PortfolioWindow({
   onSelectProject,
   onSelectExperience,
   onSelectSkillGroup,
+  onChangeBrowserUrl,
   onCopyShareUrl,
   onClose,
   onMinimize,
   onToggleMaximize,
 }: PortfolioWindowProps) {
+  const isBrowser = activeTab === "browser"
   const [searchQuery, setSearchQuery] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchActiveIndex, setSearchActiveIndex] = useState(0)
-  const [mobileMenuTab, setMobileMenuTab] = useState<TabId | null>(null)
+  const [mobileMenuTab, setMobileMenuTab] = useState<WindowId | null>(null)
   const mobileMenuOpen = mobileMenuTab === activeTab
   const closeMobileMenu = () => setMobileMenuTab(null)
   const [interacting, setInteracting] = useState(false)
+
+  // Local navigation history for the integrated Safari-inspired browser
+  const initialBrowserUrl = browserUrl ?? LINKEDIN_PROFILE_URL
+  const [browserHistory, setBrowserHistory] = useState<{
+    entries: string[]
+    index: number
+  }>({ entries: [initialBrowserUrl], index: 0 })
+  const currentBrowserUrl =
+    browserHistory.entries[browserHistory.index] ?? LINKEDIN_PROFILE_URL
+  const [addressDraft, setAddressDraft] = useState(() =>
+    formatAddressDisplay(initialBrowserUrl),
+  )
+  const [addressFocused, setAddressFocused] = useState(false)
+  const [browserError, setBrowserError] = useState<string | null>(null)
+  const [browserReloadKey, setBrowserReloadKey] = useState(0)
+  const [prevPropBrowserUrl, setPrevPropBrowserUrl] = useState(browserUrl)
+
+  if (isBrowser && browserUrl && browserUrl !== prevPropBrowserUrl) {
+    setPrevPropBrowserUrl(browserUrl)
+    setBrowserHistory((prev) => {
+      if (prev.entries[prev.index] === browserUrl) return prev
+      const nextEntries = [...prev.entries.slice(0, prev.index + 1), browserUrl]
+      return { entries: nextEntries, index: nextEntries.length - 1 }
+    })
+    setAddressDraft(formatAddressDisplay(browserUrl))
+    setBrowserError(null)
+  }
+
+  const navigateBrowser = useCallback(
+    (raw: string) => {
+      const check = validateBrowserUrl(raw)
+      if (!check.ok) {
+        setBrowserError(check.error)
+        return
+      }
+      setBrowserError(null)
+      setBrowserHistory((prev) => {
+        const curr = prev.entries[prev.index]
+        if (curr === check.url) return prev
+        const entries = [...prev.entries.slice(0, prev.index + 1), check.url]
+        return { entries, index: entries.length - 1 }
+      })
+      setAddressDraft(formatAddressDisplay(check.url))
+      onChangeBrowserUrl?.(check.url)
+    },
+    [onChangeBrowserUrl],
+  )
+
+  const browserGoBack = () => {
+    if (browserHistory.index <= 0) return
+    const nextIdx = browserHistory.index - 1
+    const targetUrl = browserHistory.entries[nextIdx]
+    setBrowserHistory({ entries: browserHistory.entries, index: nextIdx })
+    setAddressDraft(formatAddressDisplay(targetUrl))
+    setBrowserError(null)
+    onChangeBrowserUrl?.(targetUrl)
+  }
+
+  const browserGoForward = () => {
+    if (browserHistory.index >= browserHistory.entries.length - 1) return
+    const nextIdx = browserHistory.index + 1
+    const targetUrl = browserHistory.entries[nextIdx]
+    setBrowserHistory({ entries: browserHistory.entries, index: nextIdx })
+    setAddressDraft(formatAddressDisplay(targetUrl))
+    setBrowserError(null)
+    onChangeBrowserUrl?.(targetUrl)
+  }
+
   const windowRef = useRef<HTMLDivElement>(null)
   const searchBlurTimerRef = useRef<number | null>(null)
   const interactionRef = useRef<{
@@ -190,7 +279,7 @@ export default function PortfolioWindow({
   } | null>(null)
 
   const currentTabMeta =
-    PORTFOLIO_TABS.find((t) => t.id === activeTab) ?? PORTFOLIO_TABS[0]
+    ALL_WINDOW_METAS.find((t) => t.id === activeTab) ?? ALL_WINDOW_METAS[0]
 
   const searchIndex = useMemo(() => getSearchIndex(), [])
   const trimmedQuery = searchQuery.trim()
@@ -221,6 +310,14 @@ export default function PortfolioWindow({
   }, [mobileMenuOpen])
 
   useEffect(() => {
+    return () => {
+      if (searchBlurTimerRef.current !== null) {
+        window.clearTimeout(searchBlurTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
     if (presence !== "opening" && presence !== "closing") return
     const id = window.setTimeout(
       () => setPresence(presence === "closing" ? "closed" : "open"),
@@ -241,10 +338,14 @@ export default function PortfolioWindow({
     const screenRect = screenEl.getBoundingClientRect()
     const iconRect = dockIcon.getBoundingClientRect()
     const dx =
-      iconRect.left - screenRect.left + iconRect.width / 2 -
+      iconRect.left -
+      screenRect.left +
+      iconRect.width / 2 -
       (win.offsetLeft + win.offsetWidth / 2)
     const dy =
-      iconRect.top - screenRect.top + iconRect.height / 2 -
+      iconRect.top -
+      screenRect.top +
+      iconRect.height / 2 -
       (win.offsetTop + win.offsetHeight / 2)
     const scale = Math.min(
       0.3,
@@ -254,14 +355,6 @@ export default function PortfolioWindow({
     win.style.setProperty("--minimize-y", `${Math.round(dy)}px`)
     win.style.setProperty("--minimize-scale", scale.toFixed(3))
   }, [activeTab, windowMinimized])
-
-  useEffect(() => {
-    return () => {
-      if (searchBlurTimerRef.current !== null) {
-        window.clearTimeout(searchBlurTimerRef.current)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (!interacting) return
@@ -291,8 +384,14 @@ export default function PortfolioWindow({
       }
 
       const edge = action.edge ?? "se"
-      const minW = Math.min(94, Math.max(26, (360 / Math.max(320, action.parentW)) * 100))
-      const minH = Math.min(82, Math.max(38, (360 / Math.max(400, action.parentH)) * 100))
+      const minW = Math.min(
+        94,
+        Math.max(24, (320 / Math.max(320, action.parentW)) * 100),
+      )
+      const minH = Math.min(
+        82,
+        Math.max(30, (240 / Math.max(400, action.parentH)) * 100),
+      )
       let nextLeft = action.orig.left
       let nextTop = action.orig.top
       let nextWidth = action.orig.width
@@ -357,7 +456,7 @@ export default function PortfolioWindow({
     onFocusWindow()
     if (geometry.maximized || window.innerWidth <= 720) return
     const target = e.target as HTMLElement
-    if (target.closest("button, input, label, a")) return
+    if (target.closest("button, input, label, a, form")) return
     const parent = windowRef.current?.parentElement
     if (!parent) return
     interactionRef.current = {
@@ -408,6 +507,7 @@ export default function PortfolioWindow({
   }
 
   const inOverview = Boolean(overviewTransform)
+  const isStaggering = startupDelayMs !== null && !inOverview && !windowMinimized
 
   return (
     <section
@@ -417,11 +517,15 @@ export default function PortfolioWindow({
       aria-label={`${currentTabMeta.toolbarTitle} window`}
       aria-description={inOverview ? "Press Enter to focus window" : undefined}
       tabIndex={inOverview ? 0 : undefined}
-      className={`mac-window${geometry.maximized ? " maximized" : ""}${
-        windowMinimized ? " minimized" : ""
-      }${interacting ? " dragging" : ""}${
+      className={`mac-window${isBrowser ? " mac-browser-window" : ""}${
+        geometry.maximized ? " maximized" : ""
+      }${windowMinimized ? " minimized" : ""}${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}${inOverview ? " in-overview" : ""}`}
+      }${isFront ? " front" : ""}${closing ? " closing" : ""}${
+        presence === "opening" ? " opening" : ""
+      }${isStaggering ? " workspace-enter" : ""}${
+        inOverview ? " in-overview" : ""
+      }`}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       data-node-id="4365:31852"
@@ -431,6 +535,9 @@ export default function PortfolioWindow({
         top: `${geometry.top}%`,
         width: `${geometry.width}%`,
         height: `${geometry.height}%`,
+        ...(isStaggering
+          ? ({ "--enter-delay": `${startupDelayMs}ms` } as CSSProperties)
+          : null),
         ...(overviewTransform
           ? ({ "--overview-transform": overviewTransform } as CSSProperties)
           : null),
@@ -448,7 +555,7 @@ export default function PortfolioWindow({
           />
         ))}
 
-      {mobileMenuOpen && (
+      {!isBrowser && mobileMenuOpen && (
         <div
           className="mobile-sidebar-backdrop"
           aria-hidden="true"
@@ -456,112 +563,15 @@ export default function PortfolioWindow({
         />
       )}
 
-      <aside
-        className={`window-sidebar${sidebarCollapsed ? " collapsed" : ""}${
-          mobileMenuOpen ? " mobile-open" : ""
-        }`}
-        aria-label="Portfolio sections"
-        inert={inOverview || undefined}
-      >
-        <div className="sidebar-header-row">
-          <TrafficLights
-            maximized={geometry.maximized}
-            onClose={onClose}
-            onMinimize={onMinimize}
-            onToggleMaximize={onToggleMaximize}
-          />
-          <button
-            type="button"
-            className="liquid-glass-pill sidebar-toggle-btn"
-            aria-label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-            title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-            onClick={() => {
-              closeMobileMenu()
-              onToggleSidebar()
-            }}
-          >
-            <SystemIcon name="sidebar.left" size={14} />
-          </button>
-        </div>
-
-        <p className="sidebar-label">Favorites</p>
-        <nav
-          aria-label="Primary portfolio sections"
-          className="sidebar-nav-list"
+      {!isBrowser && (
+        <aside
+          className={`window-sidebar${sidebarCollapsed ? " collapsed" : ""}${
+            mobileMenuOpen ? " mobile-open" : ""
+          }`}
+          aria-label="Portfolio sections"
+          inert={inOverview || undefined}
         >
-          {PORTFOLIO_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              aria-current={activeTab === tab.id ? "page" : undefined}
-              className={activeTab === tab.id ? "selected" : ""}
-              onClick={() => {
-                closeMobileMenu()
-                onSelectTab(tab.id)
-              }}
-            >
-              {tab.id === "experience" ? (
-                <CalendarBadge />
-              ) : (
-                <img alt="" src={tab.sidebarIcon} decoding="async" />
-              )}{" "}
-              <span>{tab.sidebarLabel}</span>
-            </button>
-          ))}
-        </nav>
-
-        <p className="sidebar-label">Education</p>
-        <button
-          type="button"
-          className="sidebar-education"
-          onClick={() => {
-            closeMobileMenu()
-            onNavigate({ tab: "about", aboutSubView: "education" })
-          }}
-        >
-          <img
-            className="education-mark"
-            alt=""
-            src={ABOUT_COPY.sidebarEducation.icon}
-            decoding="async"
-          />
-          <div>
-            <small>{ABOUT_COPY.sidebarEducation.schoolShort}</small>
-            <strong>{ABOUT_COPY.sidebarEducation.degreeShort}</strong>
-          </div>
-        </button>
-
-        <a className="sidebar-contact" href={ASSETS.emailHref}>
-          <img alt="" src={ASSETS.mailIcon} decoding="async" /> Contact me
-        </a>
-      </aside>
-
-      <div className="window-content" inert={inOverview || undefined}>
-        <div
-          className="window-toolbar"
-          onPointerDown={startDrag}
-          onDoubleClick={(e) => {
-            const target = e.target as HTMLElement
-            if (!target.closest("button, input, label")) onToggleMaximize()
-          }}
-        >
-          <div className="toolbar-mobile-leading">
-            <button
-              type="button"
-              className="liquid-glass-pill mobile-nav-toggle"
-              aria-label={
-                mobileMenuOpen ? "Close sections menu" : "Open sections menu"
-              }
-              aria-expanded={mobileMenuOpen}
-              onClick={() =>
-                setMobileMenuTab((prev) => (prev === activeTab ? null : activeTab))
-              }
-            >
-              <SystemIcon name="sidebar.left" size={14} />
-            </button>
-          </div>
-
-          <div className="toolbar-collapsed-leading">
+          <div className="sidebar-header-row">
             <TrafficLights
               maximized={geometry.maximized}
               onClose={onClose}
@@ -571,110 +581,320 @@ export default function PortfolioWindow({
             <button
               type="button"
               className="liquid-glass-pill sidebar-toggle-btn"
-              aria-label={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
-              title={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
-              aria-expanded={mobileMenuOpen || undefined}
+              aria-label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+              title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
               onClick={() => {
-                const w = windowRef.current?.clientWidth ?? window.innerWidth
-                if (w < 640) {
-                  setMobileMenuTab((prev) =>
-                    prev === activeTab ? null : activeTab,
-                  )
-                } else {
-                  onToggleSidebar()
-                }
+                closeMobileMenu()
+                onToggleSidebar()
               }}
             >
               <SystemIcon name="sidebar.left" size={14} />
             </button>
           </div>
 
-          <div className="toolbar-group liquid-glass-pill">
-            <button
-              type="button"
-              aria-label="Navigate back"
-              disabled={!canGoBack}
-              onClick={onGoBack}
-            >
-              <SystemIcon name="chevron.left" />
-            </button>
-            <button
-              type="button"
-              aria-label="Navigate forward"
-              disabled={!canGoForward}
-              onClick={onGoForward}
-            >
-              <SystemIcon name="chevron.right" />
-            </button>
-          </div>
+          <p className="sidebar-label">Favorites</p>
+          <nav
+            aria-label="Primary portfolio sections"
+            className="sidebar-nav-list"
+          >
+            {PORTFOLIO_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                className={activeTab === tab.id ? "selected" : ""}
+                onClick={() => {
+                  closeMobileMenu()
+                  onSelectTab(tab.id)
+                }}
+              >
+                {tab.id === "experience" ? (
+                  <CalendarBadge />
+                ) : (
+                  <img alt="" src={tab.sidebarIcon} decoding="async" />
+                )}{" "}
+                <span>{tab.sidebarLabel}</span>
+              </button>
+            ))}
+          </nav>
 
-          <h1 className="window-toolbar-heading">
-            {currentTabMeta.toolbarTitle}
-          </h1>
+          <p className="sidebar-label">Education</p>
+          <button
+            type="button"
+            className="sidebar-education"
+            onClick={() => {
+              closeMobileMenu()
+              onNavigate({ tab: "about", aboutSubView: "education" })
+            }}
+          >
+            <img
+              className="education-mark"
+              alt=""
+              src={ABOUT_COPY.sidebarEducation.icon}
+              decoding="async"
+            />
+            <div>
+              <small>{ABOUT_COPY.sidebarEducation.schoolShort}</small>
+              <strong>{ABOUT_COPY.sidebarEducation.degreeShort}</strong>
+            </div>
+          </button>
 
-          <div className="toolbar-actions">
-            <label className="toolbar-search liquid-glass-pill">
-              <SystemIcon name="magnifyingglass" size={13} />
-              <input
-                role="combobox"
-                aria-label="Search portfolio"
-                aria-expanded={trimmedQuery.length > 0 && searchFocused}
-                aria-controls={`quick-search-list-${activeTab}`}
-                aria-activedescendant={
-                  trimmedQuery.length > 0 &&
-                  searchFocused &&
-                  searchMatches[searchActiveIndex]
-                    ? `quick-search-opt-${activeTab}-${searchMatches[searchActiveIndex].entry.id}`
-                    : undefined
-                }
-                placeholder="Search"
-                value={searchQuery}
-                onFocus={() => {
-                  if (searchBlurTimerRef.current !== null) {
-                    window.clearTimeout(searchBlurTimerRef.current)
-                    searchBlurTimerRef.current = null
+          <a className="sidebar-contact" href={ASSETS.emailHref}>
+            <img alt="" src={ASSETS.mailIcon} decoding="async" /> Contact me
+          </a>
+        </aside>
+      )}
+
+      <div className="window-content" inert={inOverview || undefined}>
+        {isBrowser ? (
+          <div
+            className="window-toolbar browser-toolbar"
+            onPointerDown={startDrag}
+            onDoubleClick={(e) => {
+              const target = e.target as HTMLElement
+              if (!target.closest("button, input, label, a, form")) {
+                onToggleMaximize()
+              }
+            }}
+          >
+            <div className="browser-toolbar-leading">
+              <TrafficLights
+                maximized={geometry.maximized}
+                onClose={onClose}
+                onMinimize={onMinimize}
+                onToggleMaximize={onToggleMaximize}
+              />
+              <div className="toolbar-group liquid-glass-pill browser-nav-group">
+                <button
+                  type="button"
+                  aria-label="Browser back"
+                  disabled={browserHistory.index <= 0}
+                  onClick={browserGoBack}
+                >
+                  <SystemIcon name="chevron.left" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Browser forward"
+                  disabled={
+                    browserHistory.index >= browserHistory.entries.length - 1
                   }
-                  setSearchFocused(true)
+                  onClick={browserGoForward}
+                >
+                  <SystemIcon name="chevron.right" />
+                </button>
+              </div>
+              <button
+                type="button"
+                className="liquid-glass-pill browser-refresh-btn"
+                aria-label="Reload page"
+                title="Reload"
+                onClick={() => {
+                  setBrowserError(null)
+                  setBrowserReloadKey((k) => k + 1)
+                }}
+              >
+                <SystemIcon name="arrow.clockwise" size={13} />
+              </button>
+            </div>
+
+            <form
+              className="browser-address-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                navigateBrowser(addressDraft)
+              }}
+            >
+              <input
+                type="text"
+                inputMode="url"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoComplete="off"
+                aria-label="Browser address bar"
+                className="browser-address-input"
+                value={
+                  addressFocused
+                    ? addressDraft
+                    : formatAddressDisplay(currentBrowserUrl)
+                }
+                onFocus={() => {
+                  setAddressFocused(true)
+                  setAddressDraft(currentBrowserUrl)
                 }}
                 onBlur={() => {
-                  searchBlurTimerRef.current = window.setTimeout(
-                    () => setSearchFocused(false),
-                    160,
-                  )
+                  setAddressFocused(false)
+                  setAddressDraft(formatAddressDisplay(currentBrowserUrl))
                 }}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value)
-                  setSearchActiveIndex(0)
-                }}
+                onChange={(e) => setAddressDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
-                    setSearchQuery("")
-                    setSearchActiveIndex(0)
+                    setAddressDraft(formatAddressDisplay(currentBrowserUrl))
+                    setBrowserError(null)
                     ;(e.target as HTMLInputElement).blur()
-                  } else if (e.key === "ArrowDown" && searchMatches.length > 0) {
-                    e.preventDefault()
-                    setSearchActiveIndex(
-                      (prev) => (prev + 1) % searchMatches.length,
-                    )
-                  } else if (e.key === "ArrowUp" && searchMatches.length > 0) {
-                    e.preventDefault()
-                    setSearchActiveIndex(
-                      (prev) =>
-                        (prev - 1 + searchMatches.length) %
-                        searchMatches.length,
-                    )
-                  } else if (e.key === "Enter" && searchMatches.length > 0) {
-                    const selected =
-                      searchMatches[searchActiveIndex] ?? searchMatches[0]
-                    handleToolbarSearchRun(selected.entry)
                   }
                 }}
               />
-            </label>
-          </div>
-        </div>
+            </form>
 
-        {trimmedQuery.length > 0 && searchFocused && (
+            <a
+              className="browser-toolbar-open"
+              href={currentBrowserUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open
+            </a>
+            <h1 className="sr-only">{currentTabMeta.toolbarTitle}</h1>
+          </div>
+        ) : (
+          <div
+            className="window-toolbar"
+            onPointerDown={startDrag}
+            onDoubleClick={(e) => {
+              const target = e.target as HTMLElement
+              if (!target.closest("button, input, label")) onToggleMaximize()
+            }}
+          >
+            <div className="toolbar-mobile-leading">
+              <button
+                type="button"
+                className="liquid-glass-pill mobile-nav-toggle"
+                aria-label={
+                  mobileMenuOpen ? "Close sections menu" : "Open sections menu"
+                }
+                aria-expanded={mobileMenuOpen}
+                onClick={() =>
+                  setMobileMenuTab((prev) =>
+                    prev === activeTab ? null : activeTab,
+                  )
+                }
+              >
+                <SystemIcon name="sidebar.left" size={14} />
+              </button>
+            </div>
+
+            <div className="toolbar-collapsed-leading">
+              <TrafficLights
+                maximized={geometry.maximized}
+                onClose={onClose}
+                onMinimize={onMinimize}
+                onToggleMaximize={onToggleMaximize}
+              />
+              <button
+                type="button"
+                className="liquid-glass-pill sidebar-toggle-btn"
+                aria-label={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
+                title={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
+                aria-expanded={mobileMenuOpen || undefined}
+                onClick={() => {
+                  const w = windowRef.current?.clientWidth ?? window.innerWidth
+                  if (w < 640) {
+                    setMobileMenuTab((prev) =>
+                      prev === activeTab ? null : activeTab,
+                    )
+                  } else {
+                    onToggleSidebar()
+                  }
+                }}
+              >
+                <SystemIcon name="sidebar.left" size={14} />
+              </button>
+            </div>
+
+            <div className="toolbar-group liquid-glass-pill">
+              <button
+                type="button"
+                aria-label="Navigate back"
+                disabled={!canGoBack}
+                onClick={onGoBack}
+              >
+                <SystemIcon name="chevron.left" />
+              </button>
+              <button
+                type="button"
+                aria-label="Navigate forward"
+                disabled={!canGoForward}
+                onClick={onGoForward}
+              >
+                <SystemIcon name="chevron.right" />
+              </button>
+            </div>
+
+            <h1 className="window-toolbar-heading">
+              {currentTabMeta.toolbarTitle}
+            </h1>
+
+            <div className="toolbar-actions">
+              <label className="toolbar-search liquid-glass-pill">
+                <SystemIcon name="magnifyingglass" size={13} />
+                <input
+                  role="combobox"
+                  aria-label="Search portfolio"
+                  aria-expanded={trimmedQuery.length > 0 && searchFocused}
+                  aria-controls={`quick-search-list-${activeTab}`}
+                  aria-activedescendant={
+                    trimmedQuery.length > 0 &&
+                    searchFocused &&
+                    searchMatches[searchActiveIndex]
+                      ? `quick-search-opt-${activeTab}-${searchMatches[searchActiveIndex].entry.id}`
+                      : undefined
+                  }
+                  placeholder="Search"
+                  value={searchQuery}
+                  onFocus={() => {
+                    if (searchBlurTimerRef.current !== null) {
+                      window.clearTimeout(searchBlurTimerRef.current)
+                      searchBlurTimerRef.current = null
+                    }
+                    setSearchFocused(true)
+                  }}
+                  onBlur={() => {
+                    searchBlurTimerRef.current = window.setTimeout(
+                      () => setSearchFocused(false),
+                      160,
+                    )
+                  }}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    setSearchActiveIndex(0)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setSearchQuery("")
+                      setSearchActiveIndex(0)
+                      ;(e.target as HTMLInputElement).blur()
+                    } else if (
+                      e.key === "ArrowDown" &&
+                      searchMatches.length > 0
+                    ) {
+                      e.preventDefault()
+                      setSearchActiveIndex(
+                        (prev) => (prev + 1) % searchMatches.length,
+                      )
+                    } else if (
+                      e.key === "ArrowUp" &&
+                      searchMatches.length > 0
+                    ) {
+                      e.preventDefault()
+                      setSearchActiveIndex(
+                        (prev) =>
+                          (prev - 1 + searchMatches.length) %
+                          searchMatches.length,
+                      )
+                    } else if (e.key === "Enter" && searchMatches.length > 0) {
+                      const selected =
+                        searchMatches[searchActiveIndex] ?? searchMatches[0]
+                      handleToolbarSearchRun(selected.entry)
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {!isBrowser && trimmedQuery.length > 0 && searchFocused && (
           <div
             id={`quick-search-list-${activeTab}`}
             className="search-results"
@@ -752,6 +972,24 @@ export default function PortfolioWindow({
             />
           )}
           {activeTab === "resume" && <ResumeView />}
+          {activeTab === "browser" && (
+            <Suspense
+              fallback={
+                <div className="browser-body browser-loading-fallback">
+                  Loading browser...
+                </div>
+              }
+            >
+              <BrowserContent
+                url={currentBrowserUrl}
+                reloadKey={browserReloadKey}
+                error={browserError}
+                onNavigateUrl={navigateBrowser}
+                onSwitchWindow={onSelectTab}
+                onClearError={() => setBrowserError(null)}
+              />
+            </Suspense>
+          )}
         </div>
       </div>
     </section>

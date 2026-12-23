@@ -368,7 +368,7 @@ export function createPortfolioScreenTexture(
     ctx.fillRect(chipX + 4, chipY + 11, 1.5, 20)
     chipX += 20
     ctx.fillStyle = "#b4b4c0"
-    for (const work of ["Gitex ›", "Guppty ›"]) {
+    for (const work of ["Gitex", "Guppty"]) {
       ctx.fillText(work, chipX, chipY + 22)
       chipX += ctx.measureText(work).width + 24
     }
@@ -378,10 +378,10 @@ export function createPortfolioScreenTexture(
 
     ctx.fillStyle = "#a6a6b2"
     ctx.font = '500 17px "SF Pro Text", sans-serif'
-    ctx.fillText("Contact & Links ›", cardX, chipY + 100)
+    ctx.fillText("Contact & Links", cardX, chipY + 100)
     ctx.fillText(
-      "Education ›",
-      cardX + ctx.measureText("Contact & Links ›").width + 34,
+      "Education",
+      cardX + ctx.measureText("Contact & Links").width + 34,
       chipY + 100,
     )
 
