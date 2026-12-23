@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
-  buildSearchIndex,
+  getSearchIndex,
   searchPortfolioIndex,
   splitHighlightParts,
   type SearchEntry,
@@ -49,7 +49,7 @@ function SpotlightDialog({
   const skipFocusRestoreRef = useRef(false)
   const listRef = useRef<HTMLDivElement>(null)
 
-  const searchIndex = useMemo(() => buildSearchIndex(), [])
+  const searchIndex = useMemo(() => getSearchIndex(), [])
 
   const filtered = useMemo(
     () => searchPortfolioIndex(searchIndex, query, 10),
@@ -124,7 +124,7 @@ function SpotlightDialog({
             }
             aria-label="Search projects, skills, experience, resume, and contacts"
             value={query}
-            placeholder="Spotlight Search — Python, Gitex, Guppty, resume, or commands"
+            placeholder="Search projects, experience, skills, or commands"
             onChange={(e) => {
               setQuery(e.target.value)
               setActiveIndex(0)

@@ -55,8 +55,9 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ### State, routing, and persistence
 
-- **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
+- **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section and selection are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
 - **Persistence** (`persistence.ts`): settings and window geometry are stored under a versioned key. `sanitizePersistedState` validates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 4`) discards legacy saved geometry once when defaults update.
+- **Search index** (`search.ts`): `getSearchIndex()` caches the static portfolio search index across Spotlight and every mounted window toolbar instead of rebuilding it per component instance.
 - **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 
 ### Animation, shortcuts, and resizing
@@ -68,8 +69,8 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ### Accessibility
 
-- Windows are labelled `region` landmarks; the Dock, Menu Bar, toolbar quick search (`role="combobox"` with arrow-key option stepping), and Spotlight are keyboard operable (`Arrow` keys in Dock and search dropdowns, `Command+K` for Spotlight, unmodified `1`–`5` to switch sections).
-- Below `720px`, the desktop adapts to a single-column layout with a slide-over navigation drawer, `44px` navigation targets, and full-width bottom Dock.
+- Windows are labelled `region` landmarks; the Dock, Menu Bar, toolbar quick search (`role="combobox"` with arrow-key option stepping), Mission Control (`Window → Mission Control`, `Control+Up`, Arrow keys, `Enter`/`Space` to focus, `Escape` with focus restoration), and Spotlight (`Command+K`) are keyboard operable. Unmodified `1`–`5` switch sections.
+- Below `720px` (and inside narrow desktop/tablet windows under `640px`), the sidebar collapses into a slide-over drawer with a toolbar toggle, `44px` navigation targets on mobile, and a compact Dock.
 - The resume is available both as an inline preview image and as a direct PDF link/download.
 
 ### Analytics & Telemetry Evaluation
@@ -85,7 +86,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 ## Verified results
 
-All numbers below were measured on December 22, 2026 on an Apple Silicon Mac against the production build (`dist/`). Lighthouse runs use simulated throttling; these are lab measurements, not field data from real visitors.
+All numbers below were measured on December 23, 2026 on an Apple Silicon Mac against the production build (`dist/`). Lighthouse runs use simulated throttling; these are lab measurements, not field data from real visitors.
 
 ### Tests
 
@@ -93,33 +94,34 @@ All numbers below were measured on December 22, 2026 on an Apple Silicon Mac aga
 | --- | --- | --- |
 | Lint | `pnpm lint` | Passing |
 | Type check | `pnpm typecheck` | Passing |
-| Unit and component (Vitest, Testing Library) | `pnpm test` | 28 / 28 passing |
-| End-to-end and visual regression (Playwright, `390x844`–`1920x1080`) | `pnpm test:e2e` | 15 / 15 passing (`15` cross-device skipped per project) |
+| Unit and component (Vitest, Testing Library) | `pnpm test` | 29 / 29 passing |
+| End-to-end (Playwright, `390x844`–`1920x1080`) | `pnpm exec playwright test e2e/portfolio.spec.ts` | 10 / 10 passing (`10` cross-device skipped per project) |
+| Visual regression (Playwright, macOS baselines) | `pnpm exec playwright test e2e/visual.spec.ts` | 5 / 5 passing (`5` cross-device skipped per project) |
 
-The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, responsive viewports (`390x844`, `768x1024`, `1280x800`, `1440x900`, `1920x1080`) without horizontal overflow or console errors, live product preview assets (`gitex-preview.webp`, `guppty-preview.webp`), and Mission Control (scroll entry, non-overlapping layout, click to focus, Control+Up, Escape, scroll exit, mobile resize exit, and no restore on reload).
+The end-to-end suite covers window drag, resize, maximize, minimize to Dock and restore, focus, geometry persistence across reload, Dock keyboard navigation, Spotlight search, deep links (including `/?app=skills`) with Back/Forward, Control Center persistence, resume download and SEO metadata, reduced motion, responsive viewports (`390x844`, `768x1024`, `1280x800`, `1440x900`, `1920x1080`) without horizontal overflow or console errors, tablet narrow-window drawer access, mobile menu bar icon sizing on `System Settings`, live product preview assets (`gitex-preview.webp`, `guppty-preview.webp`), and Mission Control (scroll entry, menu bar entry, non-overlapping layout under both standard and reduced motion, click to focus, `Control+Up`, `Escape`, scroll exit, mobile resize exit, and no restore on reload).
 
 Visual regression baselines in `e2e/__screenshots__/` were captured on macOS (`maxDiffPixelRatio: 0.005`). CI runs the functional suite on Linux only, because font rendering differs between operating systems.
 
-### Lighthouse (3 runs per URL, medians unless noted)
+### Lighthouse (3 runs per URL, medians)
 
 | Profile and URL | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Desktop `/` | 100 | 96 | 100 | 100 | `203 ms` | `0 ms` | `0` |
-| Desktop `/?app=projects` | 100 | 96 | 100 | 100 | `750 ms` | `0 ms` | `0` |
-| Mobile `/` | 100 | 100 | 100 | 100 | `1,730 ms` | `1 ms` | `0` |
-| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | `2,779 ms` | `9 ms` | `0` |
+| Desktop `/` | 100 | 96 | 100 | 100 | `204 ms` | `0 ms` | `0` |
+| Desktop `/?app=projects` | 100 | 96 | 100 | 100 | `686 ms` | `0 ms` | `0` |
+| Mobile `/` | 100 | 100 | 100 | 100 | `1,730 ms` | `2 ms` | `0` |
+| Mobile `/?app=projects` | 96 | 100 | 100 | 100 | `2,856 ms` | `8 ms` | `0` |
 
-*Notes*: All three Desktop runs scored `100` Performance (`0 ms` TBT) on both URLs; occasional simulated-throttling first-run variance can occur on cold machine loads. Desktop Accessibility scores `96` solely due to WCAG 2.2 `target-size` spacing (`20px` center-to-center) on the compact macOS window traffic lights (`14px` button hit boxes with `6px` spacing to preserve authentic macOS visual spacing; equivalent window actions are available via Menu Bar `File` and `Window` items). Mobile `/?app=projects` LCP reflects the post-fetch text paint of the live GitHub push status line.
+*Notes*: All three Desktop runs scored `100` Performance (`0 ms` TBT) on both URLs. Desktop Accessibility scores `96` solely due to WCAG 2.2 `target-size` spacing (`20px` center-to-center) on the compact macOS window traffic lights (`14px` button hit boxes with `6px` spacing to preserve authentic macOS visual spacing; equivalent window actions are available via Menu Bar `File` and `Window` items). Mobile `/?app=projects` LCP reflects the post-fetch text paint of the live GitHub push status line.
 
 ### Bundle size
 
 | Chunk | Size | Gzip |
 | --- | --- | --- |
-| Initial JavaScript | `281.36 kB` | `86.56 kB` |
-| 3D intro (loaded on demand) | `671.57 kB` | `181.51 kB` |
-| CSS | `57.07 kB` | `13.09 kB` |
+| Initial JavaScript | `284.63 kB` | `87.38 kB` |
+| 3D intro (loaded on demand) | `671.87 kB` | `181.60 kB` |
+| CSS | `59.60 kB` | `13.49 kB` |
 
-The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from `901.70 kB` (`250.59 kB` gzip) baseline to `281.36 kB` (`86.56 kB` gzip, ~68.8% reduction raw / ~65.5% gzip) via Three.js lazy-loading and legacy pruning.
+The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from a `901.70 kB` (`250.59 kB` gzip) baseline to `284.63 kB` (`87.38 kB` gzip, ~68.4% reduction raw / ~65.1% gzip) via Three.js lazy-loading and legacy pruning.
 
 ## Development
 

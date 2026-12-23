@@ -177,6 +177,21 @@ describe("shareable URL routing", () => {
       experienceId: undefined,
       skillGroup: "languages",
     })
+
+    // Regression: skills route without a hash group must not throw on undefined.toLowerCase()
+    for (const loc of [
+      { pathname: "/", search: "?app=skills", hash: "" },
+      { pathname: "/skills", search: "", hash: "" },
+      { pathname: "/", search: "", hash: "#skills" },
+    ]) {
+      expect(parseRouteFromUrl(loc)).toEqual({
+        tab: "skills",
+        aboutSubView: "overview",
+        projectId: undefined,
+        experienceId: undefined,
+        skillGroup: null,
+      })
+    }
   })
 
   it("builds clean shareable URLs and omits query params on default home", () => {

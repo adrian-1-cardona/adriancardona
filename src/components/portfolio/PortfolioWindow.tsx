@@ -30,7 +30,7 @@ import {
   type WindowGeometry,
 } from "@/lib/persistence"
 import {
-  buildSearchIndex,
+  getSearchIndex,
   searchPortfolioIndex,
   splitHighlightParts,
   type SearchEntry,
@@ -70,7 +70,8 @@ interface PortfolioWindowProps {
   onGoBack: () => void
   onGoForward: () => void
   onFocusWindow: () => void
-  onChangeGeometry: (next: WindowGeometry) => void
+  onChangeGeometry: (tab: TabId, next: WindowGeometry) => void
+  onOverviewKeyDown?: (e: React.KeyboardEvent<HTMLElement>) => void
   onToggleSidebar: () => void
   onSelectTab: (tab: TabId) => void
   onNavigate: (payload: SearchNavigatePayload) => void
@@ -156,6 +157,7 @@ export default function PortfolioWindow({
   onGoForward,
   onFocusWindow,
   onChangeGeometry,
+  onOverviewKeyDown,
   onToggleSidebar,
   onSelectTab,
   onNavigate,
@@ -190,7 +192,7 @@ export default function PortfolioWindow({
   const currentTabMeta =
     PORTFOLIO_TABS.find((t) => t.id === activeTab) ?? PORTFOLIO_TABS[0]
 
-  const searchIndex = useMemo(() => buildSearchIndex(), [])
+  const searchIndex = useMemo(() => getSearchIndex(), [])
   const trimmedQuery = searchQuery.trim()
   const searchMatches = useMemo(
     () =>
@@ -210,12 +212,13 @@ export default function PortfolioWindow({
   }
 
   useEffect(() => {
-    return () => {
-      if (searchBlurTimerRef.current !== null) {
-        window.clearTimeout(searchBlurTimerRef.current)
-      }
+    if (!mobileMenuOpen) return
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMobileMenu()
     }
-  }, [])
+    window.addEventListener("keydown", onEsc)
+    return () => window.removeEventListener("keydown", onEsc)
+  }, [mobileMenuOpen])
 
   useEffect(() => {
     if (presence !== "opening" && presence !== "closing") return
@@ -253,6 +256,14 @@ export default function PortfolioWindow({
   }, [activeTab, windowMinimized])
 
   useEffect(() => {
+    return () => {
+      if (searchBlurTimerRef.current !== null) {
+        window.clearTimeout(searchBlurTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
     if (!interacting) return
 
     const onPointerMove = (e: PointerEvent) => {
@@ -265,6 +276,7 @@ export default function PortfolioWindow({
 
       if (action.kind === "drag") {
         onChangeGeometry(
+          activeTab,
           clampWindowGeometry(
             {
               ...action.orig,
@@ -308,6 +320,7 @@ export default function PortfolioWindow({
       }
 
       onChangeGeometry(
+        activeTab,
         clampWindowGeometry(
           {
             left: nextLeft,
@@ -335,7 +348,7 @@ export default function PortfolioWindow({
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerUp)
     }
-  }, [interacting, onChangeGeometry])
+  }, [activeTab, interacting, onChangeGeometry])
 
   if (presence === "closed") return null
   const closing = presence === "closing"
@@ -394,16 +407,21 @@ export default function PortfolioWindow({
     }
   }
 
+  const inOverview = Boolean(overviewTransform)
+
   return (
     <section
       ref={windowRef}
       role="region"
+      data-window-tab={activeTab}
       aria-label={`${currentTabMeta.toolbarTitle} window`}
+      aria-description={inOverview ? "Press Enter to focus window" : undefined}
+      tabIndex={inOverview ? 0 : undefined}
       className={`mac-window${geometry.maximized ? " maximized" : ""}${
         windowMinimized ? " minimized" : ""
       }${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
-      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}${overviewTransform ? " in-overview" : ""}`}
+      }${isFront ? " front" : ""}${closing ? " closing" : ""}${presence === "opening" ? " opening" : ""}${inOverview ? " in-overview" : ""}`}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       data-node-id="4365:31852"
@@ -418,6 +436,7 @@ export default function PortfolioWindow({
           : null),
       }}
       onPointerDown={onFocusWindow}
+      onKeyDown={inOverview ? onOverviewKeyDown : undefined}
     >
       {!geometry.maximized &&
         RESIZE_EDGES.map((edge) => (
@@ -442,6 +461,7 @@ export default function PortfolioWindow({
           mobileMenuOpen ? " mobile-open" : ""
         }`}
         aria-label="Portfolio sections"
+        inert={inOverview || undefined}
       >
         <div className="sidebar-header-row">
           <TrafficLights
@@ -516,7 +536,7 @@ export default function PortfolioWindow({
         </a>
       </aside>
 
-      <div className="window-content">
+      <div className="window-content" inert={inOverview || undefined}>
         <div
           className="window-toolbar"
           onPointerDown={startDrag}
@@ -551,9 +571,19 @@ export default function PortfolioWindow({
             <button
               type="button"
               className="liquid-glass-pill sidebar-toggle-btn"
-              aria-label="Show sidebar"
-              title="Show sidebar"
-              onClick={onToggleSidebar}
+              aria-label={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
+              title={mobileMenuOpen ? "Hide sidebar" : "Show sidebar"}
+              aria-expanded={mobileMenuOpen || undefined}
+              onClick={() => {
+                const w = windowRef.current?.clientWidth ?? window.innerWidth
+                if (w < 640) {
+                  setMobileMenuTab((prev) =>
+                    prev === activeTab ? null : activeTab,
+                  )
+                } else {
+                  onToggleSidebar()
+                }
+              }}
             >
               <SystemIcon name="sidebar.left" size={14} />
             </button>

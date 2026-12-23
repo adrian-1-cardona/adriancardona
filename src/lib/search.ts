@@ -36,6 +36,15 @@ interface RankedSearchResult {
   score: number
 }
 
+let cachedSearchIndex: SearchEntry[] | null = null
+
+export function getSearchIndex(): SearchEntry[] {
+  if (!cachedSearchIndex) {
+    cachedSearchIndex = buildSearchIndex()
+  }
+  return cachedSearchIndex
+}
+
 export function buildSearchIndex(): SearchEntry[] {
   const entries: SearchEntry[] = []
 

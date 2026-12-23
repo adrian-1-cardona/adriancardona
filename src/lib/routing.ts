@@ -40,7 +40,7 @@ export function parseRouteFromUrl(
       .toLowerCase()
       .split("/")[0]
     const hashRaw = (urlLike.hash || "").replace(/^#\/?/, "").toLowerCase()
-    const [hashTab, hashDetail] = hashRaw.split("/")
+    const [hashTab, hashDetail = ""] = hashRaw.split("/")
 
     let tab: TabId | null = null
     if (appParam && VALID_TABS.has(appParam as TabId)) {

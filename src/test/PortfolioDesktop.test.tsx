@@ -127,6 +127,7 @@ describe("PortfolioOS interactive application", () => {
     })
     expect(window.location.search).toContain("app=experience")
     expect(screen.getAllByText(/58,000/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/54 JavaScript, 129 Python/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText(/Overcooked-AI/i).length).toBeGreaterThanOrEqual(
       1,
     )
@@ -154,7 +155,26 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
-  it("enters Mission Control with Control+Up and focuses the clicked window", async () => {
+  it("opens Skills directly via /?app=skills without a group parameter", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    window.history.replaceState(null, "", "/?app=skills")
+    render(<App />)
+
+    expect(
+      screen.getByRole("heading", { name: "Engineering Toolkit" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Engineering Toolkit window" }),
+    ).toHaveClass("front")
+
+    window.history.replaceState(null, "", "/")
+    await act(async () => {})
+  })
+
+  it("enters Mission Control with Control+Up and focuses the clicked or keyboard-selected window", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
@@ -171,6 +191,12 @@ describe("PortfolioOS interactive application", () => {
     fireEvent.pointerDown(about)
     expect(about).not.toHaveClass("in-overview")
     expect(about).toHaveClass("front")
+
+    fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
+    fireEvent.keyDown(about, { key: "ArrowRight" })
+    fireEvent.keyDown(experience, { key: "Enter" })
+    expect(experience).not.toHaveClass("in-overview")
+    expect(experience).toHaveClass("front")
 
     fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
     fireEvent.keyDown(window, { key: "Escape" })
@@ -314,7 +340,9 @@ describe("PortfolioOS interactive application", () => {
       name: "Portrait of Adrian Cardona",
     })).not.toBeInTheDocument()
     expect(
-      screen.getByText("Available for full-time roles · May 2027."),
+      screen.getByText(
+        "Available for full-time software engineering roles · May 2027",
+      ),
     ).toBeInTheDocument()
 
     const quickLinks = within(

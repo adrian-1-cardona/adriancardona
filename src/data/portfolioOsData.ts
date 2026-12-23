@@ -182,15 +182,14 @@ export const ABOUT_COPY = {
   name: "Adrian Cardona",
   role: "Software Engineer & Undergraduate Researcher",
   intro:
-    "I'm a computer science student at Cal Poly SLO, currently building developer tools and researching multi-agent reinforcement learning.",
-  graduation: "Graduating May 2027.",
+    "Computer science at Cal Poly SLO. Currently developing internal software systems at Bailey College, building Gitex, and researching how AI agents learn to cooperate.",
   availability: {
-    availableText: "Available for full-time roles · May 2027.",
+    availableText: "Available for full-time software engineering roles · May 2027",
   },
   profileDetail: {
     title: "Profile",
     name: "Adrian Cardona",
-    bio: "Software engineer and undergraduate researcher at Cal Poly San Luis Obispo building developer tools and researching multi-agent reinforcement learning.",
+    bio: "Computer science student at Cal Poly San Luis Obispo building internal software systems, developer tools, and cooperative multi-agent reinforcement learning tooling.",
     email: "cardonaadrian101@gmail.com",
     linkedinHandle: "linkedin.com/in/adrian-cardona",
     linkedinUrl: "https://linkedin.com/in/adrian-cardona",
@@ -230,6 +229,8 @@ interface ProjectItem {
   href: string
   liveUrl?: string
   githubUrl: string
+  githubLabel?: string
+  githubAriaLabel?: string
   icon: string
   iconAlt: string
   previewImage: string
@@ -259,6 +260,9 @@ export const PROJECTS_LIST: ProjectItem[] = [
     href: "https://gitex.dev",
     liveUrl: "https://gitex.dev",
     githubUrl: "https://github.com/adrian-1-cardona",
+    githubLabel: "GitHub Profile",
+    githubAriaLabel:
+      "Open Adrian's GitHub profile (Gitex source repository is private)",
     icon: "/assets/gitex-favicon.ico",
     iconAlt: "Gitex icon",
     previewImage: "/assets/gitex-preview.webp",
@@ -283,15 +287,15 @@ export const PROJECTS_LIST: ProjectItem[] = [
     ],
     engineeringDecisions: [
       "Kept core code intelligence (AST indexing, search ranking, dependency graphs, change impact analysis) deterministic and functional without any LLM API key.",
-      "Required file-and-line source citations on generated answers and verified auth boundaries, parsing, and core flows with automated tests (excluding unverified OAuth paths).",
+      "Required file-and-line source citations on generated answers and focused auth test coverage on Clerk session boundaries and encrypted per-user API keys.",
     ],
     testingAndReliability:
       "Automated unit, integration, security, and Playwright end-to-end suites run in GitHub Actions CI, paired with live Sentry telemetry.",
     benchmarks: [
       {
-        label: "Incremental vs. Full Indexing",
+        label: "Incremental vs. Full Static Indexing",
         value:
-          "Nearly 9x faster incremental static indexing on a 240-file synthetic test fixture (controlled benchmark, not production telemetry)",
+          "Nearly 9× faster on a 240-file synthetic test fixture (controlled benchmark, not production telemetry)",
       },
       {
         label: "Deterministic Offline Analysis",
@@ -350,11 +354,12 @@ export const PROJECTS_LIST: ProjectItem[] = [
     benchmarks: [
       {
         label: "fib(18) Deep Recursion",
-        value: "8.57 ms VM vs 14.28 ms --interp (up to 40% faster bytecode)",
+        value: "8.57 ms VM vs 14.28 ms --interp (40% faster bytecode)",
       },
       {
-        label: "Standard Fast Path",
-        value: "0.0% debugger overhead when detached (Apple Silicon release)",
+        label: "Detached Fast Path",
+        value:
+          "Separate run_loop dispatch (no per-opcode hook check, Apple Silicon release)",
       },
       {
         label: "Debugger Attached (fib 18)",
@@ -362,7 +367,7 @@ export const PROJECTS_LIST: ProjectItem[] = [
       },
       {
         label: "Tight Loop (5,000 iters)",
-        value: "7.05 ms VM · 6.39 ms interpreter · 3.39 ms fib(6)",
+        value: "7.05 ms VM vs 6.39 ms --interp (10% slower on tight loop)",
       },
     ],
   },
@@ -395,15 +400,15 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     company: "Cal Poly Bailey College of Science & Mathematics",
     location: "San Luis Obispo, CA",
     description:
-      "Building internal web tools and data workflows to organize 58,000+ college photos and monitor 16 college websites.",
+      "Building internal web tools and data workflows to organize a 58,000+ photo collection and monitor 16 college websites.",
     highlights: [
-      "Designed and deployed a media management platform using JavaScript and REST APIs, centralizing organization and search across 58,000+ college photos.",
-      "Automated SharePoint and OneDrive transfers with batch processing, persistent progress tracking, duplicate prevention, and local Python validation tools backed by 183 passing automated tests.",
+      "Designed and deployed a media management platform using JavaScript and REST APIs, centralizing organization and search across a collection of 58,000+ college photos.",
+      "Automated SharePoint and OneDrive transfers with batch processing, persistent progress tracking, and duplicate prevention, paired with local Python validation tools backed by 183 passing automated tests (54 JavaScript, 129 Python).",
       "Built a local Python website auditing tool that automatically detects broken links across 16 college websites and generates operational reports for staff.",
       "Completed 30 HTML and Drupal website update requests and deployed a shared magazine widget across 16 college websites.",
     ],
     scopeNote:
-      "Source collection scope: 58,000+ photos (~455 GB). Validation and link-auditing tools run locally (hosted CI/CD not verified); complete migration reconciliation remains pending a full destination library export.",
+      "Source collection spans 58,000+ photos (~455 GB); full migration reconciliation awaits a destination library export.",
     techTags: [
       "JavaScript",
       "Python",
@@ -427,8 +432,8 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
     description:
       "Researching how AI agents learn to cooperate and complete shared tasks together, under Prof. Rodrigo Canaan.",
     highlights: [
-      "Built a reproducible Python experimentation platform with Ray RLlib on the Overcooked-AI cooperative environment to study how AI agents learn teamwork.",
-      "Automated cross-play evaluation suites pairing separately trained policies to catch coordination failures, role conflicts, and deadlocks.",
+      "Built a reproducible Python experimentation platform with Ray RLlib on Overcooked-AI to study how AI agents learn to cooperate on shared tasks.",
+      "Automated cross-play evaluation suites pairing separately trained policies to surface coordination failures, role conflicts, and deadlocks.",
       "Developed a Pygame simulator and Streamlit coordination matrix dashboard so researchers can inspect episodes and compare policy pairs side by side.",
       "Maintained experimental reproducibility with pytest contract checks running in GitHub Actions CI.",
     ],
@@ -499,7 +504,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       {
         name: "Python",
         targetTab: "experience",
-        context: "Cal Poly CSSE Overcooked-AI, Bailey audit/validation & Extern RAG",
+        context: "CSSE Overcooked-AI, Bailey tools & Extern RAG",
       },
       {
         name: "TypeScript",

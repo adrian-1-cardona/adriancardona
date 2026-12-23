@@ -144,6 +144,18 @@ export default function PortfolioDesktop({
   )
 
   const screenRef = useRef<HTMLDivElement>(null)
+  const preOverviewFocusRef = useRef<HTMLElement | null>(null)
+  const visibleWindowsRef = useRef<TabId[]>([])
+  const visibleWindows = useMemo(
+    () =>
+      PORTFOLIO_TABS.filter(
+        ({ id }) => windows[id].open && !windows[id].minimized,
+      ).map(({ id }) => id),
+    [windows],
+  )
+  useEffect(() => {
+    visibleWindowsRef.current = visibleWindows
+  }, [visibleWindows])
   const parallaxRef = useRef<{
     targetX: number
     targetY: number
@@ -265,7 +277,12 @@ export default function PortfolioDesktop({
 
   const enterMissionControl = useCallback(() => {
     const el = screenRef.current
-    if (!el || window.innerWidth <= 720) return
+    if (!el || window.innerWidth <= 720 || visibleWindowsRef.current.length === 0) {
+      return
+    }
+    const active = document.activeElement
+    preOverviewFocusRef.current = active instanceof HTMLElement ? active : null
+    setSpotlightOpen(false)
     const rect = el.getBoundingClientRect()
     depthRef.current.easeBack?.()
     setMissionControl({
@@ -274,7 +291,34 @@ export default function PortfolioDesktop({
     })
   }, [])
 
-  const exitMissionControl = useCallback(() => setMissionControl(null), [])
+  const exitMissionControl = useCallback((restoreFocus = true) => {
+    setMissionControl(null)
+    if (restoreFocus) {
+      const prevEl = preOverviewFocusRef.current
+      preOverviewFocusRef.current = null
+      if (prevEl && prevEl.isConnected) {
+        window.requestAnimationFrame(() => prevEl.focus())
+      }
+    } else {
+      preOverviewFocusRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!missionControl) return
+    const targetTab =
+      frontTab && visibleWindows.includes(frontTab)
+        ? frontTab
+        : visibleWindows[0]
+    if (!targetTab) return
+    const raf = window.requestAnimationFrame(() => {
+      const winEl = screenRef.current?.querySelector<HTMLElement>(
+        `[data-window-tab="${targetTab}"]`,
+      )
+      winEl?.focus()
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [frontTab, missionControl, visibleWindows])
 
   // Unified unoccupied-desktop wheel handler:
   // scroll down deepens wallpaper depth (0..1); scroll up unwinds depth to 0 then triggers Mission Control
@@ -418,21 +462,37 @@ export default function PortfolioDesktop({
           height: rect.height || window.innerHeight,
         })
       }
-      onUpdatePersisted((prev) => ({
-        ...prev,
-        windowGeometries: Object.fromEntries(
-          Object.entries(prev.windowGeometries).map(([tab, g]) => [
-            tab,
-            clampWindowGeometry(g, window.innerWidth, window.innerHeight),
-          ]),
-        ),
-      }))
+      onUpdatePersisted((prev) => {
+        let changed = false
+        const nextGeometries = Object.fromEntries(
+          Object.entries(prev.windowGeometries).map(([tab, g]) => {
+            const clamped = clampWindowGeometry(
+              g,
+              window.innerWidth,
+              window.innerHeight,
+            )
+            if (
+              !g ||
+              clamped.left !== g.left ||
+              clamped.top !== g.top ||
+              clamped.width !== g.width ||
+              clamped.height !== g.height ||
+              clamped.maximized !== g.maximized
+            ) {
+              changed = true
+            }
+            return [tab, clamped]
+          }),
+        )
+        return changed ? { ...prev, windowGeometries: nextGeometries } : prev
+      })
     }
     window.addEventListener("resize", onResize)
     return () => window.removeEventListener("resize", onResize)
   }, [onUpdatePersisted])
 
   const showWindow = useCallback((tab: TabId) => {
+    preOverviewFocusRef.current = null
     setMissionControl(null)
     setWindows((prev) => ({ ...prev, [tab]: { open: true, minimized: false } }))
     setZOrder((prev) => [...prev.filter((t) => t !== tab), tab])
@@ -465,6 +525,13 @@ export default function PortfolioDesktop({
       })
     },
     [onUpdatePersisted],
+  )
+
+  const handleChangeGeometry = useCallback(
+    (tab: TabId, next: WindowGeometry) => {
+      setGeometry(tab, () => next)
+    },
+    [setGeometry],
   )
 
   const toggleMaximize = useCallback(
@@ -640,6 +707,7 @@ export default function PortfolioDesktop({
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
         return
@@ -699,7 +767,7 @@ export default function PortfolioDesktop({
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) {
             setWindowFocused(false)
-            setMissionControl(null)
+            if (missionControlRef.current) exitMissionControl()
           }
         }}
       >
@@ -717,6 +785,7 @@ export default function PortfolioDesktop({
           activeTab={menuTab}
           windowOpen={windows[menuTab].open}
           windowMinimized={windows[menuTab].minimized}
+          hasVisibleWindows={visibleWindows.length > 0}
           maximized={geometryFor(menuTab).maximized}
           brightness={persisted.brightness}
           wallpaperMode={persisted.wallpaperMode}
@@ -742,6 +811,7 @@ export default function PortfolioDesktop({
             )
             showWindow(menuTab)
           }}
+          onOpenMissionControl={enterMissionControl}
           onOpenSpotlight={() => setSpotlightOpen(true)}
           onCopyShareUrl={() => copyShareUrl()}
           onReplayIntro={onReplayIntro}
@@ -782,7 +852,34 @@ export default function PortfolioDesktop({
                   openApp(tab)
                 }
               }}
-              onChangeGeometry={(g: WindowGeometry) => setGeometry(tab, () => g)}
+              onChangeGeometry={handleChangeGeometry}
+              onOverviewKeyDown={(e) => {
+                if (!missionControlRef.current) return
+                const list = visibleWindowsRef.current
+                const idx = list.indexOf(tab)
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  openApp(tab)
+                } else if (
+                  (e.key === "ArrowRight" || e.key === "ArrowDown") &&
+                  list.length > 1
+                ) {
+                  e.preventDefault()
+                  const nextTab = list[(idx + 1) % list.length]
+                  screenRef.current
+                    ?.querySelector<HTMLElement>(`[data-window-tab="${nextTab}"]`)
+                    ?.focus()
+                } else if (
+                  (e.key === "ArrowLeft" || e.key === "ArrowUp") &&
+                  list.length > 1
+                ) {
+                  e.preventDefault()
+                  const prevTab = list[(idx - 1 + list.length) % list.length]
+                  screenRef.current
+                    ?.querySelector<HTMLElement>(`[data-window-tab="${prevTab}"]`)
+                    ?.focus()
+                }
+              }}
               onToggleSidebar={() =>
                 onUpdatePersisted((prev) => ({
                   ...prev,

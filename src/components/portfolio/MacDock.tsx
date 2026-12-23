@@ -42,6 +42,7 @@ export default function MacDock({
   const dockRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLElement | null)[]>([])
   const rafRef = useRef<number | null>(null)
+  const bounceTimerRef = useRef<number | null>(null)
   const pointerXRef = useRef<number | null>(null)
 
   const resetMagnification = useCallback(() => {
@@ -92,6 +93,9 @@ export default function MacDock({
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      if (bounceTimerRef.current !== null) {
+        window.clearTimeout(bounceTimerRef.current)
+      }
     }
   }, [])
 
@@ -127,8 +131,14 @@ export default function MacDock({
     setContextTarget(null)
     // Bounce like macOS when an app launches or comes back from the Dock
     if (!reducedMotion && (!windows[tab].open || windows[tab].minimized)) {
+      if (bounceTimerRef.current !== null) {
+        window.clearTimeout(bounceTimerRef.current)
+      }
       setBouncingTab(tab)
-      window.setTimeout(() => setBouncingTab(null), 460)
+      bounceTimerRef.current = window.setTimeout(() => {
+        setBouncingTab(null)
+        bounceTimerRef.current = null
+      }, 460)
     }
     onSelectApp(tab)
   }

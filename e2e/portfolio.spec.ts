@@ -354,7 +354,9 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     const screen = page.locator(".mac-screen")
 
     await expect(
-      page.getByText("Available for full-time roles · May 2027."),
+      page.getByText(
+        "Available for full-time software engineering roles · May 2027",
+      ),
     ).toBeVisible()
     await expect(
       page.getByRole("img", { name: "Portrait of Adrian Cardona" }),
@@ -420,7 +422,12 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.goto("/?app=projects&project=gitex")
 
     await expect(
-      page.getByText(/Nearly 9x faster incremental static indexing/i),
+      page.getByText(/Nearly 9× faster on a 240-file synthetic test fixture/i),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", {
+        name: /GitHub profile \(Gitex source repository is private\)/i,
+      }),
     ).toBeVisible()
 
     for (const vp of [
@@ -438,6 +445,25 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
         .boundingBox())!
       expect(winBox.x + winBox.width).toBeLessThanOrEqual(vp.width)
     }
+
+    // Tablet portrait (768x1024) narrow window still exposes a working sidebar drawer toggle
+    const tabletToggle = page
+      .getByRole("region", { name: "Selected Work window" })
+      .locator(".toolbar-collapsed-leading .sidebar-toggle-btn")
+    await expect(tabletToggle).toBeVisible()
+    await tabletToggle.click()
+    await expect(
+      page
+        .getByRole("region", { name: "Selected Work window" })
+        .getByRole("complementary", { name: "Portfolio sections" }),
+    ).toBeInViewport()
+    await page.keyboard.press("Escape")
+
+    // /?app=skills route opens Engineering Toolkit directly (regression guard)
+    await page.goto("/?app=skills")
+    await expect(
+      page.getByRole("heading", { name: "Engineering Toolkit" }),
+    ).toBeVisible()
 
     // Mission Control exits gracefully when viewport narrows below mobile threshold
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -497,6 +523,38 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.keyboard.press("Control+ArrowUp")
     await page.mouse.move(1400, 120)
     await page.mouse.wheel(0, 200)
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
+
+    // Mission Control still lays out non-overlapping windows when Reduce Motion is enabled
+    await page.getByRole("button", { name: "Control Center" }).click()
+    await page.getByRole("button", { name: /Reduce Motion/i }).click()
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Window", exact: true }).click()
+    await page.getByRole("menuitem", { name: /Mission Control/i }).click()
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(3)
+    await expect
+      .poll(async () => {
+        const rmBoxes = await Promise.all(
+          (await windows.all()).map(async (w) => (await w.boundingBox())!),
+        )
+        for (let i = 0; i < rmBoxes.length; i++) {
+          for (let j = i + 1; j < rmBoxes.length; j++) {
+            const a = rmBoxes[i]
+            const b = rmBoxes[j]
+            if (
+              a.x < b.x + b.width &&
+              b.x < a.x + a.width &&
+              a.y < b.y + b.height &&
+              b.y < a.y + a.height
+            ) {
+              return false
+            }
+          }
+        }
+        return true
+      })
+      .toBe(true)
+    await page.keyboard.press("Escape")
     await expect(page.locator(".mac-window.in-overview")).toHaveCount(0)
 
     // Overview state is transient: a reload never restores into Mission Control
@@ -564,6 +622,21 @@ test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     )
     expect(overflowProjects).toBe(true)
+
+    // Switch to Skills via bottom Dock and confirm menu bar tray icons are not crushed by "System Settings"
+    await page.getByRole("button", { name: "Show skills" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Engineering Toolkit" }),
+    ).toBeVisible()
+    for (const label of [/Network status/i, /Spotlight Search/i, /Control Center/i]) {
+      const box = (await page.getByRole("button", { name: label }).boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(20)
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
 
     // Switch to Resume via bottom Dock
     await page.getByRole("button", { name: "Show resume" }).click()

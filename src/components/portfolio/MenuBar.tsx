@@ -36,6 +36,7 @@ interface MenuBarProps {
   activeTab: TabId
   windowOpen: boolean
   windowMinimized: boolean
+  hasVisibleWindows: boolean
   maximized: boolean
   brightness: number
   wallpaperMode: WallpaperMode
@@ -52,6 +53,7 @@ interface MenuBarProps {
   onMinimizeWindow: () => void
   onToggleMaximize: () => void
   onCenterWindow: () => void
+  onOpenMissionControl: () => void
   onOpenSpotlight: () => void
   onCopyShareUrl: () => void
   onReplayIntro: () => void
@@ -83,6 +85,7 @@ export default function MenuBar({
   activeTab,
   windowOpen,
   windowMinimized,
+  hasVisibleWindows,
   maximized,
   brightness,
   wallpaperMode,
@@ -99,6 +102,7 @@ export default function MenuBar({
   onMinimizeWindow,
   onToggleMaximize,
   onCenterWindow,
+  onOpenMissionControl,
   onOpenSpotlight,
   onCopyShareUrl,
   onReplayIntro,
@@ -388,6 +392,7 @@ export default function MenuBar({
               <button
                 type="button"
                 role="menuitem"
+                disabled={!windowOpen}
                 onClick={() => {
                   setActiveMenu(null)
                   onCloseWindow()
@@ -503,6 +508,7 @@ export default function MenuBar({
               <button
                 type="button"
                 role="menuitem"
+                disabled={!windowOpen || windowMinimized}
                 onClick={() => {
                   setActiveMenu(null)
                   onMinimizeWindow()
@@ -513,6 +519,7 @@ export default function MenuBar({
               <button
                 type="button"
                 role="menuitem"
+                disabled={!windowOpen || windowMinimized}
                 onClick={() => {
                   setActiveMenu(null)
                   onToggleMaximize()
@@ -529,6 +536,19 @@ export default function MenuBar({
                 }}
               >
                 Reset Window Position
+              </button>
+              <span className="dock-menu-separator" />
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!hasVisibleWindows}
+                onClick={() => {
+                  setActiveMenu(null)
+                  onOpenMissionControl()
+                }}
+              >
+                <span>Mission Control</span>
+                <small className="menu-shortcut">^↑</small>
               </button>
               {(!windowOpen || windowMinimized) && (
                 <button
@@ -660,34 +680,33 @@ export default function MenuBar({
           <div className="control-group-block">
             <div className="control-group-header">
               <span>Startup 3D Intro</span>
-              <small>
-                {startupMode === "auto"
-                  ? "1st visit"
-                  : startupMode === "always"
-                    ? "Always"
-                    : "Skip"}
-              </small>
+              <small>{startupMode === "always" ? "On" : "Off"}</small>
             </div>
             <div
-              className="control-chip-grid cols-3"
+              className="control-chip-grid cols-2"
               role="group"
               aria-label="Startup animation preference"
             >
               {([
-                { id: "auto", label: "Auto" },
-                { id: "always", label: "Always" },
-                { id: "skip", label: "Skip" },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={startupMode === opt.id}
-                  className={startupMode === opt.id ? "selected" : ""}
-                  onClick={() => onChangeStartupMode(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
+                { id: "skip", label: "Off" },
+                { id: "always", label: "On" },
+              ] as const).map((opt) => {
+                const selected =
+                  opt.id === "always"
+                    ? startupMode === "always"
+                    : startupMode !== "always"
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    className={selected ? "selected" : ""}
+                    onClick={() => onChangeStartupMode(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
