@@ -53,7 +53,7 @@ async function seedReturningVisitor(page: Page) {
         reducedMotionOverride: false,
         brightness: 100,
         sidebarCollapsed: false,
-        windowLayoutRevision: 5,
+        windowLayoutRevision: 6,
       }),
     )
   })
@@ -91,7 +91,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     const about = page.getByRole("region", { name: "About Adrian window" })
     const exp = page.getByRole("region", { name: "Work Experience window" })
     const resume = page.getByRole("region", {
-      name: "Adrian Cardona — Resume window",
+      name: "Resume window",
     })
     const browser = page.getByRole("region", {
       name: "LinkedIn — Browser window",
@@ -209,7 +209,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
 
     const win = page.getByRole("region", { name: "About Adrian window" })
     await expect(win).toHaveClass(/focused/)
-    // Wait for the fresh four-window launch pop-in to settle before measuring geometry
+    // Returning visitors regain instant access without startup stagger
     await expect(win).not.toHaveClass(/workspace-enter/)
     const initialBox = (await win.boundingBox())!
 

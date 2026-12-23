@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ABOUT_COPY, type WindowId } from "@/data/portfolioOsData"
 import {
   BROWSER_BOOKMARKS,
@@ -15,7 +15,7 @@ interface BrowserContentProps {
   onClearError: () => void
 }
 
-function BookmarkStrip({
+function FavoritesBar({
   activeUrl,
   onSelect,
 }: {
@@ -23,7 +23,7 @@ function BookmarkStrip({
   onSelect: (bookmark: BrowserBookmark) => void
 }) {
   return (
-    <div className="browser-bookmarks" role="group" aria-label="Quick destinations">
+    <nav className="browser-favorites-bar" aria-label="Quick destinations">
       {BROWSER_BOOKMARKS.map((bm) => {
         const isCurrent =
           activeUrl.replace(/\/+$/, "").toLowerCase() ===
@@ -32,7 +32,7 @@ function BookmarkStrip({
           <button
             key={bm.id}
             type="button"
-            className={`browser-bookmark-btn${isCurrent ? " active" : ""}`}
+            className={`browser-favorite-link${isCurrent ? " active" : ""}`}
             aria-current={isCurrent ? "page" : undefined}
             onClick={() => onSelect(bm)}
           >
@@ -40,7 +40,7 @@ function BookmarkStrip({
           </button>
         )
       })}
-    </div>
+    </nav>
   )
 }
 
@@ -56,27 +56,18 @@ export default function BrowserContent({
     typeof window !== "undefined" ? window.location.origin : undefined
   const target = classifyBrowserTarget(url, currentOrigin)
 
-  const [iframeState, setIframeState] = useState<{
-    key: string
-    loaded: boolean
-  }>({ key: `${url}#${reloadKey}`, loaded: false })
-
+  const [loadedFrameKey, setLoadedFrameKey] = useState<string | null>(null)
   const currentFrameKey = `${url}#${reloadKey}`
   const iframeLoading =
-    target.kind === "embeddable" &&
-    (iframeState.key !== currentFrameKey || !iframeState.loaded)
-
-  useEffect(() => {
-    if (target.kind !== "embeddable") return
-    // Safety fallback: clear loading indicator if host takes unusually long
-    const id = window.setTimeout(() => {
-      setIframeState({ key: currentFrameKey, loaded: true })
-    }, 8000)
-    return () => window.clearTimeout(id)
-  }, [currentFrameKey, target.kind])
+    target.kind === "embeddable" && loadedFrameKey !== currentFrameKey
 
   return (
     <div className="browser-body">
+      <FavoritesBar
+        activeUrl={url}
+        onSelect={(bm) => onNavigateUrl(bm.url)}
+      />
+
       {error && (
         <div className="browser-error-bar" role="alert">
           <span>{error}</span>
@@ -88,45 +79,33 @@ export default function BrowserContent({
 
       {target.kind === "linkedin-preview" && (
         <div className="linkedin-preview">
-          <div className="linkedin-banner" aria-hidden="true">
-            <span className="linkedin-preview-badge">Local profile preview</span>
-          </div>
-
-          <div className="linkedin-card-body">
+          <div className="linkedin-profile-header">
             <div className="linkedin-avatar" aria-hidden="true">
               AC
             </div>
-            <div className="linkedin-identity-row">
-              <div className="linkedin-identity">
-                <h2>{ABOUT_COPY.name}</h2>
-                <p className="linkedin-headline">
-                  Software Engineer · Cal Poly SLO
-                </p>
-                <p className="linkedin-meta">
-                  San Luis Obispo, California · B.S. Computer Science (May 2027)
-                </p>
-              </div>
-              <a
-                className="browser-primary-btn"
-                href={target.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open LinkedIn
-              </a>
+            <div className="linkedin-identity">
+              <h2>{ABOUT_COPY.name}</h2>
+              <p className="linkedin-headline">
+                Software Engineer · Cal Poly SLO
+              </p>
+              <p className="linkedin-meta">
+                San Luis Obispo, California · B.S. Computer Science (May 2027)
+              </p>
             </div>
-            <p className="linkedin-note">
-              Not a live LinkedIn session. LinkedIn restricts embedding profiles
-              inside external frames, so this preview shows verified public
-              details.
-            </p>
-            <div className="linkedin-footer">
-              <BookmarkStrip
-                activeUrl={url}
-                onSelect={(bm) => onNavigateUrl(bm.url)}
-              />
-            </div>
+            <a
+              className="browser-primary-btn"
+              href={target.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open LinkedIn
+            </a>
           </div>
+          <p className="linkedin-note">
+            Local profile preview — not a live LinkedIn session. LinkedIn
+            restricts embedding profiles inside external frames, so this view
+            displays verified public details.
+          </p>
         </div>
       )}
 
@@ -136,22 +115,16 @@ export default function BrowserContent({
             <span>
               {iframeLoading
                 ? `Loading ${target.host}...`
-                : `Embedded site: ${target.display}`}
+                : "Embedded site"}
             </span>
-            <div className="browser-embed-actions">
-              <BookmarkStrip
-                activeUrl={url}
-                onSelect={(bm) => onNavigateUrl(bm.url)}
-              />
-              <a
-                href={target.url}
-                target="_blank"
-                rel="noreferrer"
-                className="browser-inline-open"
-              >
-                Open in Browser
-              </a>
-            </div>
+            <a
+              href={target.url}
+              target="_blank"
+              rel="noreferrer"
+              className="browser-inline-open"
+            >
+              Open in Browser
+            </a>
           </div>
           <iframe
             key={currentFrameKey}
@@ -161,34 +134,26 @@ export default function BrowserContent({
             sandbox="allow-scripts allow-same-origin allow-forms"
             referrerPolicy="no-referrer"
             loading="lazy"
-            onLoad={() =>
-              setIframeState({ key: currentFrameKey, loaded: true })
-            }
+            onLoad={() => setLoadedFrameKey(currentFrameKey)}
           />
         </div>
       )}
 
       {target.kind === "snapshot-fallback" && target.snapshot && (
         <div className="browser-fallback browser-fallback-split">
-          <div className="browser-fallback-copy">
-            <div className="browser-fallback-head">
-              <div>
-                <h2>{target.display}</h2>
-                <p>Preview snapshot. {target.snapshot.note}</p>
-              </div>
-              <a
-                className="browser-primary-btn"
-                href={target.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open {target.host}
-              </a>
+          <div className="browser-fallback-head">
+            <div>
+              <h2>{target.display}</h2>
+              <p>Preview snapshot. {target.snapshot.note}</p>
             </div>
-            <BookmarkStrip
-              activeUrl={url}
-              onSelect={(bm) => onNavigateUrl(bm.url)}
-            />
+            <a
+              className="browser-primary-btn"
+              href={target.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open {target.host}
+            </a>
           </div>
           <figure className="browser-snapshot-frame">
             <img
@@ -214,30 +179,26 @@ export default function BrowserContent({
             </button>
             <button
               type="button"
-              className="browser-bookmark-btn"
+              className="browser-text-action"
               onClick={() => onSwitchWindow("experience")}
             >
               Experience
             </button>
             <button
               type="button"
-              className="browser-bookmark-btn"
+              className="browser-text-action"
               onClick={() => onSwitchWindow("projects")}
             >
               Projects
             </button>
             <button
               type="button"
-              className="browser-bookmark-btn"
+              className="browser-text-action"
               onClick={() => onSwitchWindow("resume")}
             >
               Resume
             </button>
           </div>
-          <BookmarkStrip
-            activeUrl={url}
-            onSelect={(bm) => onNavigateUrl(bm.url)}
-          />
         </div>
       )}
 
@@ -253,10 +214,6 @@ export default function BrowserContent({
           >
             Open in Browser
           </a>
-          <BookmarkStrip
-            activeUrl={url}
-            onSelect={(bm) => onNavigateUrl(bm.url)}
-          />
         </div>
       )}
     </div>

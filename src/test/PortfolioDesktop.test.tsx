@@ -62,12 +62,12 @@ describe("PortfolioOS interactive application", () => {
     expect(about).toHaveClass("front")
     expect(about).toHaveClass("workspace-enter")
     expect(about.querySelector(".status-dot")).toBeNull()
-    expect(about.querySelector(".window-load-bar")).not.toBeNull()
+    expect(about.querySelector(".window-load-bar")).toBeNull()
     expect(
       screen.getByRole("region", { name: "Work Experience window" }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("region", { name: "Adrian Cardona — Resume window" }),
+      screen.getByRole("region", { name: "Resume window" }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole("region", { name: "LinkedIn — Browser window" }),
@@ -138,7 +138,7 @@ describe("PortfolioOS interactive application", () => {
       screen.getByRole("region", { name: "Work Experience window" }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("region", { name: "Adrian Cardona — Resume window" }),
+      screen.getByRole("region", { name: "Resume window" }),
     ).toBeInTheDocument()
 
     await act(async () => {})
@@ -400,7 +400,7 @@ describe("PortfolioOS interactive application", () => {
     const apps: [string, string][] = [
       ["Show projects", "Selected Work window"],
       ["Show experience", "Work Experience window"],
-      ["Show resume", "Adrian Cardona — Resume window"],
+      ["Show resume", "Resume window"],
       ["Show skills", "Engineering Toolkit window"],
       ["Show LinkedIn browser", "LinkedIn — Browser window"],
       ["Show introduction", "About Adrian window"],
@@ -413,14 +413,14 @@ describe("PortfolioOS interactive application", () => {
     fireEvent.contextMenu(dock.getByRole("button", { name: "Show resume" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Minimize" }))
     expect(
-      screen.getByRole("region", { name: "Adrian Cardona — Resume window" }),
+      screen.getByRole("region", { name: "Resume window" }),
     ).toHaveClass("minimized")
     fireEvent.contextMenu(dock.getByRole("button", { name: "Restore Resume" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
     await waitFor(() => {
       expect(
         screen.queryByRole("region", {
-          name: "Adrian Cardona — Resume window",
+          name: "Resume window",
         }),
       ).not.toBeInTheDocument()
     })

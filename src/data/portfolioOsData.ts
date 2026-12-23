@@ -187,7 +187,7 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     id: "resume",
     sidebarLabel: "Resume",
     appName: "Pages",
-    toolbarTitle: "Adrian Cardona — Resume",
+    toolbarTitle: "Resume",
     sidebarIcon: "/assets/095de492256868bb.webp",
     dockIcon: "/assets/app-pages.webp",
     dockLabel: "Resume",
@@ -202,9 +202,9 @@ export const ABOUT_COPY = {
   name: "Adrian Cardona",
   role: "Software Engineer & Undergraduate Researcher",
   intro:
-    "Computer science at Cal Poly SLO. Currently developing internal software systems at Bailey College, building Gitex, and researching how AI agents learn to cooperate.",
+    "Computer Science at Cal Poly SLO. Currently developing internal software systems, building Gitex, and researching how AI agents learn to cooperate.",
   availability: {
-    availableText: "Available for full-time software engineering roles · May 2027",
+    availableText: "Available for full-time roles starting May 2027.",
   },
   profileDetail: {
     title: "Profile",

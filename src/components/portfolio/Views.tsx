@@ -454,8 +454,9 @@ export function ExperienceView({
           Today
         </button>
         <div>
-          <strong>Work Experience</strong>
-          <span>4 engineering & research roles</span>
+          <span className="calendar-sub-summary">
+            4 roles · Jan 2025 – Present
+          </span>
         </div>
         <button
           className="calendar-list-mode"
@@ -682,7 +683,7 @@ export function ResumeView() {
     <div className="screen-panel resume-panel">
       <div className="pages-document-bar">
         <span>1 page</span>
-        <strong>Adrian Cardona — Resume</strong>
+        <span className="pages-doc-label">PDF Preview</span>
         <button
           type="button"
           className="pages-zoom-btn"
@@ -713,7 +714,7 @@ export function ResumeView() {
           Open PDF
         </a>
         <a className="screen-download" href={ASSETS.resumePdf} download="">
-          Download full PDF
+          Download PDF
         </a>
       </div>
     </div>

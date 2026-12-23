@@ -66,7 +66,7 @@ export function defaultWindowGeometry(
 }
 
 // Bump whenever the default window layout changes so visitors receive the new layout once
-export const WINDOW_LAYOUT_REVISION = 5
+export const WINDOW_LAYOUT_REVISION = 6
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
