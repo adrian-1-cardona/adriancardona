@@ -37,9 +37,11 @@ export function createPortfolioScreenTexture(
   const dockIconSrcs = DOCK_ORDER.map((id) =>
     id === "experience"
       ? null
-      : id in DOCK_LINKS
-        ? DOCK_LINKS[id as DockLinkId].icon
-        : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon,
+      : id === "browser"
+        ? "/assets/linkedin.svg"
+        : id in DOCK_LINKS
+          ? DOCK_LINKS[id as DockLinkId].icon
+          : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon,
   )
   const dockImgs: (HTMLImageElement | null)[] = dockIconSrcs.map(() => null)
   const calendarDockIndex = DOCK_ORDER.indexOf("experience")
