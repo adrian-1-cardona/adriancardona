@@ -1,5 +1,6 @@
-import type { TabId } from "@/data/portfolioOsData"
+import type { WindowId } from "@/data/portfolioOsData"
 import type { WallpaperMode } from "@/lib/environment"
+import { computeWorkspaceLayout } from "@/lib/workspaceLayout"
 
 export type StartupMode = "auto" | "always" | "skip"
 
@@ -20,43 +21,52 @@ export interface PersistedOsState {
   brightness: number
   sidebarCollapsed: boolean
   windowLayoutRevision: number
+  // Saved workspace state (present once a visitor has modified or loaded revision 5)
+  openWindows?: WindowId[]
+  minimizedWindows?: WindowId[]
+  zOrder?: WindowId[]
   // Saved position per window; missing entries use defaultWindowGeometry()
-  windowGeometries: Partial<Record<TabId, WindowGeometry>>
+  windowGeometries: Partial<Record<WindowId, WindowGeometry>>
 }
 
 export const STORAGE_KEY = "portfolioOS.state.v1"
 
-// 80% x 78%, vertically centered in the space between the menu bar and the Dock
+// Fallback centered window rectangle
 export const DEFAULT_WINDOW_GEOMETRY: WindowGeometry = {
-  left: 10,
-  top: 8.8,
-  width: 80,
-  height: 78,
+  left: 14,
+  top: 11.8,
+  width: 72,
+  height: 72,
   maximized: false,
 }
 
-// Only About opens at startup; visitors open the other windows themselves
-export const STARTUP_WINDOWS: TabId[] = ["about"]
+export const STARTUP_WINDOWS: WindowId[] = [
+  "experience",
+  "about",
+  "resume",
+  "browser",
+]
 
-const TAB_IDS: TabId[] = ["about", "experience", "projects", "skills", "resume"]
+const WINDOW_IDS: WindowId[] = [
+  "about",
+  "experience",
+  "projects",
+  "skills",
+  "resume",
+  "browser",
+]
+const VALID_WINDOW_IDS = new Set<WindowId>(WINDOW_IDS)
 
-// Each window opens at its own offset so stacked windows never fully cover each other
-const CASCADE_ORDER: TabId[] = ["about", "experience", "projects", "skills", "resume"]
-
-// About is centered between the menu bar and Dock; later windows step down and right from it
-export function defaultWindowGeometry(tab: TabId): WindowGeometry {
-  const slot = Math.max(0, CASCADE_ORDER.indexOf(tab))
-  return {
-    ...DEFAULT_WINDOW_GEOMETRY,
-    left: 14 + slot * 2,
-    top: Math.round((11.8 + slot * 0.8) * 100) / 100,
-    width: 72,
-    height: 72,
-  }
+export function defaultWindowGeometry(
+  id: WindowId,
+  viewportWidth = typeof window !== "undefined" ? window.innerWidth : 1440,
+  viewportHeight = typeof window !== "undefined" ? window.innerHeight : 900,
+): WindowGeometry {
+  return computeWorkspaceLayout(viewportWidth, viewportHeight).geometries[id]
 }
 
-// Bump whenever the default window layout changes so returning visitors get it once
-export const WINDOW_LAYOUT_REVISION = 4
+// Bump whenever the default window layout changes so visitors receive the new layout once
+export const WINDOW_LAYOUT_REVISION = 6
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -97,8 +107,8 @@ export function clampWindowGeometry(
   const safeW = Math.max(320, viewportWidth)
   const safeH = Math.max(400, viewportHeight)
 
-  const minWidthPct = Math.min(94, Math.max(26, (360 / safeW) * 100))
-  const minHeightPct = Math.min(82, Math.max(38, (360 / safeH) * 100))
+  const minWidthPct = Math.min(94, Math.max(24, (320 / safeW) * 100))
+  const minHeightPct = Math.min(82, Math.max(30, (240 / safeH) * 100))
 
   const width = clampNumber(
     typeof raw?.width === "number" ? raw.width : DEFAULT_WINDOW_GEOMETRY.width,
@@ -137,6 +147,17 @@ export function clampWindowGeometry(
   }
 }
 
+function sanitizeWindowIdList(value: unknown): WindowId[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const seen = new Set<WindowId>()
+  for (const item of value) {
+    if (typeof item === "string" && VALID_WINDOW_IDS.has(item as WindowId)) {
+      seen.add(item as WindowId)
+    }
+  }
+  return Array.from(seen)
+}
+
 export function sanitizePersistedState(raw: unknown): PersistedOsState {
   if (!raw || typeof raw !== "object") {
     return {
@@ -148,11 +169,11 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
   const wallpaperMode = VALID_WALLPAPER_MODES.has(
     obj.wallpaperMode as WallpaperMode,
   )
-    ? obj.wallpaperMode as WallpaperMode
+    ? (obj.wallpaperMode as WallpaperMode)
     : "auto"
 
   const startupMode = VALID_STARTUP_MODES.has(obj.startupMode as StartupMode)
-    ? obj.startupMode as StartupMode
+    ? (obj.startupMode as StartupMode)
     : "auto"
 
   const reducedMotionOverride =
@@ -166,14 +187,17 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     115,
   )
 
-  // Geometry saved under an older default layout is dropped so the current layout shows
-  const windowGeometries: Partial<Record<TabId, WindowGeometry>> = {}
-  const rawGeometries = obj.windowGeometries as Record<string, unknown> | undefined
-  if (obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION && rawGeometries && typeof rawGeometries === "object") {
-    for (const tab of TAB_IDS) {
-      const g = rawGeometries[tab]
+  // Geometry & workspace state saved under an older revision is dropped so the new default workspace shows
+  const sameRevision = obj.windowLayoutRevision === WINDOW_LAYOUT_REVISION
+  const windowGeometries: Partial<Record<WindowId, WindowGeometry>> = {}
+  const rawGeometries = obj.windowGeometries as
+    | Record<string, unknown>
+    | undefined
+  if (sameRevision && rawGeometries && typeof rawGeometries === "object") {
+    for (const id of WINDOW_IDS) {
+      const g = rawGeometries[id]
       if (g && typeof g === "object") {
-        windowGeometries[tab] = clampWindowGeometry(g as Partial<WindowGeometry>)
+        windowGeometries[id] = clampWindowGeometry(g as Partial<WindowGeometry>)
       }
     }
   }
@@ -187,6 +211,11 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     brightness,
     sidebarCollapsed: Boolean(obj.sidebarCollapsed),
     windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+    openWindows: sameRevision ? sanitizeWindowIdList(obj.openWindows) : undefined,
+    minimizedWindows: sameRevision
+      ? sanitizeWindowIdList(obj.minimizedWindows)
+      : undefined,
+    zOrder: sameRevision ? sanitizeWindowIdList(obj.zOrder) : undefined,
     windowGeometries,
   }
 }

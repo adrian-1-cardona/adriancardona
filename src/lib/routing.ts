@@ -1,19 +1,22 @@
-import type { AboutSubView, SkillGroupId, TabId } from "@/data/portfolioOsData"
+import type { AboutSubView, SkillGroupId, WindowId } from "@/data/portfolioOsData"
+import { validateBrowserUrl } from "@/lib/browser"
 
 export interface AppRouteState {
-  tab: TabId
+  tab: WindowId
   aboutSubView?: AboutSubView
   projectId?: string
   experienceId?: string
   skillGroup?: SkillGroupId | null
+  browserUrl?: string
 }
 
-const VALID_TABS = new Set<TabId>([
+const VALID_TABS = new Set<WindowId>([
   "about",
   "projects",
   "experience",
   "skills",
   "resume",
+  "browser",
 ])
 
 const VALID_ABOUT_VIEWS = new Set<AboutSubView>([
@@ -40,15 +43,15 @@ export function parseRouteFromUrl(
       .toLowerCase()
       .split("/")[0]
     const hashRaw = (urlLike.hash || "").replace(/^#\/?/, "").toLowerCase()
-    const [hashTab, hashDetail] = hashRaw.split("/")
+    const [hashTab, hashDetail = ""] = hashRaw.split("/")
 
-    let tab: TabId | null = null
-    if (appParam && VALID_TABS.has(appParam as TabId)) {
-      tab = (appParam as TabId)
-    } else if (pathSegment && VALID_TABS.has(pathSegment as TabId)) {
-      tab = (pathSegment as TabId)
-    } else if (hashTab && VALID_TABS.has(hashTab as TabId)) {
-      tab = (hashTab as TabId)
+    let tab: WindowId | null = null
+    if (appParam && VALID_TABS.has(appParam as WindowId)) {
+      tab = appParam as WindowId
+    } else if (pathSegment && VALID_TABS.has(pathSegment as WindowId)) {
+      tab = pathSegment as WindowId
+    } else if (hashTab && VALID_TABS.has(hashTab as WindowId)) {
+      tab = hashTab as WindowId
     }
 
     if (!tab) return null
@@ -56,7 +59,7 @@ export function parseRouteFromUrl(
     const viewParam = (params.get("view") || hashDetail || "").toLowerCase()
     const aboutSubView =
       tab === "about" && VALID_ABOUT_VIEWS.has(viewParam as AboutSubView)
-        ? viewParam as AboutSubView
+        ? (viewParam as AboutSubView)
         : "overview"
 
     const projectParam =
@@ -72,8 +75,18 @@ export function parseRouteFromUrl(
     ).toLowerCase()
     const skillGroup =
       tab === "skills" && VALID_SKILL_GROUPS.has(groupParam as SkillGroupId)
-        ? groupParam as SkillGroupId
+        ? (groupParam as SkillGroupId)
         : null
+
+    const rawBrowserUrl = params.get("url")
+    const browserValidation =
+      tab === "browser" && rawBrowserUrl
+        ? validateBrowserUrl(rawBrowserUrl)
+        : null
+    const browserUrl =
+      browserValidation && browserValidation.ok
+        ? browserValidation.url
+        : undefined
 
     return {
       tab,
@@ -81,6 +94,7 @@ export function parseRouteFromUrl(
       projectId,
       experienceId,
       skillGroup,
+      browserUrl,
     }
   } catch {
     return null
@@ -108,6 +122,8 @@ export function buildUrlForRoute(route: AppRouteState): string {
       params.set("role", route.experienceId)
     } else if (route.tab === "skills" && route.skillGroup) {
       params.set("group", route.skillGroup)
+    } else if (route.tab === "browser" && route.browserUrl) {
+      params.set("url", route.browserUrl)
     }
   }
 

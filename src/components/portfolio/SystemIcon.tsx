@@ -4,6 +4,7 @@ type SymbolName =
   | "chevron.right"
   | "magnifyingglass"
   | "sidebar.left"
+  | "arrow.clockwise"
 
 const SYMBOLS: Record<SymbolName, React.ReactNode> = {
   "chevron.left": <path d="M10 3.5 5.5 8l4.5 4.5" />,
@@ -19,6 +20,9 @@ const SYMBOLS: Record<SymbolName, React.ReactNode> = {
       <rect x="1.5" y="2.2" width="13" height="11.6" rx="2.4" />
       <line x1="5.7" y1="2.4" x2="5.7" y2="13.6" />
     </>
+  ),
+  "arrow.clockwise": (
+    <path d="M12.6 8a4.6 4.6 0 1 1-1.35-3.25M12.6 2.8v2.6h-2.6" />
   ),
 }
 

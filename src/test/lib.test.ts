@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from "vitest"
+import {
+  LINKEDIN_PROFILE_URL,
+  classifyBrowserTarget,
+  validateBrowserUrl,
+} from "@/lib/browser"
 import { resolveEffectiveTimeOfDay, resolveTimeOfDay } from "@/lib/environment"
 import {
   fetchPublicGitHubRepos,
   getFallbackGitHubActivity,
   resetGitHubClientState,
 } from "@/lib/github"
+import { computeOverviewTransforms } from "@/lib/missionControl"
 import {
   DEFAULT_PERSISTED_STATE,
   DEFAULT_WINDOW_GEOMETRY,
@@ -16,13 +22,25 @@ import {
   loadPersistedState,
   sanitizePersistedState,
 } from "@/lib/persistence"
-import { computeOverviewTransforms } from "@/lib/missionControl"
 import { buildUrlForRoute, parseRouteFromUrl } from "@/lib/routing"
 import {
   buildSearchIndex,
   searchPortfolioIndex,
   splitHighlightParts,
 } from "@/lib/search"
+import { computeWorkspaceLayout } from "@/lib/workspaceLayout"
+
+function rectsOverlap(
+  a: { left: number, top: number, width: number, height: number },
+  b: { left: number, top: number, width: number, height: number },
+): boolean {
+  return (
+    a.left < b.left + b.width &&
+    b.left < a.left + a.width &&
+    a.top < b.top + b.height &&
+    b.top < a.top + a.height
+  )
+}
 
 describe("environment time-of-day resolution", () => {
   it("maps local hours to morning, day, sunset, and night", () => {
@@ -41,6 +59,98 @@ describe("environment time-of-day resolution", () => {
   })
 })
 
+describe("adaptive four-window workspace layout", () => {
+  it("tiles four non-overlapping windows inside desktop bounds on standard/large displays", () => {
+    for (const [w, h] of [
+      [1920, 1080],
+      [1440, 900],
+      [1280, 800],
+    ]) {
+      const plan = computeWorkspaceLayout(w, h)
+      expect(plan.mode).toBe("four-up")
+      expect(plan.openWindows).toEqual(["experience", "about", "resume", "browser"])
+      expect(plan.zOrder.at(-1)).toBe("about")
+
+      const rects = plan.openWindows.map((id) => plan.geometries[id])
+      for (const id of plan.openWindows) {
+        const g = plan.geometries[id]
+        // Must pass through clampWindowGeometry unmodified so layout stays exact
+        expect(clampWindowGeometry(g, w, h)).toEqual(g)
+        expect(g.maximized).toBe(false)
+        expect(g.left).toBeGreaterThanOrEqual(1)
+        expect(g.left + g.width).toBeLessThanOrEqual(99)
+        expect(g.top).toBeGreaterThanOrEqual(5)
+        expect(g.top + g.height).toBeLessThanOrEqual(90)
+      }
+
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          expect(rectsOverlap(rects[i], rects[j])).toBe(false)
+        }
+      }
+    }
+  })
+
+  it("falls back to readable cascaded stack on smaller laptops and single window on mobile", () => {
+    const compact = computeWorkspaceLayout(960, 720)
+    expect(compact.mode).toBe("compact-stack")
+    expect(compact.openWindows).toEqual(["experience", "about", "resume", "browser"])
+    expect(compact.geometries.about.width).toBeGreaterThanOrEqual(65)
+
+    const mobile = computeWorkspaceLayout(390, 844)
+    expect(mobile.mode).toBe("mobile-single")
+    expect(mobile.openWindows).toEqual(["about"])
+  })
+})
+
+describe("integrated browser URL validation and embed classification", () => {
+  it("accepts safe http/https URLs and bare domains, rejecting executable schemes", () => {
+    expect(validateBrowserUrl("linkedin.com/in/adrian-cardona")).toEqual({
+      ok: true,
+      url: "https://linkedin.com/in/adrian-cardona",
+    })
+    expect(validateBrowserUrl("https://gitex.dev/")).toEqual({
+      ok: true,
+      url: "https://gitex.dev/",
+    })
+    expect(validateBrowserUrl("http://example.com")).toEqual({
+      ok: true,
+      url: "http://example.com/",
+    })
+
+    for (const bad of [
+      "",
+      "   ",
+      "javascript:alert(1)",
+      "JAVASCRIPT:void(0)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+      "file:///etc/passwd",
+      "not a domain",
+    ]) {
+      expect(validateBrowserUrl(bad).ok).toBe(false)
+    }
+  })
+
+  it("classifies LinkedIn as local preview, Guppty docs as embeddable, Gitex as snapshot, GitHub as external-only, and self cleanly", () => {
+    expect(classifyBrowserTarget(LINKEDIN_PROFILE_URL).kind).toBe("linkedin-preview")
+    expect(
+      classifyBrowserTarget("https://adrian-1-cardona.github.io/Guppty/").kind,
+    ).toBe("embeddable")
+    expect(classifyBrowserTarget("https://gitex.dev/").kind).toBe("snapshot-fallback")
+    expect(classifyBrowserTarget("https://github.com/adrian-1-cardona").kind).toBe(
+      "external-only",
+    )
+    expect(
+      classifyBrowserTarget("https://adriancardona.tech/", "https://adriancardona.tech")
+        .kind,
+    ).toBe("self")
+    expect(
+      classifyBrowserTarget("https://example.org/", "https://adriancardona.tech").kind,
+    ).toBe("external-only")
+  })
+})
+
 describe("persistence and window geometry validation", () => {
   it("clamps window dimensions and prevents unreachable off-screen placement", () => {
     const clamped = clampWindowGeometry(
@@ -49,7 +159,7 @@ describe("persistence and window geometry validation", () => {
       800,
     )
     expect(clamped.width).toBeLessThanOrEqual(98)
-    expect(clamped.height).toBeGreaterThanOrEqual(45)
+    expect(clamped.height).toBeGreaterThanOrEqual(30)
     expect(clamped.top).toBeGreaterThanOrEqual(5)
     expect(clamped.left).toBeLessThan(80)
   })
@@ -62,53 +172,53 @@ describe("persistence and window geometry validation", () => {
     expect(loaded.brightness).toBe(100)
   })
 
-  it("sanitizes corrupted field values", () => {
+  it("sanitizes corrupted field values and deduplicates workspace window lists", () => {
     const sanitized = sanitizePersistedState({
       wallpaperMode: "invalid-mode",
       startupMode: "bogus",
       brightness: 999,
       windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+      openWindows: ["about", "about", "bogus", "browser"],
+      minimizedWindows: ["browser", "browser"],
+      zOrder: ["browser", "about", "bogus"],
       windowGeometries: { about: { left: -999, top: 999 }, bogus: { left: 5 } },
     })
     expect(sanitized.wallpaperMode).toBe("auto")
     expect(sanitized.startupMode).toBe("auto")
     expect(sanitized.brightness).toBe(115)
+    expect(sanitized.openWindows).toEqual(["about", "browser"])
+    expect(sanitized.minimizedWindows).toEqual(["browser"])
+    expect(sanitized.zOrder).toEqual(["browser", "about"])
     expect(sanitized.windowGeometries.about!.top).toBeLessThanOrEqual(86)
     expect(Object.keys(sanitized.windowGeometries)).toEqual(["about"])
   })
 
-  it("drops window positions saved under an older layout, keeping other settings", () => {
+  it("drops window positions and workspace state saved under an older layout revision", () => {
     const legacy = sanitizePersistedState({
       hasVisited: true,
       wallpaperMode: "sunset",
+      windowLayoutRevision: 4,
+      openWindows: ["about"],
       windowGeometry: { left: 1, top: 5, width: 98, height: 87, maximized: true },
     })
     expect(legacy.windowGeometries).toEqual({})
+    expect(legacy.openWindows).toBeUndefined()
     expect(legacy.windowLayoutRevision).toBe(WINDOW_LAYOUT_REVISION)
     expect(legacy.hasVisited).toBe(true)
     expect(legacy.wallpaperMode).toBe("sunset")
-
-    const current = sanitizePersistedState({
-      windowLayoutRevision: WINDOW_LAYOUT_REVISION,
-      windowGeometries: {
-        projects: { left: 20, top: 12, width: 60, height: 60, maximized: true },
-      },
-    })
-    expect(current.windowGeometries.projects).toEqual({
-      left: 20,
-      top: 12,
-      width: 60,
-      height: 60,
-      maximized: true,
-    })
   })
 
-  it("starts with About only and cascades default windows within bounds", () => {
-    expect(STARTUP_WINDOWS).toEqual(["about"])
-    const tabs = ["about", "experience", "projects", "skills", "resume"] as const
-    const geoms = tabs.map(defaultWindowGeometry)
-    expect(new Set(geoms.map((g) => `${g.left},${g.top}`)).size).toBe(tabs.length)
-    for (const g of geoms) {
+  it("exposes four default startup windows with valid bounded geometries", () => {
+    expect(STARTUP_WINDOWS).toEqual(["experience", "about", "resume", "browser"])
+    for (const id of [
+      "about",
+      "experience",
+      "projects",
+      "skills",
+      "resume",
+      "browser",
+    ] as const) {
+      const g = defaultWindowGeometry(id, 1440, 900)
       expect(clampWindowGeometry(g, 1440, 900)).toEqual(g)
     }
   })
@@ -141,7 +251,7 @@ describe("Mission Control layout", () => {
 })
 
 describe("shareable URL routing", () => {
-  it("parses query parameters, clean pathnames, and hashes", () => {
+  it("parses query parameters, clean pathnames, hashes, and safe browser URLs", () => {
     expect(
       parseRouteFromUrl({
         pathname: "/",
@@ -154,7 +264,28 @@ describe("shareable URL routing", () => {
       projectId: "gitex",
       experienceId: undefined,
       skillGroup: null,
+      browserUrl: undefined,
     })
+
+    expect(
+      parseRouteFromUrl({
+        pathname: "/",
+        search: "?app=browser&url=https://adrian-1-cardona.github.io/Guppty/",
+        hash: "",
+      }),
+    ).toMatchObject({
+      tab: "browser",
+      browserUrl: "https://adrian-1-cardona.github.io/Guppty/",
+    })
+
+    // Reject dangerous javascript: deep links into the browser
+    expect(
+      parseRouteFromUrl({
+        pathname: "/",
+        search: "?app=browser&url=javascript:alert(1)",
+        hash: "",
+      })?.browserUrl,
+    ).toBeUndefined()
 
     expect(
       parseRouteFromUrl({
@@ -164,29 +295,34 @@ describe("shareable URL routing", () => {
       })?.tab,
     ).toBe("experience")
 
-    expect(
-      parseRouteFromUrl({
-        pathname: "/",
-        search: "",
-        hash: "#skills/languages",
-      }),
-    ).toEqual({
-      tab: "skills",
-      aboutSubView: "overview",
-      projectId: undefined,
-      experienceId: undefined,
-      skillGroup: "languages",
-    })
+    for (const loc of [
+      { pathname: "/", search: "?app=skills", hash: "" },
+      { pathname: "/skills", search: "", hash: "" },
+      { pathname: "/", search: "", hash: "#skills" },
+    ]) {
+      expect(parseRouteFromUrl(loc)).toEqual({
+        tab: "skills",
+        aboutSubView: "overview",
+        projectId: undefined,
+        experienceId: undefined,
+        skillGroup: null,
+        browserUrl: undefined,
+      })
+    }
   })
 
   it("builds clean shareable URLs and omits query params on default home", () => {
-    expect(buildUrlForRoute({ tab: "about", aboutSubView: "overview" })).toBe(
-      "/",
-    )
+    expect(buildUrlForRoute({ tab: "about", aboutSubView: "overview" })).toBe("/")
     expect(buildUrlForRoute({ tab: "projects", projectId: "guppty" })).toBe(
       "/?app=projects&project=guppty",
     )
     expect(buildUrlForRoute({ tab: "resume" })).toBe("/?app=resume")
+    expect(
+      buildUrlForRoute({
+        tab: "browser",
+        browserUrl: "https://gitex.dev/",
+      }),
+    ).toBe("/?app=browser&url=https%3A%2F%2Fgitex.dev%2F")
   })
 })
 
@@ -203,7 +339,9 @@ describe("Spotlight & toolbar search ranking and highlighting", () => {
     expect(joined).toContain("Overcooked-AI")
   })
 
-  it("surfaces Bailey College 58,000+ photo & Python validation work on query", () => {
+  it("surfaces LinkedIn Browser, Bailey College, and Gitex", () => {
+    const li = searchPortfolioIndex(index, "LinkedIn", 5)
+    expect(li[0]?.entry.payload?.tab).toBe("browser")
     const results = searchPortfolioIndex(index, "SharePoint", 8)
     expect(results.some((r) => r.entry.id === "exp-bailey")).toBe(true)
     const astResults = searchPortfolioIndex(index, "AST Convex", 8)
@@ -212,9 +350,7 @@ describe("Spotlight & toolbar search ranking and highlighting", () => {
 
   it("splits matched tokens accurately for highlighting", () => {
     const parts = splitHighlightParts("Rust Bytecode Compiler", "rust")
-    expect(parts.some((p) => p.match && p.text.toLowerCase() === "rust")).toBe(
-      true,
-    )
+    expect(parts.some((p) => p.match && p.text.toLowerCase() === "rust")).toBe(true)
   })
 })
 

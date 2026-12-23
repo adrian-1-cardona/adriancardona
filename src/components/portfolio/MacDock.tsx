@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
 import {
+  ALL_WINDOW_METAS,
   ASSETS,
   DOCK_LINKS,
   DOCK_ORDER,
   PORTFOLIO_TABS,
   type DockLinkId,
-  type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
+import { LINKEDIN_PROFILE_URL } from "@/lib/browser"
 import { isCoarsePointerDevice } from "@/lib/environment"
 
-type ContextMenuTarget = TabId | "mail" | null
+type ContextMenuTarget = WindowId | "mail" | null
 
-const isDockLink = (id: TabId | DockLinkId): id is DockLinkId =>
+const isDockLink = (id: WindowId | DockLinkId): id is DockLinkId =>
   id in DOCK_LINKS
 
 export interface WindowStatus {
@@ -21,12 +23,12 @@ export interface WindowStatus {
 }
 
 interface MacDockProps {
-  frontTab: TabId | null
-  windows: Record<TabId, WindowStatus>
+  frontTab: WindowId | null
+  windows: Record<WindowId, WindowStatus>
   reducedMotion: boolean
-  onSelectApp: (tab: TabId) => void
-  onMinimizeWindow: (tab: TabId) => void
-  onCloseWindow: (tab: TabId) => void
+  onSelectApp: (id: WindowId) => void
+  onMinimizeWindow: (id: WindowId) => void
+  onCloseWindow: (id: WindowId) => void
 }
 
 export default function MacDock({
@@ -38,10 +40,11 @@ export default function MacDock({
   onCloseWindow,
 }: MacDockProps) {
   const [contextTarget, setContextTarget] = useState<ContextMenuTarget>(null)
-  const [bouncingTab, setBouncingTab] = useState<TabId | null>(null)
+  const [bouncingTab, setBouncingTab] = useState<WindowId | null>(null)
   const dockRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLElement | null)[]>([])
   const rafRef = useRef<number | null>(null)
+  const bounceTimerRef = useRef<number | null>(null)
   const pointerXRef = useRef<number | null>(null)
 
   const resetMagnification = useCallback(() => {
@@ -92,6 +95,9 @@ export default function MacDock({
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      if (bounceTimerRef.current !== null) {
+        window.clearTimeout(bounceTimerRef.current)
+      }
     }
   }, [])
 
@@ -123,14 +129,19 @@ export default function MacDock({
     }
   }
 
-  const handleOpenApp = (tab: TabId) => {
+  const handleOpenApp = (id: WindowId) => {
     setContextTarget(null)
-    // Bounce like macOS when an app launches or comes back from the Dock
-    if (!reducedMotion && (!windows[tab].open || windows[tab].minimized)) {
-      setBouncingTab(tab)
-      window.setTimeout(() => setBouncingTab(null), 460)
+    if (!reducedMotion && (!windows[id].open || windows[id].minimized)) {
+      if (bounceTimerRef.current !== null) {
+        window.clearTimeout(bounceTimerRef.current)
+      }
+      setBouncingTab(id)
+      bounceTimerRef.current = window.setTimeout(() => {
+        setBouncingTab(null)
+        bounceTimerRef.current = null
+      }, 460)
     }
-    onSelectApp(tab)
+    onSelectApp(id)
   }
 
   const handleDockKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -156,11 +167,11 @@ export default function MacDock({
     }
   }
 
-  const contextTabMeta =
+  const contextMeta =
     contextTarget && contextTarget !== "mail"
-      ? PORTFOLIO_TABS.find((t) => t.id === contextTarget)
+      ? ALL_WINDOW_METAS.find((m) => m.id === contextTarget)
       : null
-  const contextWindow = contextTabMeta ? windows[contextTabMeta.id] : null
+  const contextWindow = contextMeta ? windows[contextMeta.id] : null
 
   return (
     <nav
@@ -175,10 +186,14 @@ export default function MacDock({
       {DOCK_ORDER.map((id, index) => {
         if (isDockLink(id)) {
           const link = DOCK_LINKS[id]
-          const firstLink = !isDockLink(DOCK_ORDER[index - 1])
+          const firstLink = index > 0 && DOCK_ORDER[index - 1] === "resume"
           return [
             firstLink && (
-              <span key="divider" className="dock-separator" aria-hidden="true" />
+              <span
+                key="divider"
+                className="dock-separator"
+                aria-hidden="true"
+              />
             ),
             <a
               key={id}
@@ -206,9 +221,14 @@ export default function MacDock({
           ]
         }
 
-        const meta = PORTFOLIO_TABS.find((t) => t.id === id)!
+        const isBrowser = id === "browser"
+        const meta = ALL_WINDOW_METAS.find((m) => m.id === id)!
+        const tabIcon = isBrowser
+          ? "/assets/linkedin.svg"
+          : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon
         const isRunning = windows[id].open
         const isMinimizedHere = isRunning && windows[id].minimized
+
         return (
           <button
             key={id}
@@ -225,7 +245,11 @@ export default function MacDock({
             }
             aria-current={frontTab === id ? "page" : undefined}
             data-label={
-              isMinimizedHere ? `${meta.dockLabel} (Minimized)` : meta.dockLabel
+              isMinimizedHere
+                ? `${meta.dockLabel} (Minimized)`
+                : isBrowser
+                  ? "LinkedIn"
+                  : meta.dockLabel
             }
             onClick={() => handleOpenApp(id)}
             onContextMenu={(e) => {
@@ -236,7 +260,7 @@ export default function MacDock({
             {id === "experience" ? (
               <CalendarBadge />
             ) : (
-              <img alt="" src={meta.dockIcon} decoding="async" />
+              <img alt="" src={tabIcon} decoding="async" />
             )}
           </button>
         )
@@ -244,13 +268,13 @@ export default function MacDock({
 
       {contextTarget && (
         <div className="dock-context-menu" role="menu">
-          {contextTabMeta && contextWindow && (
+          {contextMeta && contextWindow && (
             <>
-              <strong>{contextTabMeta.dockLabel}</strong>
+              <strong>{contextMeta.dockLabel}</strong>
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => handleOpenApp(contextTabMeta.id)}
+                onClick={() => handleOpenApp(contextMeta.id)}
               >
                 {!contextWindow.open
                   ? "Open"
@@ -258,13 +282,24 @@ export default function MacDock({
                     ? "Restore Window"
                     : "Show"}
               </button>
+              {contextMeta.id === "browser" && (
+                <a
+                  href={LINKEDIN_PROFILE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  role="menuitem"
+                  onClick={() => setContextTarget(null)}
+                >
+                  Open LinkedIn Tab
+                </a>
+              )}
               {contextWindow.open && !contextWindow.minimized && (
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => {
                     setContextTarget(null)
-                    onMinimizeWindow(contextTabMeta.id)
+                    onMinimizeWindow(contextMeta.id)
                   }}
                 >
                   Minimize
@@ -278,7 +313,7 @@ export default function MacDock({
                     role="menuitem"
                     onClick={() => {
                       setContextTarget(null)
-                      onCloseWindow(contextTabMeta.id)
+                      onCloseWindow(contextMeta.id)
                     }}
                   >
                     Quit

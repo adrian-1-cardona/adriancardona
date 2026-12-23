@@ -9,13 +9,14 @@ import {
   type AboutSubView,
   type SkillGroupId,
   type TabId,
+  type WindowId,
 } from "@/data/portfolioOsData"
 import { formatRelativeRepoDate, type GitHubActivityResult } from "@/lib/github"
 
 interface AboutViewProps {
   subView: AboutSubView
   onChangeSubView: (next: AboutSubView) => void
-  onNavigateTab: (tab: TabId, projectId?: string) => void
+  onNavigateTab: (tab: WindowId, projectId?: string) => void
 }
 
 export function AboutView({
@@ -31,10 +32,9 @@ export function AboutView({
             <header className="about-hero">
               <h2 className="about-hero-name">{ABOUT_COPY.name}</h2>
               <p className="about-hero-role">{ABOUT_COPY.role}</p>
-              <div className="about-status-line" role="status">
-                <span className="status-dot" aria-hidden="true" />
-                <span>{ABOUT_COPY.availability.availableText}</span>
-              </div>
+              <p className="about-status-line" role="status">
+                {ABOUT_COPY.availability.availableText}
+              </p>
 
               <p className="about-intro-lead">{ABOUT_COPY.intro}</p>
               <div
@@ -42,6 +42,13 @@ export function AboutView({
                 role="group"
                 aria-label="Quick profile links"
               >
+                <button
+                  type="button"
+                  className="about-inline-link primary"
+                  onClick={() => onNavigateTab("resume")}
+                >
+                  Resume
+                </button>
                 <a
                   href={ABOUT_COPY.profileDetail.githubUrl}
                   target="_blank"
@@ -50,38 +57,33 @@ export function AboutView({
                 >
                   GitHub
                 </a>
-                <a
-                  href={ABOUT_COPY.profileDetail.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="about-inline-link"
-                >
-                  LinkedIn
-                </a>
                 <button
                   type="button"
                   className="about-inline-link"
-                  onClick={() => onNavigateTab("resume")}
+                  onClick={() => onNavigateTab("browser")}
                 >
-                  Resume
+                  LinkedIn
                 </button>
                 <a href={ASSETS.emailHref} className="about-inline-link">
                   Email
                 </a>
-                <button
-                  type="button"
-                  className="about-inline-link"
-                  onClick={() => onNavigateTab("projects", "gitex")}
-                >
-                  Gitex
-                </button>
-                <button
-                  type="button"
-                  className="about-inline-link"
-                  onClick={() => onNavigateTab("projects", "guppty")}
-                >
-                  Guppty
-                </button>
+                <span className="about-work-group">
+                  <span className="about-links-divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="about-work-link"
+                    onClick={() => onNavigateTab("projects", "gitex")}
+                  >
+                    <span>Gitex</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="about-work-link"
+                    onClick={() => onNavigateTab("projects", "guppty")}
+                  >
+                    <span>Guppty</span>
+                  </button>
+                </span>
               </div>
             </header>
 
@@ -93,7 +95,7 @@ export function AboutView({
                 <span>Contact &amp; Links</span>
               </button>
               <button type="button" onClick={() => onChangeSubView("education")}>
-                <span>Coursework &amp; Academics</span>
+                <span>Education</span>
               </button>
             </nav>
           </div>
@@ -117,7 +119,7 @@ export function AboutView({
               <p>{ABOUT_COPY.profileDetail.bio}</p>
               <div className="about-detail-list">
                 <a href={`mailto:${ABOUT_COPY.profileDetail.email}`}>
-                  <span>email</span>
+                  <span>Email</span>
                   <strong>{ABOUT_COPY.profileDetail.email}</strong>
                 </a>
                 <a
@@ -137,7 +139,7 @@ export function AboutView({
                   <strong>{ABOUT_COPY.profileDetail.linkedinHandle}</strong>
                 </a>
                 <div>
-                  <span>location</span>
+                  <span>Location</span>
                   <strong>{ABOUT_COPY.profileDetail.location}</strong>
                 </div>
               </div>
@@ -161,7 +163,7 @@ export function AboutView({
             <div className="about-detail education-detail">
               <img
                 className="about-education-icon large"
-                alt="Education document icon"
+                alt=""
                 src={ABOUT_COPY.sidebarEducation.icon}
                 decoding="async"
               />
@@ -169,7 +171,7 @@ export function AboutView({
               <p>{ABOUT_COPY.educationDetail.degree}</p>
               <div className="about-detail-list">
                 <div>
-                  <span>graduation</span>
+                  <span>Graduation</span>
                   <strong>{ABOUT_COPY.educationDetail.graduation}</strong>
                 </div>
                 <div>
@@ -177,7 +179,7 @@ export function AboutView({
                   <strong>{ABOUT_COPY.educationDetail.gpa}</strong>
                 </div>
                 <div>
-                  <span>location</span>
+                  <span>Location</span>
                   <strong>{ABOUT_COPY.educationDetail.location}</strong>
                 </div>
               </div>
@@ -249,7 +251,7 @@ export function ProjectsView({
                   <div className="project-inline-actions">
                     <button
                       type="button"
-                      className="project-action-btn"
+                      className="project-action-btn primary"
                       aria-expanded={isSelected}
                       onClick={() =>
                         onSelectProject(isSelected ? null : project.id)
@@ -271,9 +273,10 @@ export function ProjectsView({
                       href={project.githubUrl}
                       target="_blank"
                       rel="noreferrer"
+                      aria-label={project.githubAriaLabel}
                       className="project-action-btn"
                     >
-                      GitHub
+                      {project.githubLabel ?? "GitHub"}
                     </a>
                   </div>
                 </div>
@@ -451,8 +454,9 @@ export function ExperienceView({
           Today
         </button>
         <div>
-          <strong>Work Experience</strong>
-          <span>4 engineering & research roles</span>
+          <span className="calendar-sub-summary">
+            4 roles · Jan 2025 – Present
+          </span>
         </div>
         <button
           className="calendar-list-mode"
@@ -545,11 +549,10 @@ export function ExperienceView({
                           rel="noreferrer"
                           className="calendar-repo-link"
                         >
-                          Research Repo{" "}
+                          Research Repo
                           {repoMeta
-                            ? `(${formatRelativeRepoDate(repoMeta.pushedAt)}) `
+                            ? ` (${formatRelativeRepoDate(repoMeta.pushedAt)})`
                             : ""}
-
                         </a>
                       )}
                     </div>
@@ -566,7 +569,7 @@ export function ExperienceView({
         href={ASSETS.resumePdf}
         download=""
       >
-        View full experience in resume
+        Download resume PDF
       </a>
     </div>
   )
@@ -576,6 +579,14 @@ interface SkillsViewProps {
   selectedGroup: SkillGroupId | null
   onSelectGroup: (group: SkillGroupId | null) => void
   onNavigateTab: (tab: TabId) => void
+}
+
+const SKILL_TARGET_LABELS: Record<TabId, string> = {
+  about: "About",
+  experience: "Experience",
+  projects: "Projects",
+  skills: "Skills",
+  resume: "Resume",
 }
 
 export function SkillsView({
@@ -649,6 +660,9 @@ export function SkillsView({
               >
                 <strong>{item.name}</strong>
                 <span>{item.context}</span>
+                <span className="settings-detail-dest">
+                  {SKILL_TARGET_LABELS[item.targetTab]}
+                </span>
               </button>
             ))}
           </div>
@@ -669,10 +683,11 @@ export function ResumeView() {
     <div className="screen-panel resume-panel">
       <div className="pages-document-bar">
         <span>1 page</span>
-        <strong>Adrian Cardona — Resume</strong>
+        <span className="pages-doc-label">PDF Preview</span>
         <button
           type="button"
           className="pages-zoom-btn"
+          aria-label={`Preview zoom ${zoomPercent}%. Click to adjust`}
           title="Click to adjust preview zoom"
           onClick={cycleZoom}
         >
@@ -699,7 +714,7 @@ export function ResumeView() {
           Open PDF
         </a>
         <a className="screen-download" href={ASSETS.resumePdf} download="">
-          Download full PDF
+          Download PDF
         </a>
       </div>
     </div>

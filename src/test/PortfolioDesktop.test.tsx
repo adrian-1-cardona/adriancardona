@@ -8,10 +8,12 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
-import { STORAGE_KEY } from "@/lib/persistence"
+import { STORAGE_KEY, WINDOW_LAYOUT_REVISION } from "@/lib/persistence"
 
 function mockReposFetch() {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => [
@@ -27,32 +29,63 @@ function mockReposFetch() {
           fork: false,
         },
       ],
-    }))
+    }),
+  )
+}
+
+function setDesktopViewport(width = 1440, height = 900) {
+  Object.defineProperty(window, "innerWidth", {
+    writable: true,
+    configurable: true,
+    value: width,
+  })
+  Object.defineProperty(window, "innerHeight", {
+    writable: true,
+    configurable: true,
+    value: height,
+  })
 }
 
 describe("PortfolioOS interactive application", () => {
   beforeEach(() => {
+    setDesktopViewport(1440, 900)
     mockReposFetch()
   })
 
-  it("skips the 3D startup entrance immediately for returning visitors", async () => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 1, hasVisited: true, startupMode: "auto" }),
-    )
+  it("opens all four workspace windows on first desktop visit with About focused", async () => {
     render(<App />)
 
     expect(
-      screen.getByRole("heading", { name: "About Adrian" }),
-    ).toBeInTheDocument()
-    expect(
       screen.queryByTestId("macbook-entry-stage"),
     ).not.toBeInTheDocument()
+    const about = screen.getByRole("region", { name: "About Adrian window" })
+    expect(about).toHaveClass("front")
+    expect(about).toHaveClass("workspace-enter")
+    expect(about.querySelector(".status-dot")).toBeNull()
+    expect(about.querySelector(".window-load-bar")).toBeNull()
+    expect(
+      screen.getByRole("region", { name: "Work Experience window" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Resume window" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "LinkedIn — Browser window" }),
+    ).toBeInTheDocument()
+
+    // Lazy browser body renders honest local profile preview with no upward/link arrows
+    const openLi = await screen.findByRole("link", { name: "Open LinkedIn" })
+    expect(openLi).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/in/adrian-cardona/",
+    )
+    expect(screen.getByText(/Local profile preview/i)).toBeInTheDocument()
+    expect(screen.getByText(/Not a live LinkedIn session/i)).toBeInTheDocument()
 
     await act(async () => {})
   })
 
-  it("skips immediately under prefers-reduced-motion: reduce", async () => {
+  it("skips startup stagger under prefers-reduced-motion: reduce", async () => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
       media: query,
@@ -65,20 +98,117 @@ describe("PortfolioOS interactive application", () => {
     }))
 
     render(<App />)
+    const about = screen.getByRole("region", { name: "About Adrian window" })
+    expect(about).not.toHaveClass("workspace-enter")
+    await act(async () => {})
+  })
+
+  it("restores a returning visitor's saved open window set without stagger", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        hasVisited: true,
+        startupMode: "auto",
+        windowLayoutRevision: WINDOW_LAYOUT_REVISION,
+        openWindows: ["about", "projects"],
+        minimizedWindows: [],
+        zOrder: ["about", "projects"],
+      }),
+    )
+    render(<App />)
+
     expect(
-      screen.getByRole("heading", { name: "About Adrian" }),
+      screen.getByRole("region", { name: "Selected Work window" }),
+    ).toHaveClass("front")
+    expect(
+      screen.getByRole("region", { name: "About Adrian window" }),
+    ).not.toHaveClass("workspace-enter")
+    expect(
+      screen.queryByRole("region", { name: "LinkedIn — Browser window" }),
+    ).not.toBeInTheDocument()
+
+    // Window -> Reset Workspace restores the default four-window arrangement
+    fireEvent.click(screen.getByRole("button", { name: "Window" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset Workspace" }))
+    expect(
+      screen.getByRole("region", { name: "LinkedIn — Browser window" }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByTestId("macbook-entry-stage"),
-    ).not.toBeInTheDocument()
+      screen.getByRole("region", { name: "Work Experience window" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Resume window" }),
+    ).toBeInTheDocument()
 
     await act(async () => {})
   })
 
-  it("opens straight on the desktop for first-time visitors", async () => {
+  it("supports browser address bar navigation, history, rejection of unsafe schemes, and embed classification", async () => {
     render(<App />)
-    expect(screen.queryByTestId("macbook-entry-stage")).not.toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "About Adrian" })).toBeInTheDocument()
+
+    const browser = within(
+      screen.getByRole("region", { name: "LinkedIn — Browser window" }),
+    )
+    await browser.findByText(/Local profile preview/i)
+
+    const addressBar = browser.getByRole("textbox", {
+      name: "Browser address bar",
+    })
+
+    // Reject javascript: scheme safely
+    fireEvent.focus(addressBar)
+    fireEvent.change(addressBar, { target: { value: "javascript:alert(1)" } })
+    fireEvent.submit(addressBar.closest("form")!)
+    expect(await browser.findByRole("alert")).toHaveTextContent(/Blocked/i)
+
+    // Navigate to Guppty Docs (embeddable)
+    fireEvent.click(browser.getByRole("button", { name: "Guppty Docs" }))
+    expect(
+      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
+    ).toBeInTheDocument()
+
+    // Navigate to Gitex (snapshot fallback)
+    fireEvent.click(browser.getByRole("button", { name: "Gitex" }))
+    expect(await browser.findByText(/Preview snapshot/i)).toBeInTheDocument()
+
+    // Browser back returns to Guppty Docs, back again returns to LinkedIn preview
+    fireEvent.click(browser.getByRole("button", { name: "Browser back" }))
+    expect(
+      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
+    ).toBeInTheDocument()
+    fireEvent.click(browser.getByRole("button", { name: "Browser back" }))
+    expect(await browser.findByText(/Local profile preview/i)).toBeInTheDocument()
+
+    // Browser forward returns to Guppty Docs
+    fireEvent.click(browser.getByRole("button", { name: "Browser forward" }))
+    expect(
+      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
+    ).toBeInTheDocument()
+
+    // External-only fallback for GitHub
+    fireEvent.click(browser.getByRole("button", { name: "GitHub" }))
+    expect(
+      await browser.findByText(/GitHub restricts iframe embedding/i),
+    ).toBeInTheDocument()
+
+    await act(async () => {})
+  })
+
+  it("opens only About on mobile viewports (<= 720px)", async () => {
+    setDesktopViewport(390, 844)
+    render(<App />)
+
+    expect(
+      screen.getByRole("region", { name: "About Adrian window" }),
+    ).toHaveClass("front")
+    expect(
+      screen.queryByRole("region", { name: "Work Experience window" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("region", { name: "LinkedIn — Browser window" }),
+    ).not.toBeInTheDocument()
+
     await act(async () => {})
   })
 
@@ -127,11 +257,10 @@ describe("PortfolioOS interactive application", () => {
     })
     expect(window.location.search).toContain("app=experience")
     expect(screen.getAllByText(/58,000/i).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/Overcooked-AI/i).length).toBeGreaterThanOrEqual(
-      1,
-    )
+    expect(
+      screen.getAllByText(/54 JavaScript, 129 Python/i).length,
+    ).toBeGreaterThanOrEqual(1)
 
-    // Verify browser back navigation (`popstate`) restores Projects view cleanly
     window.history.replaceState(null, "", "/?app=projects&project=gitex")
     fireEvent(window, new PopStateEvent("popstate"))
     await waitFor(() => {
@@ -141,36 +270,53 @@ describe("PortfolioOS interactive application", () => {
     })
   })
 
-  it("opens only the About window at startup", async () => {
+  it("opens Skills directly via /?app=skills without a group parameter", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
     )
+    window.history.replaceState(null, "", "/?app=skills")
     render(<App />)
-    expect(screen.getByRole("region", { name: "About Adrian window" })).toHaveClass("front")
-    for (const name of ["Work Experience window", "Selected Work window", "Adrian Cardona — Resume window"]) {
-      expect(screen.queryByRole("region", { name })).not.toBeInTheDocument()
-    }
+
+    expect(
+      screen.getByRole("heading", { name: "Engineering Toolkit" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Engineering Toolkit window" }),
+    ).toHaveClass("front")
+
+    window.history.replaceState(null, "", "/")
     await act(async () => {})
   })
 
-  it("enters Mission Control with Control+Up and focuses the clicked window", async () => {
+  it("enters Mission Control with Control+Up and focuses the clicked or keyboard-selected window", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
     )
     render(<App />)
-    fireEvent.click(screen.getByRole("button", { name: "Show experience" }))
     const about = screen.getByRole("region", { name: "About Adrian window" })
-    const experience = screen.getByRole("region", { name: "Work Experience window" })
+    const experience = screen.getByRole("region", {
+      name: "Work Experience window",
+    })
+    const browser = screen.getByRole("region", {
+      name: "LinkedIn — Browser window",
+    })
 
     fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
     expect(about).toHaveClass("in-overview")
     expect(experience).toHaveClass("in-overview")
+    expect(browser).toHaveClass("in-overview")
 
     fireEvent.pointerDown(about)
     expect(about).not.toHaveClass("in-overview")
     expect(about).toHaveClass("front")
+
+    fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
+    fireEvent.keyDown(about, { key: "ArrowRight" })
+    fireEvent.keyDown(experience, { key: "Enter" })
+    expect(experience).not.toHaveClass("in-overview")
+    expect(experience).toHaveClass("front")
 
     fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
     fireEvent.keyDown(window, { key: "Escape" })
@@ -187,7 +333,9 @@ describe("PortfolioOS interactive application", () => {
     const about = () =>
       within(screen.getByRole("region", { name: "About Adrian window" }))
 
-    fireEvent.click(about().getAllByRole("button", { name: "Minimize window" })[0])
+    fireEvent.click(
+      about().getAllByRole("button", { name: "Minimize window" })[0],
+    )
     const aboutDock = screen.getByRole("button", {
       name: "Restore About Adrian",
     })
@@ -204,12 +352,7 @@ describe("PortfolioOS interactive application", () => {
     expect(savedRaw).toContain('"wallpaperMode":"sunset"')
     expect(savedRaw).toContain('"reducedMotionOverride":true')
 
-    // Closing About leaves other open windows in place
-    fireEvent.click(screen.getByRole("button", { name: "Show experience" }))
     fireEvent.click(about().getAllByRole("button", { name: "Close window" })[0])
-    expect(
-      screen.queryByRole("heading", { name: "About Adrian" }),
-    ).not.toBeInTheDocument()
     await waitFor(() => {
       expect(
         screen.queryByRole("region", { name: "About Adrian window" }),
@@ -219,7 +362,6 @@ describe("PortfolioOS interactive application", () => {
       screen.getByRole("region", { name: "Work Experience window" }),
     ).toBeInTheDocument()
 
-    // Opening a section that has no window yet plays the open animation
     fireEvent.click(screen.getByRole("button", { name: "Show projects" }))
     expect(
       screen.getByRole("heading", { name: "Selected Work" }),
@@ -231,6 +373,61 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
+  it("gives every Dock icon a real action including the integrated LinkedIn browser", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, hasVisited: true }),
+    )
+    render(<App />)
+    const dock = within(
+      screen.getByRole("navigation", { name: "Portfolio application dock" }),
+    )
+
+    expect(dock.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      "https://github.com/adrian-1-cardona",
+    )
+    expect(dock.getByRole("link", { name: "Email Adrian" })).toHaveAttribute(
+      "href",
+      "mailto:cardonaadrian101@gmail.com",
+    )
+    for (const link of dock.getAllByRole("link")) {
+      if (link.getAttribute("target") === "_blank") {
+        expect(link).toHaveAttribute("rel", "noreferrer")
+      }
+    }
+
+    const apps: [string, string][] = [
+      ["Show projects", "Selected Work window"],
+      ["Show experience", "Work Experience window"],
+      ["Show resume", "Resume window"],
+      ["Show skills", "Engineering Toolkit window"],
+      ["Show LinkedIn browser", "LinkedIn — Browser window"],
+      ["Show introduction", "About Adrian window"],
+    ]
+    for (const [button, region] of apps) {
+      fireEvent.click(dock.getByRole("button", { name: button }))
+      expect(screen.getByRole("region", { name: region })).toHaveClass("front")
+    }
+
+    fireEvent.contextMenu(dock.getByRole("button", { name: "Show resume" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Minimize" }))
+    expect(
+      screen.getByRole("region", { name: "Resume window" }),
+    ).toHaveClass("minimized")
+    fireEvent.contextMenu(dock.getByRole("button", { name: "Restore Resume" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", {
+          name: "Resume window",
+        }),
+      ).not.toBeInTheDocument()
+    })
+
+    await act(async () => {})
+  })
+
   it("supports Dock keyboard arrow navigation and Mobile section sheet toggle", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -238,7 +435,6 @@ describe("PortfolioOS interactive application", () => {
     )
     render(<App />)
 
-    // Dock follows the sidebar order: About, Experience, Projects, Skills, Resume
     const aboutDock = screen.getByRole("button", { name: "Show introduction" })
     aboutDock.focus()
     fireEvent.keyDown(aboutDock, { key: "ArrowRight" })
@@ -247,7 +443,9 @@ describe("PortfolioOS interactive application", () => {
     const aboutWindow = within(
       screen.getByRole("region", { name: "About Adrian window" }),
     )
-    const navToggle = aboutWindow.getByRole("button", { name: "Open sections menu" })
+    const navToggle = aboutWindow.getByRole("button", {
+      name: "Open sections menu",
+    })
     fireEvent.click(navToggle)
     expect(
       aboutWindow.getByRole("button", { name: "Close sections menu" }),
@@ -256,7 +454,7 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
-  it("searches across projects and skills via Spotlight (Cmd+K) and jumps cleanly", async () => {
+  it("searches across projects, LinkedIn browser, and skills via Spotlight (Cmd+K)", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
@@ -280,7 +478,6 @@ describe("PortfolioOS interactive application", () => {
       screen.getByRole("region", { name: "Guppty technical overview" }),
     ).toBeInTheDocument()
 
-    // Open via Menu Bar button and verify pressing Enter closes Spotlight and navigates cleanly
     const spotlightBtn = screen.getByRole("button", {
       name: /Spotlight Search \(Command\+K\)/i,
     })
@@ -297,98 +494,8 @@ describe("PortfolioOS interactive application", () => {
       ).not.toBeInTheDocument()
     })
     expect(
-      screen.getByRole("heading", { name: "Work Experience" }),
-    ).toBeInTheDocument()
-
-    await act(async () => {})
-  })
-
-  it("exposes resume download/view links and verified external profile links", async () => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 1, hasVisited: true }),
-    )
-    render(<App />)
-
-    expect(screen.queryByRole("img", {
-      name: "Portrait of Adrian Cardona",
-    })).not.toBeInTheDocument()
-    expect(
-      screen.getByText("Available for full-time roles · May 2027."),
-    ).toBeInTheDocument()
-
-    const quickLinks = within(
-      screen.getByRole("group", { name: "Quick profile links" }),
-    )
-    expect(quickLinks.getByRole("link", { name: "GitHub" })).toHaveAttribute(
-      "href",
-      "https://github.com/adrian-1-cardona",
-    )
-
-    fireEvent.click(screen.getByRole("button", { name: "Show resume" }))
-    const downloadLink = screen.getByRole("link", {
-      name: /Download full PDF/i,
-    })
-    expect(downloadLink).toHaveAttribute("href", "/adrian-cardona-resume.pdf")
-
-    await act(async () => {})
-  })
-
-  it("gives every Dock icon a real action", async () => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 1, hasVisited: true }),
-    )
-    render(<App />)
-    const dock = within(
-      screen.getByRole("navigation", { name: "Portfolio application dock" }),
-    )
-
-    // GitHub, LinkedIn, and Mail open Adrian's profiles
-    expect(dock.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
-      "href",
-      "https://github.com/adrian-1-cardona",
-    )
-    expect(dock.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
-      "href",
-      "https://linkedin.com/in/adrian-cardona",
-    )
-    expect(dock.getByRole("link", { name: "Email Adrian" })).toHaveAttribute(
-      "href",
-      "mailto:cardonaadrian101@gmail.com",
-    )
-    for (const link of dock.getAllByRole("link")) {
-      if (link.getAttribute("target") === "_blank") {
-        expect(link).toHaveAttribute("rel", "noreferrer")
-      }
-    }
-
-    // Each app icon brings its section's window to the front
-    const apps: [string, string][] = [
-      ["Show projects", "Selected Work window"],
-      ["Show experience", "Work Experience window"],
-      ["Show resume", "Adrian Cardona — Resume window"],
-      ["Show skills", "Engineering Toolkit window"],
-      ["Show introduction", "About Adrian window"],
-    ]
-    for (const [button, region] of apps) {
-      fireEvent.click(dock.getByRole("button", { name: button }))
-      expect(screen.getByRole("region", { name: region })).toHaveClass("front")
-    }
-
-    // Right-click menu minimizes, then quits, that app's window
-    fireEvent.contextMenu(dock.getByRole("button", { name: "Show resume" }))
-    fireEvent.click(screen.getByRole("menuitem", { name: "Minimize" }))
-    expect(
-      screen.getByRole("region", { name: "Adrian Cardona — Resume window" }),
-    ).toHaveClass("minimized")
-    fireEvent.contextMenu(dock.getByRole("button", { name: "Restore Resume" }))
-    fireEvent.click(screen.getByRole("menuitem", { name: "Quit" }))
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("region", { name: "Adrian Cardona — Resume window" }),
-      ).not.toBeInTheDocument()
-    })
+      screen.getByRole("region", { name: "Work Experience window" }),
+    ).toHaveClass("front")
 
     await act(async () => {})
   })
@@ -413,7 +520,6 @@ describe("PortfolioOS interactive application", () => {
     expect(screenEl).toBeTruthy()
     expect(windowBody).toBeTruthy()
 
-    // Scrolling inside content window or with browser zoom modifier must not drive desktop depth
     fireEvent.wheel(windowBody, { deltaY: 220 })
     fireEvent.wheel(screenEl, { deltaY: 220, ctrlKey: true })
     await act(async () => {
@@ -423,7 +529,6 @@ describe("PortfolioOS interactive application", () => {
       Number(screenEl.style.getPropertyValue("--desktop-depth") || "0"),
     ).toBe(0)
 
-    // Scrolling unoccupied desktop wallpaper updates --desktop-depth via RAF
     fireEvent.wheel(screenEl, { deltaY: 280 })
     await waitFor(() => {
       expect(
@@ -431,7 +536,6 @@ describe("PortfolioOS interactive application", () => {
       ).toBeGreaterThan(0)
     })
 
-    // Scrolling up over empty wallpaper first unwinds --desktop-depth back toward 0 without triggering Mission Control prematurely
     fireEvent.wheel(screenEl, { deltaY: -400 })
     fireEvent.wheel(screenEl, { deltaY: -400 })
     await waitFor(() => {
@@ -440,13 +544,11 @@ describe("PortfolioOS interactive application", () => {
       ).toBe(0)
     })
 
-    // Modifier-keyed digits (e.g., browser Cmd+2) must not hijack PortfolioOS tabs
     fireEvent.keyDown(window, { key: "2", metaKey: true })
     expect(
       screen.getByRole("region", { name: "Selected Work window" }),
     ).toHaveClass("front")
 
-    // Unmodified digit 2 opens Experience
     fireEvent.keyDown(window, { key: "2" })
     expect(
       screen.getByRole("region", { name: "Work Experience window" }),

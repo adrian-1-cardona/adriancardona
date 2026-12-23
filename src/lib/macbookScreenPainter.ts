@@ -37,9 +37,11 @@ export function createPortfolioScreenTexture(
   const dockIconSrcs = DOCK_ORDER.map((id) =>
     id === "experience"
       ? null
-      : id in DOCK_LINKS
-        ? DOCK_LINKS[id as DockLinkId].icon
-        : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon,
+      : id === "browser"
+        ? "/assets/linkedin.svg"
+        : id in DOCK_LINKS
+          ? DOCK_LINKS[id as DockLinkId].icon
+          : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon,
   )
   const dockImgs: (HTMLImageElement | null)[] = dockIconSrcs.map(() => null)
   const calendarDockIndex = DOCK_ORDER.indexOf("experience")
@@ -47,18 +49,7 @@ export function createPortfolioScreenTexture(
   const firstLinkDockIndex = DOCK_ORDER.findIndex((id) => id in DOCK_LINKS)
 
   const drawFallbackWallpaper = () => {
-    const grad = ctx.createRadialGradient(
-      width * 0.52,
-      height * 0.45,
-      90,
-      width * 0.5,
-      height * 0.5,
-      width * 0.72,
-    )
-    grad.addColorStop(0, "#373a5e")
-    grad.addColorStop(0.55, "#191b2c")
-    grad.addColorStop(1, "#0d0e18")
-    ctx.fillStyle = grad
+    ctx.fillStyle = "#191b2c"
     ctx.fillRect(0, 0, width, height)
   }
 
@@ -102,10 +93,7 @@ export function createPortfolioScreenTexture(
 
     // macOS 27 Transparent Menu Bar over wallpaper
     const barH = Math.round(height * 0.0455)
-    const barGrad = ctx.createLinearGradient(0, 0, 0, barH)
-    barGrad.addColorStop(0, "rgba(18, 19, 24, 0.36)")
-    barGrad.addColorStop(1, "rgba(18, 19, 24, 0.14)")
-    ctx.fillStyle = barGrad
+    ctx.fillStyle = "rgba(18, 19, 24, 0.30)"
     ctx.fillRect(0, 0, width, barH)
 
     // Apple glyph silhouette in menu bar
@@ -326,48 +314,63 @@ export function createPortfolioScreenTexture(
     ctx.font = '500 17px "SF Pro Text", sans-serif'
     ctx.fillText(ABOUT_COPY.availability.availableText, cardX + 19, cardY + 104)
 
-    // Simplified intro
-    ctx.fillStyle = "#d0d0d8"
+    // Concise intro matching AboutView
+    ctx.fillStyle = "#d6d6de"
     ctx.font = '400 21px "SF Pro Text", sans-serif'
     ctx.fillText(
-      "I'm a computer science student at Cal Poly SLO, currently building",
+      "Computer science at Cal Poly SLO. Currently developing internal",
       cardX,
       cardY + 166,
     )
     ctx.fillText(
-      "developer tools and researching multi-agent reinforcement learning.",
+      "software systems at Bailey College, building Gitex, and researching",
       cardX,
-      cardY + 200,
+      cardY + 198,
+    )
+    ctx.fillText(
+      "how AI agents learn to cooperate.",
+      cardX,
+      cardY + 230,
     )
 
-    // Hairline action pills row
-    const chipLabels = ["GitHub", "LinkedIn", "Resume", "Email", "Gitex", "Guppty"]
+    // Action row with primary Resume button and subtle project links
+    const actionChips = ["Resume", "GitHub", "LinkedIn", "Email"]
     let chipX = cardX
-    const chipY = cardY + 244
+    const chipY = cardY + 266
     ctx.font = '500 16px "SF Pro Text", sans-serif'
-    for (const chip of chipLabels) {
+    actionChips.forEach((chip, idx) => {
       const chipW = ctx.measureText(chip).width + 32
-      ctx.fillStyle = "rgba(255, 255, 255, 0.055)"
-      drawRoundedRect(chipX, chipY, chipW, 42, 10)
+      ctx.fillStyle = idx === 0 ? "#006bd6" : "rgba(255, 255, 255, 0.055)"
+      drawRoundedRect(chipX, chipY, chipW, 42, 9)
       ctx.fill()
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)"
+      ctx.strokeStyle =
+        idx === 0 ? "rgba(255, 255, 255, 0.2)" : "rgba(255, 255, 255, 0.11)"
       ctx.lineWidth = 1.2
       ctx.stroke()
-      ctx.fillStyle = "#e4e4ec"
+      ctx.fillStyle = idx === 0 ? "#ffffff" : "#e4e4ec"
       ctx.fillText(chip, chipX + 16, chipY + 22)
-      chipX += chipW + 11
+      chipX += chipW + 10
+    })
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)"
+    ctx.fillRect(chipX + 4, chipY + 11, 1.5, 20)
+    chipX += 20
+    ctx.fillStyle = "#b4b4c0"
+    for (const work of ["Gitex", "Guppty"]) {
+      ctx.fillText(work, chipX, chipY + 22)
+      chipX += ctx.measureText(work).width + 24
     }
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.08)"
-    ctx.fillRect(cardX, chipY + 72, cardW, 1.5)
+    ctx.fillRect(cardX, chipY + 68, cardW, 1.5)
 
-    ctx.fillStyle = "#a6a6b0"
+    ctx.fillStyle = "#a6a6b2"
     ctx.font = '500 17px "SF Pro Text", sans-serif'
-    ctx.fillText("Contact & Links", cardX, chipY + 104)
+    ctx.fillText("Contact & Links", cardX, chipY + 100)
     ctx.fillText(
-      "Coursework & Academics",
+      "Education",
       cardX + ctx.measureText("Contact & Links").width + 34,
-      chipY + 104,
+      chipY + 100,
     )
 
     ctx.restore()
