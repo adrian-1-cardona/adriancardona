@@ -92,11 +92,27 @@ describe("adaptive four-window workspace layout", () => {
     }
   })
 
-  it("falls back to readable cascaded stack on smaller laptops and single window on mobile", () => {
-    const compact = computeWorkspaceLayout(960, 720)
-    expect(compact.mode).toBe("compact-stack")
-    expect(compact.openWindows).toEqual(["experience", "about", "resume", "browser"])
-    expect(compact.geometries.about.width).toBeGreaterThanOrEqual(65)
+  it("spreads all four windows non-overlapping in a 2x2 layout on compact viewports and single window on mobile", () => {
+    for (const [w, h] of [
+      [1024, 768],
+      [960, 720],
+      [822, 777],
+      [768, 1024],
+    ]) {
+      const compact = computeWorkspaceLayout(w, h)
+      expect(compact.mode).toBe("compact-spread")
+      expect(compact.openWindows).toEqual(["experience", "about", "resume", "browser"])
+      const rects = compact.openWindows.map((id) => compact.geometries[id])
+      for (const id of compact.openWindows) {
+        const g = compact.geometries[id]
+        expect(clampWindowGeometry(g, w, h)).toEqual(g)
+      }
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          expect(rectsOverlap(rects[i], rects[j])).toBe(false)
+        }
+      }
+    }
 
     const mobile = computeWorkspaceLayout(390, 844)
     expect(mobile.mode).toBe("mobile-single")

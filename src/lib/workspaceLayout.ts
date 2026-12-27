@@ -1,7 +1,7 @@
 import type { WindowId } from "@/data/portfolioOsData"
 import type { WindowGeometry } from "@/lib/persistence"
 
-export type WorkspaceLayoutMode = "four-up" | "compact-stack" | "mobile-single"
+export type WorkspaceLayoutMode = "four-up" | "compact-spread" | "mobile-single"
 
 export const WORKSPACE_WINDOWS: WindowId[] = [
   "experience",
@@ -163,31 +163,58 @@ export function computeWorkspaceLayout(
     }
   }
 
-  // Compact laptop / tablet landscape: readable fanned stack so all four windows stay visible
-  const stackW = w <= 900 ? 78 : 66
-  const stackH = 70
-  const baseLeft = 4.0
-  const baseTop = 6.2
-
-  const slotRect = (slot: number): WindowGeometry => ({
-    left: round2(Math.min(98 - stackW, Math.max(1, baseLeft + slot * 4.2))),
-    top: round2(Math.min(88 - stackH, baseTop + slot * 2.8)),
-    width: stackW,
-    height: stackH,
-    maximized: false,
-  })
+  // Compact desktop / tablet (721..1079px wide or short height): spread all four windows in a 2x2 layout so none are buried behind About
+  const colGap = 2.0
+  const sidePad = 2.0
+  const halfW = round2((100 - sidePad * 2 - colGap) / 2) // 47.0
 
   return {
-    mode: "compact-stack",
+    mode: "compact-spread",
     openWindows: [...WORKSPACE_WINDOWS],
     zOrder: [...WORKSPACE_Z_ORDER],
     geometries: {
-      experience: slotRect(0),
-      browser: slotRect(1),
-      resume: slotRect(2),
-      about: slotRect(3),
-      projects: slotRect(2),
-      skills: slotRect(3),
+      experience: {
+        left: sidePad,
+        top: 5.4,
+        width: halfW,
+        height: 41.0,
+        maximized: false,
+      },
+      about: {
+        left: round2(sidePad + halfW + colGap),
+        top: 6.4,
+        width: halfW,
+        height: 39.2,
+        maximized: false,
+      },
+      browser: {
+        left: sidePad,
+        top: 48.2,
+        width: halfW,
+        height: 40.4,
+        maximized: false,
+      },
+      resume: {
+        left: round2(sidePad + halfW + colGap),
+        top: 47.4,
+        width: halfW,
+        height: 41.2,
+        maximized: false,
+      },
+      projects: {
+        left: 8,
+        top: 8.5,
+        width: 84,
+        height: 76,
+        maximized: false,
+      },
+      skills: {
+        left: 10,
+        top: 10.2,
+        width: 80,
+        height: 74,
+        maximized: false,
+      },
     },
   }
 }

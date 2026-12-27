@@ -42,7 +42,7 @@ Percent geometry keeps layouts stable across viewport sizes. Every stored or dra
 On a first visit without a deep link, `computeWorkspaceLayout(width, height)` chooses an adaptive default:
 
 - **Desktop (`>= 1080 × 600`)**: four distinct macOS windows proportioned to their content with staggered vertical offsets (`Work Experience` top-left, `About Adrian` lower focal point, `LinkedIn — Browser` indented across the bottom, `Resume` sized near single-page letter ratio on `16:10` and `16:9` displays). First-time desktop visitors see a brief, understated restore fade (`~0.24s` with `35ms` stagger, no loading bars or bounce); returning visitors and reduced-motion users get instant access. Resizing across thresholds dynamically updates uncustomized window geometry.
-- **Compact laptops & tablets (`721..1099px` wide or `< 660px` tall)**: readable cascaded stack prioritizing `About Adrian`.
+- **Compact laptops & tablets (`721..1079px` wide or `< 600px` tall)**: non-overlapping 2×2 spread so all four windows remain visible on startup instead of stacking behind one window.
 - **Mobile (`<= 720px`)**: single `About Adrian` window with Dock navigation between apps and a slide-over sidebar drawer.
 
 Returning visitors restore their persisted open/minimized windows, z-order, and geometry. `Window → Reset Workspace` restores the adaptive default layout.
@@ -77,7 +77,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 ### State, routing, and persistence
 
 - **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section, selection, and validated browser URL are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`, `/?app=browser&url=...`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
-- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 7`) discards legacy saved geometry once when defaults update.
+- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 8`) discards legacy saved geometry once when defaults update.
 - **Search index** (`search.ts`): `getSearchIndex()` caches the static portfolio search index across Spotlight and every mounted window toolbar instead of rebuilding it per component instance.
 - **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 

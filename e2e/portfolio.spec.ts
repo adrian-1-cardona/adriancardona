@@ -53,7 +53,7 @@ async function seedReturningVisitor(page: Page) {
         reducedMotionOverride: false,
         brightness: 100,
         sidebarCollapsed: false,
-        windowLayoutRevision: 7,
+        windowLayoutRevision: 8,
       }),
     )
   })

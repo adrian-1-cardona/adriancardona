@@ -43,7 +43,7 @@ async function prepareDeterministicSnapshotState(page: Page) {
         reducedMotionOverride: true,
         brightness: 100,
         sidebarCollapsed: false,
-        windowLayoutRevision: 7,
+        windowLayoutRevision: 8,
       }),
     )
   })
