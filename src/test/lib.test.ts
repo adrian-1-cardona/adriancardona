@@ -59,17 +59,20 @@ describe("environment time-of-day resolution", () => {
   })
 })
 
-describe("adaptive four-window workspace layout", () => {
-  it("tiles four non-overlapping windows inside desktop bounds on standard/large displays", () => {
+describe("adaptive full-screen three-window workspace layout", () => {
+  it("fills the full desktop with three non-overlapping windows (About, Experience, Resume)", () => {
     for (const [w, h] of [
       [1920, 1080],
       [1440, 900],
       [1280, 800],
       [1280, 620],
+      [1024, 768],
+      [822, 777],
+      [768, 1024],
     ]) {
       const plan = computeWorkspaceLayout(w, h)
-      expect(plan.mode).toBe("four-up")
-      expect(plan.openWindows).toEqual(["experience", "about", "resume", "browser"])
+      expect(plan.mode).toBe("three-up")
+      expect(plan.openWindows).toEqual(["experience", "about", "resume"])
       expect(plan.zOrder.at(-1)).toBe("about")
 
       const rects = plan.openWindows.map((id) => plan.geometries[id])
@@ -78,10 +81,10 @@ describe("adaptive four-window workspace layout", () => {
         // Must pass through clampWindowGeometry unmodified so layout stays exact
         expect(clampWindowGeometry(g, w, h)).toEqual(g)
         expect(g.maximized).toBe(false)
-        expect(g.left).toBeGreaterThanOrEqual(1)
-        expect(g.left + g.width).toBeLessThanOrEqual(99)
+        expect(g.left).toBeGreaterThanOrEqual(0.5)
+        expect(g.left + g.width).toBeLessThanOrEqual(99.1)
         expect(g.top).toBeGreaterThanOrEqual(5)
-        expect(g.top + g.height).toBeLessThanOrEqual(90)
+        expect(g.top + g.height).toBeLessThanOrEqual(90.5)
       }
 
       for (let i = 0; i < rects.length; i++) {
@@ -92,28 +95,7 @@ describe("adaptive four-window workspace layout", () => {
     }
   })
 
-  it("spreads all four windows non-overlapping in a 2x2 layout on compact viewports and single window on mobile", () => {
-    for (const [w, h] of [
-      [1024, 768],
-      [960, 720],
-      [822, 777],
-      [768, 1024],
-    ]) {
-      const compact = computeWorkspaceLayout(w, h)
-      expect(compact.mode).toBe("compact-spread")
-      expect(compact.openWindows).toEqual(["experience", "about", "resume", "browser"])
-      const rects = compact.openWindows.map((id) => compact.geometries[id])
-      for (const id of compact.openWindows) {
-        const g = compact.geometries[id]
-        expect(clampWindowGeometry(g, w, h)).toEqual(g)
-      }
-      for (let i = 0; i < rects.length; i++) {
-        for (let j = i + 1; j < rects.length; j++) {
-          expect(rectsOverlap(rects[i], rects[j])).toBe(false)
-        }
-      }
-    }
-
+  it("opens single window on mobile phones", () => {
     const mobile = computeWorkspaceLayout(390, 844)
     expect(mobile.mode).toBe("mobile-single")
     expect(mobile.openWindows).toEqual(["about"])
@@ -225,8 +207,8 @@ describe("persistence and window geometry validation", () => {
     expect(legacy.wallpaperMode).toBe("sunset")
   })
 
-  it("exposes four default startup windows with valid bounded geometries", () => {
-    expect(STARTUP_WINDOWS).toEqual(["experience", "about", "resume", "browser"])
+  it("exposes three default startup windows with valid bounded geometries", () => {
+    expect(STARTUP_WINDOWS).toEqual(["experience", "about", "resume"])
     for (const id of [
       "about",
       "experience",
@@ -356,9 +338,10 @@ describe("Spotlight & toolbar search ranking and highlighting", () => {
     expect(joined).toContain("Overcooked-AI")
   })
 
-  it("surfaces LinkedIn Browser, Bailey College, and Gitex", () => {
+  it("surfaces LinkedIn external link, Bailey College, and Gitex", () => {
     const li = searchPortfolioIndex(index, "LinkedIn", 5)
-    expect(li[0]?.entry.payload?.tab).toBe("browser")
+    expect(li[0]?.entry.actionType).toBe("external")
+    expect(li[0]?.entry.href).toBe("https://www.linkedin.com/in/adrian-cardona/")
     const results = searchPortfolioIndex(index, "SharePoint", 8)
     expect(results.some((r) => r.entry.id === "exp-bailey")).toBe(true)
     const astResults = searchPortfolioIndex(index, "AST Convex", 8)

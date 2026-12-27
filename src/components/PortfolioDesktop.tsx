@@ -13,6 +13,7 @@ import SpotlightModal from "@/components/portfolio/SpotlightModal"
 import {
   ALL_WINDOW_METAS,
   ASSETS,
+  PORTFOLIO_TABS,
   type AboutSubView,
   type SkillGroupId,
   type WindowId,
@@ -147,7 +148,7 @@ export default function PortfolioDesktop({
     () =>
       shouldRestoreAnimate &&
       !effectiveReducedMotion &&
-      initialLayout.mode === "four-up",
+      initialLayout.mode === "three-up",
   )
 
   useEffect(() => {
@@ -882,9 +883,9 @@ export default function PortfolioDesktop({
         !e.ctrlKey &&
         !e.altKey &&
         e.key >= "1" &&
-        e.key <= "6"
+        e.key <= "5"
       ) {
-        const tab = ALL_WINDOW_METAS[Number(e.key) - 1]
+        const tab = PORTFOLIO_TABS[Number(e.key) - 1]
         if (tab) selectTab(tab.id)
       }
     }

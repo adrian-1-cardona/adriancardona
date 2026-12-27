@@ -356,7 +356,7 @@ export function createPortfolioScreenTexture(
     ctx.fillRect(chipX + 4, chipY + 11, 1.5, 20)
     chipX += 20
     ctx.fillStyle = "#b4b4c0"
-    for (const work of ["Gitex", "Guppty"]) {
+    for (const work of ["Gitex"]) {
       ctx.fillText(work, chipX, chipY + 22)
       chipX += ctx.measureText(work).width + 24
     }

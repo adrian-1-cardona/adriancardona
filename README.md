@@ -41,9 +41,8 @@ Percent geometry keeps layouts stable across viewport sizes. Every stored or dra
 
 On a first visit without a deep link, `computeWorkspaceLayout(width, height)` chooses an adaptive default:
 
-- **Desktop (`>= 1080 × 600`)**: four distinct macOS windows proportioned to their content with staggered vertical offsets (`Work Experience` top-left, `About Adrian` lower focal point, `LinkedIn — Browser` indented across the bottom, `Resume` sized near single-page letter ratio on `16:10` and `16:9` displays). First-time desktop visitors see a brief, understated restore fade (`~0.24s` with `35ms` stagger, no loading bars or bounce); returning visitors and reduced-motion users get instant access. Resizing across thresholds dynamically updates uncustomized window geometry.
-- **Compact laptops & tablets (`721..1079px` wide or `< 600px` tall)**: non-overlapping 2×2 spread so all four windows remain visible on startup instead of stacking behind one window.
-- **Mobile (`<= 720px`)**: single `About Adrian` window with Dock navigation between apps and a slide-over sidebar drawer.
+- **Desktop/laptop/tablet (`> 720px`)**: full-screen three-window workspace filling the space between menu bar and Dock (`About Adrian` top-left, `Work Experience` bottom-left, single-page letter-proportioned `Resume` right). First-time desktop visitors see a brief, understated restore fade (`~0.24s` with `35ms` stagger, no loading bars or bounce); returning visitors and reduced-motion users get instant access. Resizing dynamically updates uncustomized window geometry.
+- **Mobile (`<= 720px`)**: single full-screen `About Adrian` window with Dock navigation between apps and a slide-over sidebar drawer.
 
 Returning visitors restore their persisted open/minimized windows, z-order, and geometry. `Window → Reset Workspace` restores the adaptive default layout.
 
@@ -77,7 +76,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 ### State, routing, and persistence
 
 - **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section, selection, and validated browser URL are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`, `/?app=browser&url=...`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
-- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 8`) discards legacy saved geometry once when defaults update.
+- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 10`) discards legacy saved geometry once when defaults update.
 - **Search index** (`search.ts`): `getSearchIndex()` caches the static portfolio search index across Spotlight and every mounted window toolbar instead of rebuilding it per component instance.
 - **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 
@@ -85,7 +84,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 
 - Wallpaper parallax and scroll depth are driven by `requestAnimationFrame` writing CSS custom properties directly, so pointer movement does not cause React re-renders. Unoccupied-desktop wheel scrolling integrates cleanly with Mission Control: downward scroll deepens wallpaper parallax (`--desktop-depth`), and upward scroll first unwinds depth back to `0` before triggering Mission Control (`Control+Up` or `wheel < -60`). Loops stop when settled or hidden.
 - Window dragging and 8-edge resizing anchor the opposite edge during North/West clamped resizes so bounds clamping never shifts the anchored side, and viewport resizing updates or exits Mission Control cleanly below `720px`.
-- Quick shortcuts (`1`–`6`) ignore modifier keys (`Cmd`/`Ctrl`/`Alt`) so browser tab shortcuts remain untouched; all motion respects `prefers-reduced-motion` and an in-app override.
+- Quick shortcuts (`1`–`5`) ignore modifier keys (`Cmd`/`Ctrl`/`Alt`) so browser tab shortcuts remain untouched; all motion respects `prefers-reduced-motion` and an in-app override.
 - The 3D intro is `React.lazy`-loaded on demand. Returning visitors, deep links, reduced-motion users, and small touch devices do not fetch Three.js unless requested.
 
 ### Accessibility

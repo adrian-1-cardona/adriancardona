@@ -42,8 +42,8 @@ async function prepareDeterministicSnapshotState(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: true,
         brightness: 100,
-        sidebarCollapsed: false,
-        windowLayoutRevision: 8,
+        sidebarCollapsed: true,
+        windowLayoutRevision: 10,
       }),
     )
   })
@@ -68,14 +68,14 @@ test.describe("Visual Regression — Desktop", () => {
     })
   })
 
-  test("desktop Projects with Guppty inspector matches visual baseline", async ({
+  test("desktop Projects with Gitex inspector matches visual baseline", async ({
     page,
   }) => {
-    await page.goto("/?app=projects&project=guppty")
+    await page.goto("/?app=projects&project=gitex")
     await expect(
-      page.getByRole("region", { name: "Guppty technical overview" }),
+      page.getByRole("region", { name: "Gitex technical overview" }),
     ).toBeVisible()
-    await expect(page).toHaveScreenshot("projects-guppty-desktop.png", {
+    await expect(page).toHaveScreenshot("projects-gitex-desktop.png", {
       animations: "disabled",
       mask: [page.locator(".menu-datetime")],
       maxDiffPixelRatio: 0.005,
@@ -117,9 +117,9 @@ test.describe("Visual Regression — Mobile", () => {
   })
 
   test("mobile Projects matches visual baseline", async ({ page }) => {
-    await page.goto("/?app=projects&project=guppty")
+    await page.goto("/?app=projects&project=gitex")
     await expect(
-      page.getByRole("region", { name: "Guppty technical overview" }),
+      page.getByRole("region", { name: "Gitex technical overview" }),
     ).toBeVisible()
     await expect(page).toHaveScreenshot("projects-mobile.png", {
       animations: "disabled",

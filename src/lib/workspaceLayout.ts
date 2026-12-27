@@ -1,29 +1,26 @@
 import type { WindowId } from "@/data/portfolioOsData"
 import type { WindowGeometry } from "@/lib/persistence"
 
-export type WorkspaceLayoutMode = "four-up" | "compact-spread" | "mobile-single"
+export type WorkspaceLayoutMode = "three-up" | "mobile-single"
 
 export const WORKSPACE_WINDOWS: WindowId[] = [
   "experience",
   "about",
   "resume",
-  "browser",
 ]
 
 // Focal window sits last in zOrder so it receives focus when the workspace opens
 export const WORKSPACE_Z_ORDER: WindowId[] = [
   "experience",
-  "browser",
   "resume",
   "about",
 ]
 
-// Brief, understated restore cadence for first-time desktop visits (settles in ~345ms)
+// Brief, understated restore cadence for first-time desktop visits (settles in ~310ms)
 export const STARTUP_STAGGER_MS: Partial<Record<WindowId, number>> = {
   about: 0,
   experience: 35,
   resume: 70,
-  browser: 105,
 }
 
 export interface WorkspaceLayoutPlan {
@@ -33,8 +30,6 @@ export interface WorkspaceLayoutPlan {
   geometries: Record<WindowId, WindowGeometry>
 }
 
-const FOUR_UP_MIN_WIDTH = 1080
-const FOUR_UP_MIN_HEIGHT = 600
 const MOBILE_MAX_WIDTH = 720
 
 function round2(n: number): number {
@@ -46,10 +41,9 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 /**
- * Computes an adaptive, art-directed default workspace layout for the viewport.
- * - Desktop (>= 1100x660): four distinct macOS windows proportioned to their content
- *   with staggered vertical offsets so they feel intentionally arranged rather than tiled.
- * - Compact laptops / tablets (721..1099px or short heights): readable cascaded stack.
+ * Computes a full-screen adaptive three-window layout (About Adrian, Work Experience, Resume).
+ * - Desktop/laptop/tablet (> 720px): fills the full workspace between menu bar and Dock
+ *   (About top-left, Experience bottom-left, single-page letter-proportioned Resume right).
  * - Mobile (<= 720px): single full-screen About window with Dock/drawer navigation.
  */
 export function computeWorkspaceLayout(
@@ -82,137 +76,68 @@ export function computeWorkspaceLayout(
     }
   }
 
-  if (w >= FOUR_UP_MIN_WIDTH && h >= FOUR_UP_MIN_HEIGHT) {
-    const aspect = w / h
-    // Keep the Resume window close to single-page letter proportion across 16:10 and 16:9 screens
-    const rightW = round2(
-      clamp(29.8 - Math.max(0, aspect - 1.6) * 21, 25.0, 30.2),
-    )
-    const rightLeft = round2(100 - rightW - 2.4)
-    const resumeTop = aspect >= 1.72 ? 6.4 : 6.2
-    const resumeHeight = aspect >= 1.72 ? 77.6 : 79.4
+  const padX = 1.0
+  const gap = 1.0
+  const top = 5.0
+  const bottomSafe = h <= 680 ? 87.8 : 90.2
+  const fullH = round2(bottomSafe - top)
 
-    const expLeft = 2.2
-    const expTop = 5.0
-    const expHeight = 49.0
-    const leftSpan = rightLeft - expLeft - 2.2
-    const expW = round2(clamp(leftSpan * 0.495, 29.0, 34.0))
+  // Keep the Resume window near single-page letter ratio inside the full height
+  const resumePaperHeightPx = Math.max(240, (fullH / 100) * h - 108)
+  const idealResumePct = ((resumePaperHeightPx * 8.5) / 11 / 0.88 / w) * 100
+  const rightW = round2(clamp(idealResumePct, 30.0, 45.0))
+  const leftW = round2(100 - padX * 2 - gap - rightW)
+  const rightLeft = round2(padX + leftW + gap)
 
-    // About sits lower and framed by wallpaper so top edges do not form a flat bento grid;
-    // on short laptop viewports (<= 680px tall), lift slightly so all links stay unclipped
-    const aboutLeft = round2(expLeft + expW + 1.8)
-    const aboutW = round2(rightLeft - aboutLeft - 2.2)
-    const isShort = h <= 680
-    const aboutTop = isShort ? 6.0 : aspect >= 1.72 ? 11.6 : 12.6
-    const aboutHeight = isShort ? 47.8 : aspect >= 1.72 ? 39.2 : 36.8
-
-    // Browser is indented slightly from Experience for a natural stepped desk rhythm
-    const browserLeft = 4.2
-    const browserW = round2(rightLeft - browserLeft - 2.0)
-    const browserTop = 55.6
-    const browserHeight = 33.4
-
-    return {
-      mode: "four-up",
-      openWindows: [...WORKSPACE_WINDOWS],
-      zOrder: [...WORKSPACE_Z_ORDER],
-      geometries: {
-        experience: {
-          left: expLeft,
-          top: expTop,
-          width: expW,
-          height: expHeight,
-          maximized: false,
-        },
-        about: {
-          left: aboutLeft,
-          top: aboutTop,
-          width: aboutW,
-          height: aboutHeight,
-          maximized: false,
-        },
-        browser: {
-          left: browserLeft,
-          top: browserTop,
-          width: browserW,
-          height: browserHeight,
-          maximized: false,
-        },
-        resume: {
-          left: rightLeft,
-          top: resumeTop,
-          width: rightW,
-          height: resumeHeight,
-          maximized: false,
-        },
-        projects: {
-          left: 14,
-          top: 9.5,
-          width: 72,
-          height: 74,
-          maximized: false,
-        },
-        skills: {
-          left: 16,
-          top: 11.2,
-          width: 70,
-          height: 72,
-          maximized: false,
-        },
-      },
-    }
-  }
-
-  // Compact desktop / tablet (721..1079px wide or short height): spread all four windows in a 2x2 layout so none are buried behind About
-  const colGap = 2.0
-  const sidePad = 2.0
-  const halfW = round2((100 - sidePad * 2 - colGap) / 2) // 47.0
+  const aboutH = round2(h <= 680 ? 41.0 : h <= 840 ? 35.0 : 32.0)
+  const expTop = round2(top + aboutH + gap)
+  const expH = round2(bottomSafe - expTop)
 
   return {
-    mode: "compact-spread",
+    mode: "three-up",
     openWindows: [...WORKSPACE_WINDOWS],
     zOrder: [...WORKSPACE_Z_ORDER],
     geometries: {
-      experience: {
-        left: sidePad,
-        top: 5.4,
-        width: halfW,
-        height: 41.0,
-        maximized: false,
-      },
       about: {
-        left: round2(sidePad + halfW + colGap),
-        top: 6.4,
-        width: halfW,
-        height: 39.2,
+        left: padX,
+        top,
+        width: leftW,
+        height: aboutH,
         maximized: false,
       },
-      browser: {
-        left: sidePad,
-        top: 48.2,
-        width: halfW,
-        height: 40.4,
+      experience: {
+        left: padX,
+        top: expTop,
+        width: leftW,
+        height: expH,
         maximized: false,
       },
       resume: {
-        left: round2(sidePad + halfW + colGap),
-        top: 47.4,
-        width: halfW,
-        height: 41.2,
+        left: rightLeft,
+        top,
+        width: rightW,
+        height: fullH,
         maximized: false,
       },
       projects: {
         left: 8,
-        top: 8.5,
+        top: 7.5,
         width: 84,
-        height: 76,
+        height: 78,
         maximized: false,
       },
       skills: {
         left: 10,
-        top: 10.2,
+        top: 9.0,
         width: 80,
-        height: 74,
+        height: 75,
+        maximized: false,
+      },
+      browser: {
+        left: 10,
+        top: 9.0,
+        width: 80,
+        height: 75,
         maximized: false,
       },
     },

@@ -4,6 +4,7 @@ import {
   ABOUT_COPY,
   ALL_WINDOW_METAS,
   ASSETS,
+  PORTFOLIO_TABS,
   type WindowId,
 } from "@/data/portfolioOsData"
 import {
@@ -476,7 +477,7 @@ export default function MenuBar({
 
           {activeMenu === "go" && (
             <>
-              {ALL_WINDOW_METAS.map((tab, idx) => (
+              {PORTFOLIO_TABS.map((tab, idx) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -486,7 +487,7 @@ export default function MenuBar({
                     onSelectTab(tab.id)
                   }}
                 >
-                  <span>{tab.id === "browser" ? tab.toolbarTitle : tab.sidebarLabel}</span>
+                  <span>{tab.sidebarLabel}</span>
                   <small className="menu-shortcut">{idx + 1}</small>
                 </button>
               ))}

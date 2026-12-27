@@ -188,23 +188,18 @@ export function buildSearchIndex(): SearchEntry[] {
     },
     {
       id: "link-linkedin",
-      title: "LinkedIn — Browser",
+      title: "LinkedIn Profile",
       subtitle: ABOUT_COPY.profileDetail.linkedinUrl,
-      badge: "App",
+      badge: "Link",
       keywords: [
         "linkedin",
-        "browser",
-        "safari",
         "adrian cardona",
         "profile",
         "recruiter",
         "network",
       ],
-      actionType: "navigate",
-      payload: {
-        tab: "browser",
-        browserUrl: ABOUT_COPY.profileDetail.linkedinUrl,
-      },
+      actionType: "external",
+      href: ABOUT_COPY.profileDetail.linkedinUrl,
     },
     {
       id: "action-resume-pdf",

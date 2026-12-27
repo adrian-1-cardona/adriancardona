@@ -52,7 +52,7 @@ describe("PortfolioOS interactive application", () => {
     mockReposFetch()
   })
 
-  it("opens all four workspace windows on first desktop visit with About focused", async () => {
+  it("opens full-screen three-window workspace (About, Experience, Resume) without LinkedIn banner window", async () => {
     render(<App />)
 
     expect(
@@ -70,17 +70,17 @@ describe("PortfolioOS interactive application", () => {
       screen.getByRole("region", { name: "Resume window" }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("region", { name: "LinkedIn — Browser window" }),
-    ).toBeInTheDocument()
+      screen.queryByRole("region", { name: "LinkedIn — Browser window" }),
+    ).not.toBeInTheDocument()
 
-    // Lazy browser body renders honest local profile preview with no upward/link arrows
-    const openLi = await screen.findByRole("link", { name: "Open LinkedIn" })
-    expect(openLi).toHaveAttribute(
+    // LinkedIn links open the real profile directly
+    const dockLinkedIn = screen.getByRole("link", {
+      name: "Open Adrian's LinkedIn in a new tab",
+    })
+    expect(dockLinkedIn).toHaveAttribute(
       "href",
       "https://www.linkedin.com/in/adrian-cardona/",
     )
-    expect(screen.getByText(/Local profile preview/i)).toBeInTheDocument()
-    expect(screen.getByText(/Not a live LinkedIn session/i)).toBeInTheDocument()
 
     await act(async () => {})
   })
@@ -128,12 +128,12 @@ describe("PortfolioOS interactive application", () => {
       screen.queryByRole("region", { name: "LinkedIn — Browser window" }),
     ).not.toBeInTheDocument()
 
-    // Window -> Reset Workspace restores the default four-window arrangement
+    // Window -> Reset Workspace restores the default three-window arrangement
     fireEvent.click(screen.getByRole("button", { name: "Window" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Reset Workspace" }))
     expect(
-      screen.getByRole("region", { name: "LinkedIn — Browser window" }),
-    ).toBeInTheDocument()
+      screen.queryByRole("region", { name: "LinkedIn — Browser window" }),
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole("region", { name: "Work Experience window" }),
     ).toBeInTheDocument()
@@ -144,7 +144,8 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
-  it("supports browser address bar navigation, history, rejection of unsafe schemes, and embed classification", async () => {
+  it("supports integrated browser navigation, rejection of unsafe schemes, and embed fallbacks when explicitly deep-linked", async () => {
+    window.history.replaceState({}, "", "/?app=browser")
     render(<App />)
 
     const browser = within(
@@ -162,29 +163,17 @@ describe("PortfolioOS interactive application", () => {
     fireEvent.submit(addressBar.closest("form")!)
     expect(await browser.findByRole("alert")).toHaveTextContent(/Blocked/i)
 
-    // Navigate to Guppty Docs (embeddable)
-    fireEvent.click(browser.getByRole("button", { name: "Guppty Docs" }))
-    expect(
-      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
-    ).toBeInTheDocument()
-
     // Navigate to Gitex (snapshot fallback)
     fireEvent.click(browser.getByRole("button", { name: "Gitex" }))
     expect(await browser.findByText(/Preview snapshot/i)).toBeInTheDocument()
 
-    // Browser back returns to Guppty Docs, back again returns to LinkedIn preview
-    fireEvent.click(browser.getByRole("button", { name: "Browser back" }))
-    expect(
-      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
-    ).toBeInTheDocument()
+    // Browser back returns to LinkedIn preview
     fireEvent.click(browser.getByRole("button", { name: "Browser back" }))
     expect(await browser.findByText(/Local profile preview/i)).toBeInTheDocument()
 
-    // Browser forward returns to Guppty Docs
+    // Browser forward returns to Gitex snapshot
     fireEvent.click(browser.getByRole("button", { name: "Browser forward" }))
-    expect(
-      await browser.findByTitle(/Embedded view of adrian-1-cardona\.github\.io/i),
-    ).toBeInTheDocument()
+    expect(await browser.findByText(/Preview snapshot/i)).toBeInTheDocument()
 
     // External-only fallback for GitHub
     fireEvent.click(browser.getByRole("button", { name: "GitHub" }))
@@ -299,14 +288,14 @@ describe("PortfolioOS interactive application", () => {
     const experience = screen.getByRole("region", {
       name: "Work Experience window",
     })
-    const browser = screen.getByRole("region", {
-      name: "LinkedIn — Browser window",
+    const resume = screen.getByRole("region", {
+      name: "Resume window",
     })
 
     fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true })
     expect(about).toHaveClass("in-overview")
     expect(experience).toHaveClass("in-overview")
-    expect(browser).toHaveClass("in-overview")
+    expect(resume).toHaveClass("in-overview")
 
     fireEvent.pointerDown(about)
     expect(about).not.toHaveClass("in-overview")
@@ -373,7 +362,7 @@ describe("PortfolioOS interactive application", () => {
     await act(async () => {})
   })
 
-  it("gives every Dock icon a real action including the integrated LinkedIn browser", async () => {
+  it("gives every Dock icon a real action including LinkedIn", async () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
@@ -386,6 +375,10 @@ describe("PortfolioOS interactive application", () => {
     expect(dock.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
       "href",
       "https://github.com/adrian-1-cardona",
+    )
+    expect(dock.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/in/adrian-cardona/",
     )
     expect(dock.getByRole("link", { name: "Email Adrian" })).toHaveAttribute(
       "href",
@@ -402,7 +395,6 @@ describe("PortfolioOS interactive application", () => {
       ["Show experience", "Work Experience window"],
       ["Show resume", "Resume window"],
       ["Show skills", "Engineering Toolkit window"],
-      ["Show LinkedIn browser", "LinkedIn — Browser window"],
       ["Show introduction", "About Adrian window"],
     ]
     for (const [button, region] of apps) {
@@ -466,16 +458,16 @@ describe("PortfolioOS interactive application", () => {
       name: /Search projects, skills/i,
     })
 
-    fireEvent.change(input, { target: { value: "Guppty" } })
+    fireEvent.change(input, { target: { value: "Gitex" } })
     const options = screen.getAllByRole("option")
-    const gupptyProjectOption = options.find(
-      (opt) => opt.id === "spotlight-option-project-guppty",
+    const gitexProjectOption = options.find(
+      (opt) => opt.id === "spotlight-option-project-gitex",
     )
-    expect(gupptyProjectOption).toBeDefined()
-    fireEvent.click(gupptyProjectOption!)
+    expect(gitexProjectOption).toBeDefined()
+    fireEvent.click(gitexProjectOption!)
 
     expect(
-      screen.getByRole("region", { name: "Guppty technical overview" }),
+      screen.getByRole("region", { name: "Gitex technical overview" }),
     ).toBeInTheDocument()
 
     const spotlightBtn = screen.getByRole("button", {
@@ -505,15 +497,15 @@ describe("PortfolioOS interactive application", () => {
       STORAGE_KEY,
       JSON.stringify({ version: 1, hasVisited: true }),
     )
-    window.history.replaceState({}, "", "/?app=projects&project=guppty")
+    window.history.replaceState({}, "", "/?app=projects&project=gitex")
     const { container } = render(<App />)
 
-    const gupptyPreview = screen.getByAltText(
-      /Guppty 0\.2\.0 documentation covering setup/i,
+    const gitexPreview = screen.getByAltText(
+      /Gitex workspace chat UI at gitex\.dev/i,
     )
-    expect(gupptyPreview).toHaveAttribute("src", "/assets/guppty-preview.webp")
+    expect(gitexPreview).toHaveAttribute("src", "/assets/gitex-preview.webp")
     expect(screen.getByText("Measured benchmarks")).toBeInTheDocument()
-    expect(screen.getByText(/8\.57 ms VM vs 14\.28 ms/i)).toBeInTheDocument()
+    expect(screen.getByText(/Nearly 9× faster/i)).toBeInTheDocument()
 
     const screenEl = container.querySelector(".mac-screen") as HTMLElement
     const windowBody = container.querySelector(".work-panel") as HTMLElement

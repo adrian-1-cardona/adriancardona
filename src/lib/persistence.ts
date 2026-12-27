@@ -44,7 +44,6 @@ export const STARTUP_WINDOWS: WindowId[] = [
   "experience",
   "about",
   "resume",
-  "browser",
 ]
 
 const WINDOW_IDS: WindowId[] = [
@@ -66,7 +65,7 @@ export function defaultWindowGeometry(
 }
 
 // Bump whenever the default window layout changes so visitors receive the new layout once
-export const WINDOW_LAYOUT_REVISION = 8
+export const WINDOW_LAYOUT_REVISION = 10
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -75,7 +74,7 @@ export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   wallpaperMode: "auto",
   reducedMotionOverride: null,
   brightness: 100,
-  sidebarCollapsed: false,
+  sidebarCollapsed: true,
   windowLayoutRevision: WINDOW_LAYOUT_REVISION,
   windowGeometries: {},
 }
@@ -209,7 +208,7 @@ export function sanitizePersistedState(raw: unknown): PersistedOsState {
     wallpaperMode,
     reducedMotionOverride,
     brightness,
-    sidebarCollapsed: Boolean(obj.sidebarCollapsed),
+    sidebarCollapsed: sameRevision ? Boolean(obj.sidebarCollapsed) : true,
     windowLayoutRevision: WINDOW_LAYOUT_REVISION,
     openWindows: sameRevision ? sanitizeWindowIdList(obj.openWindows) : undefined,
     minimizedWindows: sameRevision

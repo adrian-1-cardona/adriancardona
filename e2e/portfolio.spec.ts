@@ -52,8 +52,8 @@ async function seedReturningVisitor(page: Page) {
         wallpaperMode: "day",
         reducedMotionOverride: false,
         brightness: 100,
-        sidebarCollapsed: false,
-        windowLayoutRevision: 8,
+        sidebarCollapsed: true,
+        windowLayoutRevision: 10,
       }),
     )
   })
@@ -81,7 +81,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await mockPublicGitHubApi(page)
   })
 
-  test("first visit opens the non-overlapping four-window workspace with zero 3D", async ({
+  test("first visit opens the non-overlapping full-screen three-window workspace with zero 3D and no LinkedIn banner or Guppty", async ({
     page,
   }) => {
     const requestedUrls: string[] = []
@@ -90,29 +90,28 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.goto("/")
     const about = page.getByRole("region", { name: "About Adrian window" })
     const exp = page.getByRole("region", { name: "Work Experience window" })
-    const resume = page.getByRole("region", {
-      name: "Resume window",
-    })
-    const browser = page.getByRole("region", {
-      name: "LinkedIn — Browser window",
-    })
+    const resume = page.getByRole("region", { name: "Resume window" })
 
-    for (const win of [about, exp, resume, browser]) {
+    for (const win of [about, exp, resume]) {
       await expect(win).toBeVisible()
     }
+    await expect(
+      page.getByRole("region", { name: "LinkedIn — Browser window" }),
+    ).toHaveCount(0)
     await expect(about).toHaveClass(/front/)
     await expect(page.getByTestId("macbook-entry-stage")).toHaveCount(0)
     expect(requestedUrls.some((u) => u.includes("MacBookCanvas"))).toBe(false)
 
-    // Wait for coordinated pop-in + load-bar sequence to finish, then confirm zero overlap
+    // Wait for coordinated restore fade to finish, then confirm zero overlap
     await expect(about).not.toHaveClass(/workspace-enter/)
     const boxes = await Promise.all(
-      [about, exp, resume, browser].map(async (w) => (await w.boundingBox())!),
+      [about, exp, resume].map(async (w) => (await w.boundingBox())!),
     )
     await assertNoOverlap(boxes)
 
-    // No green status dot in About Adrian and zero CSS gradients on the desktop
+    // No green status dot, no Guppty links, and zero CSS gradients on the desktop
     await expect(about.locator(".status-dot")).toHaveCount(0)
+    await expect(page.locator(".mac-screen")).not.toContainText(/Guppty/i)
     const gradientCount = await page.evaluate(() => {
       let found = 0
       for (const el of document.querySelectorAll("*")) {
@@ -123,13 +122,10 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     })
     expect(gradientCount).toBe(0)
 
-    // Zero upward or external arrows in the UI labels
+    // Zero upward or external arrows in the UI labels; LinkedIn opens directly
     await expect(
-      browser.getByRole("link", { name: "Open LinkedIn" }),
+      page.getByRole("link", { name: "Open Adrian's LinkedIn in a new tab" }),
     ).toHaveAttribute("href", "https://www.linkedin.com/in/adrian-cardona/")
-    await expect(
-      page.getByText(/Local profile preview/i),
-    ).toBeVisible()
     await expect(
       page.locator(".mac-screen"),
     ).not.toContainText(/[↗↑]/)
@@ -165,11 +161,11 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await expect(page.locator(".portfolio-os-root")).toHaveClass(/reduced-motion/)
   })
 
-  test("integrated browser navigates history, rejects invalid URLs, and handles embed fallbacks", async ({
+  test("integrated browser navigates history, rejects invalid URLs, and handles embed fallbacks when deep-linked", async ({
     page,
   }) => {
     await seedReturningVisitor(page)
-    await page.goto("/")
+    await page.goto("/?app=browser")
 
     const browser = page.getByRole("region", {
       name: "LinkedIn — Browser window",
@@ -259,7 +255,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
       .filter({ visible: true })
       .click()
     await expect(win).not.toHaveClass(/maximized/)
-    // Wait until width crosses back below 640px and sidebar visibility transition finishes
+    // Collapsed sidebar stays hidden by default on the full-screen three-window workspace
     await expect(win.locator(".window-sidebar")).toBeHidden()
 
     // Minimize into Dock and restore
@@ -429,7 +425,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
       }),
     ).toBeVisible()
 
-    // Verify resizing from a compact pane (822x777) to desktop (1440x900) transitions live into four-up
+    // Verify resizing from a compact pane (822x777) to desktop (1440x900) keeps three windows non-overlapping
     await page.setViewportSize({ width: 822, height: 777 })
     await page.goto("/")
     await expect(
@@ -442,7 +438,6 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
         page.getByRole("region", { name: "About Adrian window" }),
         page.getByRole("region", { name: "Work Experience window" }),
         page.getByRole("region", { name: "Resume window" }),
-        page.getByRole("region", { name: "LinkedIn — Browser window" }),
       ].map(async (w) => (await w.boundingBox())!),
     )
     await assertNoOverlap(boxesAfterResize)
@@ -473,7 +468,7 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.getByRole("button", { name: "Window", exact: true }).click()
     await page.getByRole("menuitem", { name: /Mission Control/i }).click()
 
-    await expect(page.locator(".mac-window.in-overview")).toHaveCount(5)
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(4)
     await expect
       .poll(async () => {
         const boxes = await Promise.all(
@@ -511,10 +506,10 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
     await page.goto("/")
 
     const windows = page.locator(".mac-window")
-    await expect(windows).toHaveCount(4)
+    await expect(windows).toHaveCount(3)
 
     await page.keyboard.press("Control+ArrowUp")
-    await expect(page.locator(".mac-window.in-overview")).toHaveCount(4)
+    await expect(page.locator(".mac-window.in-overview")).toHaveCount(3)
     await page.waitForTimeout(550)
     const boxes = await Promise.all(
       (await windows.all()).map(async (w) => (await w.boundingBox())!),
@@ -558,9 +553,10 @@ test.describe("PortfolioOS Mobile Adaptation & Navigation", () => {
       page.getByRole("region", { name: "Work Experience window" }),
     ).toHaveCount(0)
 
-    // Switch to LinkedIn browser via Dock
-    await page.getByRole("button", { name: "Show LinkedIn browser" }).click()
-    await expect(page.getByText(/Local profile preview/i)).toBeVisible()
+    // LinkedIn Dock icon links directly to LinkedIn profile
+    await expect(
+      page.getByRole("link", { name: "Open Adrian's LinkedIn in a new tab" }),
+    ).toHaveAttribute("href", "https://www.linkedin.com/in/adrian-cardona/")
 
     // Switch to Skills via Dock and verify menu bar icons are not squished
     await page.getByRole("button", { name: "Show skills" }).click()

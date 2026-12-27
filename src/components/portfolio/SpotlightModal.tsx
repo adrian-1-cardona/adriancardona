@@ -179,7 +179,7 @@ function SpotlightDialog({
             <div className="spotlight-empty" role="status">
               <p>No matching results for &ldquo;{query.trim()}&rdquo;</p>
               <small>
-                Try Python, TypeScript, Rust, Guppty, Gitex, Cal Poly, or Resume
+                Try Python, TypeScript, Gitex, Cal Poly, or Resume
               </small>
             </div>
           ) : (

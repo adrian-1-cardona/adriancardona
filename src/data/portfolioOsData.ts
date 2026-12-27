@@ -115,18 +115,12 @@ export const PORTFOLIO_TABS: TabMeta[] = [
     dockIcon: "/assets/app-finder.webp",
     dockLabel: "Projects",
     dockAriaLabel: "Show projects",
-    searchSubtitle: "Gitex and Guppty",
+    searchSubtitle: "Gitex codebase intelligence",
     keywords: [
       "projects",
       "selected work",
       "finder",
       "gitex",
-      "guppty",
-      "rust",
-      "compiler",
-      "interpreter",
-      "bytecode",
-      "vm",
       "typescript",
       "next.js",
       "react",
@@ -324,73 +318,6 @@ export const PROJECTS_LIST: ProjectItem[] = [
       },
     ],
   },
-  {
-    id: "guppty",
-    name: "Guppty",
-    githubRepoName: "Guppty",
-    stack: "Rust · Lexer & AST · Bytecode Compiler · Stack VM · CLI & Debugger",
-    tagline:
-      "Indentation-based programming language in Rust with a bytecode compiler, stack VM, and interactive debugger.",
-    problemSolved:
-      "Implementing a language from scratch demonstrates how source text turns into verified behavior—keeping lexical indentation checks, recursive parsing, AST representation, bytecode compilation, stack VM execution, and source debugging cleanly separated.",
-    description:
-      "Small indentation-based (.gup) programming language implemented from scratch in Rust. Compiles 4-space indented programs to bytecode executed on a stack virtual machine, while retaining a reference tree-walking interpreter (--interp), project CLI (new, check, run, build), and breakpoint debugger.",
-    kind: "Programming language",
-    href: "https://adrian-1-cardona.github.io/Guppty/#installation",
-    githubUrl: "https://github.com/adrian-1-cardona/Guppty",
-    icon: "/assets/rust-logo.svg",
-    iconAlt: "Guppty icon",
-    previewImage: "/assets/guppty-preview.webp",
-    previewAlt:
-      "Guppty 0.2.0 documentation covering setup, CLI commands, language syntax, and VM benchmarks",
-    previewUrlLabel: "adrian-1-cardona.github.io/Guppty",
-    architecture: [
-      {
-        stage: "Lexing & AST Parsing",
-        detail:
-          "Enforces strict 4-space indentation blocks (rejecting mixed tabs or partial indents with source errors) and parses statements, functions, and control flow into an AST.",
-      },
-      {
-        stage: "Compiler & Dual Backends",
-        detail:
-          "Lowers ASTs into bytecode for a stack-based virtual machine by default, keeping debugger hooks off the fast dispatch path and preserving --interp as a reference tree-walking interpreter.",
-      },
-      {
-        stage: "CLI & Interactive Debugger",
-        detail:
-          "Ships guppty new, check, run, build (standalone native executable), and debug with line/function breakpoints and VM inspection.",
-      },
-    ],
-    engineeringDecisions: [
-      "Decoupled the standard VM fast path from debugger hooks so normal execution avoids instrumentation overhead.",
-      "Centralized syntax keywords in src/syntax.rs with clean compiler phase separation and .gup example files doubling as regression checks.",
-    ],
-    testingAndReliability:
-      "Cross-platform GitHub Actions CI matrix (Ubuntu, macOS, Windows on Rust 1.82 and stable) running cargo fmt --check, cargo clippy -D warnings, cargo test, and automated .gup behavior suites.",
-    codeSnippet: {
-      label: "Verified example (examples/recursion_fib.gup)",
-      code: "fib(n)\n    if n <= 1\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nout(fib(6))",
-    },
-    benchmarks: [
-      {
-        label: "fib(18) Deep Recursion",
-        value: "8.57 ms VM vs 14.28 ms --interp (40% faster bytecode)",
-      },
-      {
-        label: "Detached Fast Path",
-        value:
-          "Separate run_loop dispatch (no per-opcode hook check, Apple Silicon release)",
-      },
-      {
-        label: "Debugger Attached (fib 18)",
-        value: "10.88 ms passive (+27%) · 10.56 ms active BP (+23%)",
-      },
-      {
-        label: "Tight Loop (5,000 iters)",
-        value: "7.05 ms VM vs 6.39 ms --interp (10% slower on tight loop)",
-      },
-    ],
-  },
 ]
 
 interface ExperienceItem {
@@ -538,8 +465,8 @@ export const SKILL_GROUPS: SkillGroup[] = [
       },
       {
         name: "Rust",
-        targetTab: "projects",
-        context: "Guppty compiler, stack VM, CLI & interactive debugger",
+        targetTab: "about",
+        context: "Systems & coursework projects",
       },
       {
         name: "Java",
@@ -621,7 +548,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       {
         name: "GitHub Actions",
         targetTab: "projects",
-        context: "Automated CI tests for Guppty, Gitex & Overcooked-AI",
+        context: "Automated CI tests for Gitex & Overcooked-AI",
       },
       {
         name: "Sentry",
@@ -689,7 +616,7 @@ export const ALL_WINDOW_METAS: WindowMeta[] = [
   BROWSER_WINDOW_META,
 ]
 
-export type DockLinkId = "github" | "mail"
+export type DockLinkId = "github" | "linkedin" | "mail"
 
 interface DockLink {
   label: string
@@ -708,6 +635,13 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
     icon: "/assets/github.svg",
     newTab: true,
   },
+  linkedin: {
+    label: "LinkedIn",
+    ariaLabel: "Open Adrian's LinkedIn in a new tab",
+    href: ABOUT_COPY.profileDetail.linkedinUrl,
+    icon: "/assets/linkedin.svg",
+    newTab: true,
+  },
   mail: {
     label: "Email",
     ariaLabel: "Email Adrian",
@@ -717,10 +651,10 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
   },
 }
 
-// The five portfolio sections, then GitHub, LinkedIn (integrated browser), and Mail after the divider
+// The five portfolio sections, then GitHub, LinkedIn, and Mail after the divider
 export const DOCK_ORDER: (WindowId | DockLinkId)[] = [
   ...PORTFOLIO_TABS.map((tab) => tab.id),
   "github",
-  "browser",
+  "linkedin",
   "mail",
 ]

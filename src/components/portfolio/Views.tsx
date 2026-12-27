@@ -57,13 +57,14 @@ export function AboutView({
                 >
                   GitHub
                 </a>
-                <button
-                  type="button"
+                <a
+                  href={ABOUT_COPY.profileDetail.linkedinUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   className="about-inline-link"
-                  onClick={() => onNavigateTab("browser")}
                 >
                   LinkedIn
-                </button>
+                </a>
                 <a href={ASSETS.emailHref} className="about-inline-link">
                   Email
                 </a>
@@ -75,13 +76,6 @@ export function AboutView({
                     onClick={() => onNavigateTab("projects", "gitex")}
                   >
                     <span>Gitex</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="about-work-link"
-                    onClick={() => onNavigateTab("projects", "guppty")}
-                  >
-                    <span>Guppty</span>
                   </button>
                 </span>
               </div>
@@ -405,8 +399,9 @@ export function ProjectsView({
 
       <p className="finder-status">
         <span>
-          {PROJECTS_LIST.length} items · Click a project to inspect verified
-          architecture
+          {PROJECTS_LIST.length}{" "}
+          {PROJECTS_LIST.length === 1 ? "item" : "items"} · Click a project to
+          inspect verified architecture
         </span>
         {latestRepo && (
           <span className="finder-github-status">

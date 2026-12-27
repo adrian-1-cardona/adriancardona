@@ -15,11 +15,6 @@ export interface BrowserBookmark {
 
 export const BROWSER_BOOKMARKS: BrowserBookmark[] = [
   { id: "linkedin", label: "LinkedIn", url: LINKEDIN_PROFILE_URL },
-  {
-    id: "guppty",
-    label: "Guppty Docs",
-    url: "https://adrian-1-cardona.github.io/Guppty/",
-  },
   { id: "gitex", label: "Gitex", url: "https://gitex.dev/" },
   {
     id: "github",
