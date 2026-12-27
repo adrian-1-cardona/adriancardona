@@ -698,6 +698,8 @@ export function ResumeView() {
         <img
           alt="Adrian Cardona resume — Bachelor of Science in Computer Science, Cal Poly San Luis Obispo, May 2027"
           src={ASSETS.resumePageImage}
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
           style={{
             width: `min(${Math.round(0.88 * zoomPercent)}%, ${Math.round(7.2 * zoomPercent)}px)`,

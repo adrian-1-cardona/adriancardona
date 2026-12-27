@@ -1,6 +1,4 @@
 import {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -9,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
+import BrowserContent from "@/components/portfolio/BrowserContent"
 import CalendarBadge from "@/components/portfolio/CalendarBadge"
 import SystemIcon from "@/components/portfolio/SystemIcon"
 import {
@@ -45,10 +44,6 @@ import {
   type SearchEntry,
   type SearchNavigatePayload,
 } from "@/lib/search"
-
-const BrowserContent = lazy(
-  () => import("@/components/portfolio/BrowserContent"),
-)
 
 type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"
 
@@ -973,22 +968,14 @@ export default function PortfolioWindow({
           )}
           {activeTab === "resume" && <ResumeView />}
           {activeTab === "browser" && (
-            <Suspense
-              fallback={
-                <div className="browser-body browser-loading-fallback">
-                  Loading browser...
-                </div>
-              }
-            >
-              <BrowserContent
-                url={currentBrowserUrl}
-                reloadKey={browserReloadKey}
-                error={browserError}
-                onNavigateUrl={navigateBrowser}
-                onSwitchWindow={onSelectTab}
-                onClearError={() => setBrowserError(null)}
-              />
-            </Suspense>
+            <BrowserContent
+              url={currentBrowserUrl}
+              reloadKey={browserReloadKey}
+              error={browserError}
+              onNavigateUrl={navigateBrowser}
+              onSwitchWindow={onSelectTab}
+              onClearError={() => setBrowserError(null)}
+            />
           )}
         </div>
       </div>

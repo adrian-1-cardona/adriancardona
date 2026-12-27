@@ -33,8 +33,8 @@ export interface WorkspaceLayoutPlan {
   geometries: Record<WindowId, WindowGeometry>
 }
 
-const FOUR_UP_MIN_WIDTH = 1100
-const FOUR_UP_MIN_HEIGHT = 660
+const FOUR_UP_MIN_WIDTH = 1080
+const FOUR_UP_MIN_HEIGHT = 600
 const MOBILE_MAX_WIDTH = 720
 
 function round2(n: number): number {
@@ -98,11 +98,13 @@ export function computeWorkspaceLayout(
     const leftSpan = rightLeft - expLeft - 2.2
     const expW = round2(clamp(leftSpan * 0.495, 29.0, 34.0))
 
-    // About sits lower and framed by wallpaper so top edges do not form a flat bento grid
+    // About sits lower and framed by wallpaper so top edges do not form a flat bento grid;
+    // on short laptop viewports (<= 680px tall), lift slightly so all links stay unclipped
     const aboutLeft = round2(expLeft + expW + 1.8)
     const aboutW = round2(rightLeft - aboutLeft - 2.2)
-    const aboutTop = aspect >= 1.72 ? 11.6 : 12.6
-    const aboutHeight = aspect >= 1.72 ? 39.2 : 36.8
+    const isShort = h <= 680
+    const aboutTop = isShort ? 6.0 : aspect >= 1.72 ? 11.6 : 12.6
+    const aboutHeight = isShort ? 47.8 : aspect >= 1.72 ? 39.2 : 36.8
 
     // Browser is indented slightly from Experience for a natural stepped desk rhythm
     const browserLeft = 4.2
@@ -161,15 +163,15 @@ export function computeWorkspaceLayout(
     }
   }
 
-  // Compact laptop / tablet landscape: readable cascaded stack instead of 4 cramped tiles
-  const stackW = w <= 900 ? 82 : 70
-  const stackH = 72
-  const baseLeft = Math.round(((100 - stackW) / 2 - 3) * 100) / 100
-  const baseTop = 7.5
+  // Compact laptop / tablet landscape: readable fanned stack so all four windows stay visible
+  const stackW = w <= 900 ? 78 : 66
+  const stackH = 70
+  const baseLeft = 4.0
+  const baseTop = 6.2
 
   const slotRect = (slot: number): WindowGeometry => ({
-    left: round2(Math.min(98 - stackW, Math.max(1, baseLeft + slot * 2.2))),
-    top: round2(Math.min(90 - stackH, baseTop + slot * 1.6)),
+    left: round2(Math.min(98 - stackW, Math.max(1, baseLeft + slot * 4.2))),
+    top: round2(Math.min(88 - stackH, baseTop + slot * 2.8)),
     width: stackW,
     height: stackH,
     maximized: false,

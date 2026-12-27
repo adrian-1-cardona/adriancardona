@@ -66,7 +66,7 @@ export function defaultWindowGeometry(
 }
 
 // Bump whenever the default window layout changes so visitors receive the new layout once
-export const WINDOW_LAYOUT_REVISION = 6
+export const WINDOW_LAYOUT_REVISION = 7
 
 export const DEFAULT_PERSISTED_STATE: PersistedOsState = {
   version: 1,
@@ -108,7 +108,7 @@ export function clampWindowGeometry(
   const safeH = Math.max(400, viewportHeight)
 
   const minWidthPct = Math.min(94, Math.max(24, (320 / safeW) * 100))
-  const minHeightPct = Math.min(82, Math.max(30, (240 / safeH) * 100))
+  const minHeightPct = Math.min(82, Math.max(30, (196 / safeH) * 100))
 
   const width = clampNumber(
     typeof raw?.width === "number" ? raw.width : DEFAULT_WINDOW_GEOMETRY.width,

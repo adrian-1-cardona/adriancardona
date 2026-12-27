@@ -116,11 +116,19 @@ export default function PortfolioDesktop({
   const historyIndex = historyState.index
   const currentRoute = routeHistory[historyIndex] ?? initialRoute
 
-  const initialLayout = useMemo(() => {
-    const w = typeof window !== "undefined" ? window.innerWidth : 1440
-    const h = typeof window !== "undefined" ? window.innerHeight : 900
-    return computeWorkspaceLayout(w, h)
-  }, [])
+  const [viewportSize, setViewportSize] = useState<{
+    width: number
+    height: number
+  }>(() => ({
+    width: typeof window !== "undefined" ? window.innerWidth : 1440,
+    height: typeof window !== "undefined" ? window.innerHeight : 900,
+  }))
+
+  const initialLayout = useMemo(
+    () => computeWorkspaceLayout(viewportSize.width, viewportSize.height),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   const hasExplicitRoute = useMemo(
     () =>
@@ -539,6 +547,11 @@ export default function PortfolioDesktop({
   // Validate stored window bounds & keep Mission Control sized accurately whenever viewport resizes
   useEffect(() => {
     const onResize = () => {
+      setViewportSize((prev) =>
+        prev.width === window.innerWidth && prev.height === window.innerHeight
+          ? prev
+          : { width: window.innerWidth, height: window.innerHeight },
+      )
       if (window.innerWidth <= 720) {
         if (missionControlRef.current) setMissionControl(null)
         return
@@ -624,7 +637,11 @@ export default function PortfolioDesktop({
 
   const geometryFor = (tab: WindowId): WindowGeometry =>
     persisted.windowGeometries[tab] ??
-    clampWindowGeometry(defaultWindowGeometry(tab))
+    clampWindowGeometry(
+      defaultWindowGeometry(tab, viewportSize.width, viewportSize.height),
+      viewportSize.width,
+      viewportSize.height,
+    )
 
   const setGeometry = useCallback(
     (tab: WindowId, update: (prev: WindowGeometry) => WindowGeometry) => {
@@ -883,14 +900,24 @@ export default function PortfolioDesktop({
       id,
       geometry:
         persisted.windowGeometries[id] ??
-        clampWindowGeometry(defaultWindowGeometry(id)),
+        clampWindowGeometry(
+          defaultWindowGeometry(id, viewportSize.width, viewportSize.height),
+          viewportSize.width,
+          viewportSize.height,
+        ),
     }))
     return computeOverviewTransforms(
       items,
       missionControl.width,
       missionControl.height,
     )
-  }, [missionControl, persisted.windowGeometries, windows])
+  }, [
+    missionControl,
+    persisted.windowGeometries,
+    viewportSize.height,
+    viewportSize.width,
+    windows,
+  ])
 
   const screenStyle = {
     "--env-wallpaper-filter": envPreset.wallpaperFilter,

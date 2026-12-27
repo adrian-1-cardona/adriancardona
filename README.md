@@ -41,7 +41,7 @@ Percent geometry keeps layouts stable across viewport sizes. Every stored or dra
 
 On a first visit without a deep link, `computeWorkspaceLayout(width, height)` chooses an adaptive default:
 
-- **Desktop (`>= 1100 × 660`)**: four distinct macOS windows proportioned to their content with staggered vertical offsets (`Work Experience` top-left, `About Adrian` lower focal point, `LinkedIn — Browser` indented across the bottom, `Resume` sized near single-page letter ratio on `16:10` and `16:9` displays). First-time desktop visitors see a brief, understated restore fade (`~0.24s` with `35ms` stagger, no loading bars or bounce); returning visitors and reduced-motion users get instant access.
+- **Desktop (`>= 1080 × 600`)**: four distinct macOS windows proportioned to their content with staggered vertical offsets (`Work Experience` top-left, `About Adrian` lower focal point, `LinkedIn — Browser` indented across the bottom, `Resume` sized near single-page letter ratio on `16:10` and `16:9` displays). First-time desktop visitors see a brief, understated restore fade (`~0.24s` with `35ms` stagger, no loading bars or bounce); returning visitors and reduced-motion users get instant access. Resizing across thresholds dynamically updates uncustomized window geometry.
 - **Compact laptops & tablets (`721..1099px` wide or `< 660px` tall)**: readable cascaded stack prioritizing `About Adrian`.
 - **Mobile (`<= 720px`)**: single `About Adrian` window with Dock navigation between apps and a slide-over sidebar drawer.
 
@@ -49,7 +49,7 @@ Returning visitors restore their persisted open/minimized windows, z-order, and 
 
 ### Integrated browser and framing policy
 
-`BrowserContent.tsx` is lazy-loaded inside the Safari-inspired `LinkedIn — Browser` window with back/forward history, refresh, a `28px` Favorites bar, and a validated address bar (`validateBrowserUrl` accepts only `http:` and `https:` URLs and rejects `javascript:`, `data:`, `vbscript:`, `file:`, and malformed addresses). Loading status tracks real iframe `onLoad` events with no synthetic progress bars or timeouts.
+`BrowserContent.tsx` is bundled directly into the Safari-inspired `LinkedIn — Browser` window (avoiding a startup chunk flash since the browser is open by default on desktop) with back/forward history, refresh, a `28px` Favorites bar, and a validated address bar (`validateBrowserUrl` accepts only `http:` and `https:` URLs and rejects `javascript:`, `data:`, `vbscript:`, `file:`, and malformed addresses). Loading status tracks real iframe `onLoad` events with no synthetic progress bars or timeouts.
 
 Destination handling reflects live HTTP framing headers verified against each target:
 
@@ -77,7 +77,7 @@ Wheel input is only interpreted when the pointer is over open wallpaper, never o
 ### State, routing, and persistence
 
 - **Routing & History** (`routing.ts`, `PortfolioDesktop.tsx`): the frontmost window's section, selection, and validated browser URL are mirrored to the URL (`/?app=projects&project=gitex`, `/?app=skills`, `/?app=browser&url=...`) with `pushState` outside React state updaters, so links are shareable and Back/Forward (`popstate`) restore cleanly even in React 19 StrictMode.
-- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 6`) discards legacy saved geometry once when defaults update.
+- **Persistence** (`persistence.ts`): settings, open/minimized windows, z-order, and window geometry are stored under a versioned key. `sanitizePersistedState` validates and deduplicates every field, so corrupted or old data falls back to defaults instead of breaking the page. A layout revision number (`WINDOW_LAYOUT_REVISION = 7`) discards legacy saved geometry once when defaults update.
 - **Search index** (`search.ts`): `getSearchIndex()` caches the static portfolio search index across Spotlight and every mounted window toolbar instead of rebuilding it per component instance.
 - **GitHub data** (`github.ts`): unauthenticated requests are deduplicated, cached for 30 minutes, revalidated with `ETag`, respect rate-limit reset headers, and fall back to bundled metadata without letting aborted StrictMode cleanup cancel shared requests.
 
@@ -138,12 +138,11 @@ Visual regression baselines in `e2e/__screenshots__/` were captured on macOS (`m
 
 | Chunk | Size | Gzip |
 | --- | --- | --- |
-| Initial JavaScript | `293.84 kB` | `90.26 kB` |
-| Integrated browser (loaded on demand) | `4.02 kB` | `1.33 kB` |
-| 3D intro (loaded on demand) | `671.61 kB` | `181.52 kB` |
+| Initial JavaScript | `297.79 kB` | `91.08 kB` |
+| 3D intro (loaded on demand) | `671.65 kB` | `181.54 kB` |
 | CSS | `66.74 kB` | `14.90 kB` |
 
-The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from a `901.70 kB` (`250.59 kB` gzip) baseline to `293.84 kB` (`90.26 kB` gzip, ~67.4% reduction raw / ~64.0% gzip) via Three.js and browser lazy-loading plus legacy pruning.
+The wallpaper is served as WebP at `87 kB` (`2560w`) and `20 kB` (`1280w`), down from a `26.2 MB` PNG in the original design export (~99.65% reduction), and initial JS entry size dropped from a `901.70 kB` (`250.59 kB` gzip) baseline to `297.79 kB` (`91.08 kB` gzip, ~67.0% reduction raw / ~63.6% gzip) via Three.js lazy-loading and legacy pruning.
 
 ## Development
 

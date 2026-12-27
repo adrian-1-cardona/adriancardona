@@ -53,7 +53,7 @@ async function seedReturningVisitor(page: Page) {
         reducedMotionOverride: false,
         brightness: 100,
         sidebarCollapsed: false,
-        windowLayoutRevision: 6,
+        windowLayoutRevision: 7,
       }),
     )
   })
@@ -428,6 +428,24 @@ test.describe("PortfolioOS Desktop End-to-End", () => {
         name: /GitHub profile \(Gitex source repository is private\)/i,
       }),
     ).toBeVisible()
+
+    // Verify resizing from a compact pane (822x777) to desktop (1440x900) transitions live into four-up
+    await page.setViewportSize({ width: 822, height: 777 })
+    await page.goto("/")
+    await expect(
+      page.getByRole("region", { name: "About Adrian window" }),
+    ).toBeVisible()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.waitForTimeout(450)
+    const boxesAfterResize = await Promise.all(
+      [
+        page.getByRole("region", { name: "About Adrian window" }),
+        page.getByRole("region", { name: "Work Experience window" }),
+        page.getByRole("region", { name: "Resume window" }),
+        page.getByRole("region", { name: "LinkedIn — Browser window" }),
+      ].map(async (w) => (await w.boundingBox())!),
+    )
+    await assertNoOverlap(boxesAfterResize)
 
     for (const vp of [
       { width: 1920, height: 1080 },

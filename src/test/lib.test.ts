@@ -65,6 +65,7 @@ describe("adaptive four-window workspace layout", () => {
       [1920, 1080],
       [1440, 900],
       [1280, 800],
+      [1280, 620],
     ]) {
       const plan = computeWorkspaceLayout(w, h)
       expect(plan.mode).toBe("four-up")
