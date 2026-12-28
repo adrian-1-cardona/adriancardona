@@ -1,3 +1,4 @@
+import { prewarmLocalMessages } from "@/lib/messagesModel"
 import {
   Suspense,
   lazy,
@@ -32,6 +33,11 @@ function determineInitialStage(
 }
 
 export default function App() {
+  useEffect(() => {
+    const warmup = window.setTimeout(prewarmLocalMessages, 500)
+    return () => window.clearTimeout(warmup)
+  }, [])
+
   const [bootState] = useState<{
     loaded: PersistedOsState
     isFirstVisit: boolean

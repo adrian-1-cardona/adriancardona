@@ -37,6 +37,8 @@ export function createPortfolioScreenTexture(
   const dockIconSrcs = DOCK_ORDER.map((id) =>
     id === "experience"
       ? null
+      : id === "messages"
+        ? "/assets/app-messages.svg"
       : id === "browser"
         ? "/assets/linkedin.svg"
         : id in DOCK_LINKS

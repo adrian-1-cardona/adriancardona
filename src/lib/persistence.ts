@@ -53,6 +53,7 @@ const WINDOW_IDS: WindowId[] = [
   "skills",
   "resume",
   "browser",
+  "messages",
 ]
 const VALID_WINDOW_IDS = new Set<WindowId>(WINDOW_IDS)
 
