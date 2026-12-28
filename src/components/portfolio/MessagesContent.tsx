@@ -1,112 +1,26 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
-import { createLocalMessages, type ChatMessage } from "@/lib/messagesModel"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { lookupPortfolio, type PortfolioReply } from "@/lib/messagesLookup"
+
+type Message = { role: "user" | "assistant"; content: string; source?: PortfolioReply["source"] }
 
 export default function MessagesContent() {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState("")
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [failed, setFailed] = useState<ChatMessage[] | null>(null)
-  const [modelState, setModelState] = useState<"idle" | "loading" | "ready">(
-    "idle",
-  )
-  const [progress, setProgress] = useState(0)
-  const [partial, setPartial] = useState("")
-  const local = useRef<ReturnType<typeof createLocalMessages> | null>(null)
-  const pending = useRef<ChatMessage[]>([])
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" })
-  }, [messages, sending, partial, error])
-
-  const enableAI = useCallback(() => {
-    if (!("gpu" in navigator)) {
-      setError(
-        "On-device AI needs a browser with WebGPU support. Please try a supported browser, or email Adrian directly.",
-      )
-      return
-    }
-    setError(null)
-    setModelState("loading")
-    setProgress(0)
-    local.current?.dispose()
-    local.current = createLocalMessages((event) => {
-      if (event.type === "progress") {
-        setProgress(event.progress)
-      }
-      if (event.type === "ready") {
-        setModelState("ready")
-        input.current?.focus()
-      }
-      if (event.type === "token") setPartial(event.text)
-      if (event.type === "done") {
-        setMessages([
-          ...pending.current,
-          { role: "assistant", content: event.text },
-        ])
-        setPartial("")
-        setSending(false)
-        input.current?.focus()
-      }
-      if (event.type === "error") {
-        setError(event.error)
-        setPartial("")
-        setSending(false)
-        setModelState((state) => (state === "loading" ? "idle" : state))
-        setFailed(pending.current.length ? pending.current : null)
-      }
-    })
-    local.current.load()
-  }, [])
-
-  useEffect(() => {
-    const start = window.setTimeout(enableAI, 0)
-    return () => {
-      window.clearTimeout(start)
-      local.current?.dispose()
-    }
-  }, [enableAI])
-
-  function deliver(conversation: ChatMessage[]) {
-    if (!local.current || modelState !== "ready") return
-    pending.current = conversation
-    setSending(true)
-    setError(null)
-    setFailed(null)
-    setPartial("")
-    local.current.reply(conversation)
-  }
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }) }, [messages])
 
   function send(event?: FormEvent) {
     event?.preventDefault()
-    if (sending || !draft.trim() || modelState !== "ready") return
-    const next: ChatMessage[] = [
-      ...messages,
-      { role: "user", content: draft.trim() },
-    ]
-    setMessages(next)
+    const question = draft.trim()
+    if (!question) return
+    const previous = [...messages].reverse().find((message) => message.role === "user")?.content || ""
+    const reply = lookupPortfolio(question, previous)
+    setMessages([...messages, { role: "user", content: question }, { role: "assistant", content: reply.text, source: reply.source }])
     setDraft("")
-    deliver(next)
-  }
-
-  function clearConversation() {
-    if (sending || modelState === "loading") {
-      local.current?.dispose()
-      local.current = null
-      setModelState("idle")
-    }
-    pending.current = []
-    setMessages([])
-    setDraft("")
-    setError(null)
-    setFailed(null)
-    setSending(false)
-    setPartial("")
-    if (sending || modelState === "loading") enableAI()
     input.current?.focus()
   }
+  function clearConversation() { setMessages([]); setDraft(""); input.current?.focus() }
 
   return (
     <section
@@ -137,12 +51,12 @@ export default function MessagesContent() {
         <header className="messages-recipient">
           <div>
             <span>To:</span> <strong>Adrian Cardona</strong>
-            <small>Portfolio assistant · AI</small>
+            <small>Portfolio lookup</small>
           </div>
           <button
             type="button"
             onClick={clearConversation}
-            disabled={!messages.length && !draft && modelState !== "loading"}
+            disabled={!messages.length && !draft}
             aria-label="Start a new conversation"
           >
             New conversation
@@ -154,7 +68,7 @@ export default function MessagesContent() {
           aria-label="Messages"
           aria-live="polite"
           aria-relevant="additions text"
-          aria-busy={sending}
+
         >
           <p className="messages-date">Your conversation</p>
           {!messages.length && (
@@ -167,68 +81,19 @@ export default function MessagesContent() {
                 I can help. Ask about his work, projects, or what he’s studying.
               </p>
               <small>
-                Answers are generated on your device from my portfolio.
+                Replies show matching details from Adrian’s portfolio.
                 <br />
                 For a personal reply,{" "}
                 <a href="mailto:cardonaadrian101@gmail.com">email me</a>.
               </small>
             </div>
           )}
-          {modelState === "loading" && (
-            <div className="messages-preparing" role="status">
-              <div className="messages-typing" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </div>
-              <span>
-                Getting ready
-                {progress > 0 ? ` · ${Math.round(progress * 100)}%` : "…"}
-              </span>
-            </div>
-          )}
           {messages.map((message, index) => (
             <div key={index} className={`messages-row ${message.role}`}>
               <p className="messages-bubble">{message.content}</p>
-              {message.role === "user" &&
-                index === messages.length - 1 &&
-                !error && <small>{sending ? "Sent" : "Delivered"}</small>}
+              {message.source && <a className="messages-source" href={message.source.href}>View {message.source.label}</a>}
             </div>
           ))}
-          {partial && (
-            <div className="messages-row assistant">
-              <p className="messages-bubble">{partial}</p>
-            </div>
-          )}
-          {sending && !partial && (
-            <div className="messages-row assistant">
-              <div
-                className="messages-typing"
-                role="status"
-                aria-label="Adrian's assistant is typing"
-              >
-                <i />
-                <i />
-                <i />
-              </div>
-            </div>
-          )}
-          {error && (
-            <div className="messages-error" role="alert">
-              <p>{error}</p>
-              <button
-                type="button"
-                onClick={() =>
-                  modelState !== "ready"
-                    ? enableAI()
-                    : failed && deliver(failed)
-                }
-              >
-                Try again
-              </button>
-              <a href="mailto:cardonaadrian101@gmail.com">Email Adrian</a>
-            </div>
-          )}
           <div ref={end} />
         </div>
         <form className="messages-compose" onSubmit={send}>
@@ -255,7 +120,7 @@ export default function MessagesContent() {
             <button
               type="submit"
               aria-label="Send message"
-              disabled={sending || !draft.trim() || modelState !== "ready"}
+              disabled={!draft.trim()}
             >
               <svg
                 viewBox="0 0 20 20"
@@ -275,8 +140,7 @@ export default function MessagesContent() {
             </button>
           </div>
           <p>
-            AI replies stay on this device. For a personal response, email
-            Adrian.
+            Instant replies from portfolio content. For a personal response, email Adrian.
           </p>
         </form>
       </div>
