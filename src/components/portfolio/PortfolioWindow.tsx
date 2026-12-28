@@ -1,3 +1,4 @@
+import MessagesContent from "@/components/portfolio/MessagesContent"
 import {
   useCallback,
   useEffect,
@@ -185,6 +186,7 @@ export default function PortfolioWindow({
   onMinimize,
   onToggleMaximize,
 }: PortfolioWindowProps) {
+  const isMessages = activeTab === "messages"
   const isBrowser = activeTab === "browser"
   const [searchQuery, setSearchQuery] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
@@ -512,7 +514,7 @@ export default function PortfolioWindow({
       aria-label={`${currentTabMeta.toolbarTitle} window`}
       aria-description={inOverview ? "Press Enter to focus window" : undefined}
       tabIndex={inOverview ? 0 : undefined}
-      className={`mac-window${isBrowser ? " mac-browser-window" : ""}${
+      className={`mac-window${isBrowser ? " mac-browser-window" : ""}${isMessages ? " mac-messages-window" : ""}${
         geometry.maximized ? " maximized" : ""
       }${windowMinimized ? " minimized" : ""}${interacting ? " dragging" : ""}${
         windowFocused ? " focused" : " unfocused"
@@ -550,7 +552,7 @@ export default function PortfolioWindow({
           />
         ))}
 
-      {!isBrowser && mobileMenuOpen && (
+      {!isBrowser && !isMessages && mobileMenuOpen && (
         <div
           className="mobile-sidebar-backdrop"
           aria-hidden="true"
@@ -558,7 +560,7 @@ export default function PortfolioWindow({
         />
       )}
 
-      {!isBrowser && (
+      {!isBrowser && !isMessages && (
         <aside
           className={`window-sidebar${sidebarCollapsed ? " collapsed" : ""}${
             mobileMenuOpen ? " mobile-open" : ""
@@ -641,7 +643,12 @@ export default function PortfolioWindow({
       )}
 
       <div className="window-content" inert={inOverview || undefined}>
-        {isBrowser ? (
+        {isMessages ? (
+          <div className="window-toolbar messages-titlebar" onPointerDown={startDrag} onDoubleClick={(event) => { if (!(event.target as HTMLElement).closest("button")) onToggleMaximize() }}>
+            <TrafficLights maximized={geometry.maximized} onClose={onClose} onMinimize={onMinimize} onToggleMaximize={onToggleMaximize} />
+            <h1>Messages</h1><span />
+          </div>
+        ) : isBrowser ? (
           <div
             className="window-toolbar browser-toolbar"
             onPointerDown={startDrag}
@@ -889,7 +896,7 @@ export default function PortfolioWindow({
           </div>
         )}
 
-        {!isBrowser && trimmedQuery.length > 0 && searchFocused && (
+        {!isBrowser && !isMessages && trimmedQuery.length > 0 && searchFocused && (
           <div
             id={`quick-search-list-${activeTab}`}
             className="search-results"
@@ -967,6 +974,7 @@ export default function PortfolioWindow({
             />
           )}
           {activeTab === "resume" && <ResumeView />}
+          {isMessages && <MessagesContent />}
           {activeTab === "browser" && (
             <BrowserContent
               url={currentBrowserUrl}

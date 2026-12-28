@@ -223,7 +223,7 @@ export default function MacDock({
 
         const isBrowser = id === "browser"
         const meta = ALL_WINDOW_METAS.find((m) => m.id === id)!
-        const tabIcon = isBrowser
+        const tabIcon = id === "messages" ? "/assets/app-messages.svg" : isBrowser
           ? "/assets/linkedin.svg"
           : PORTFOLIO_TABS.find((t) => t.id === id)!.dockIcon
         const isRunning = windows[id].open

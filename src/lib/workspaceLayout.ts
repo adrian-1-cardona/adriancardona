@@ -72,6 +72,7 @@ export function computeWorkspaceLayout(
         skills: mobileRect,
         resume: mobileRect,
         browser: mobileRect,
+        messages: mobileRect,
       },
     }
   }
@@ -133,6 +134,7 @@ export function computeWorkspaceLayout(
         height: 75,
         maximized: false,
       },
+      messages: { left: 18, top: 12, width: 64, height: 70, maximized: false },
       browser: {
         left: 10,
         top: 9.0,

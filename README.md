@@ -167,3 +167,9 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, type check,
 - **Clean path URLs need a rewrite rule.** `/projects` style paths rely on the hosting fallback; query URLs (`/?app=projects`) work on any static host and are what the app generates.
 - **No real-user performance or analytics monitoring.** All performance numbers are lab measurements; edge-level Cloudflare analytics is recommended over client-side tracking scripts.
 - **Mission Control is pointer and keyboard only.** It is disabled at `720px` and below, where the mobile layout shows one section at a time.
+
+## Messages portfolio lookup
+
+Messages is an instant, client-side portfolio lookup inside the desktop window manager. It uses a small lexical index of the existing education, experience, project, skill, and contact data. Matching facts appear as short messages with links to their source section. Follow-up questions can reuse terms from the previous question. Unknown questions offer Adrian's email.
+
+No AI model, API key, server, background worker, download, or artificial typing delay is used. Replies are extracted from portfolio content rather than generated; this is not an open-ended conversational AI. Conversation history stays in memory and is cleared when the window closes. The same close, minimize, restore, maximize, resize, and move behavior applies as for other apps.

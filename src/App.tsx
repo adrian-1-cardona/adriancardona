@@ -32,6 +32,7 @@ function determineInitialStage(
 }
 
 export default function App() {
+
   const [bootState] = useState<{
     loaded: PersistedOsState
     isFirstVisit: boolean

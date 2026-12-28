@@ -1,6 +1,6 @@
 export type TabId = "about" | "projects" | "experience" | "skills" | "resume"
 
-export type WindowId = TabId | "browser"
+export type WindowId = TabId | "browser" | "messages"
 
 export type AboutSubView = "overview" | "profile" | "education"
 
@@ -614,6 +614,7 @@ export const ASSETS = {
 export const ALL_WINDOW_METAS: WindowMeta[] = [
   ...PORTFOLIO_TABS,
   BROWSER_WINDOW_META,
+  { id: "messages", sidebarLabel: "Messages", appName: "Messages", toolbarTitle: "Adrian Cardona", dockLabel: "Messages", dockAriaLabel: "Open Messages" },
 ]
 
 export type DockLinkId = "github" | "linkedin" | "mail"
@@ -654,6 +655,7 @@ export const DOCK_LINKS: Record<DockLinkId, DockLink> = {
 // The five portfolio sections, then GitHub, LinkedIn, and Mail after the divider
 export const DOCK_ORDER: (WindowId | DockLinkId)[] = [
   ...PORTFOLIO_TABS.map((tab) => tab.id),
+  "messages",
   "github",
   "linkedin",
   "mail",

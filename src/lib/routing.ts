@@ -17,6 +17,7 @@ const VALID_TABS = new Set<WindowId>([
   "skills",
   "resume",
   "browser",
+  "messages",
 ])
 
 const VALID_ABOUT_VIEWS = new Set<AboutSubView>([
