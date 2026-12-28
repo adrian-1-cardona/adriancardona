@@ -40,7 +40,7 @@ const facts: Fact[] = [
 /** Lightweight extractive lookup. Replies are source facts, not generated text. */
 export function lookupPortfolio(question: string, previousQuestion = ""): PortfolioReply {
   let query = terms(question)
-  if (/\b(that|those|this|it|they|he|his)\b/i.test(question) && previousQuestion) query = [...new Set([...query, ...terms(previousQuestion)])]
+  if (/\b(that|those|this|it|they)\b/i.test(question) && previousQuestion) query = [...new Set([...query, ...terms(previousQuestion)])]
   if (!query.length) return { text: "Ask about Adrian’s education, experience, projects, skills, or availability.", source: null }
   const ranked = facts.map((fact, index) => {
     const keys = new Set(terms(fact.keywords))

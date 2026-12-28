@@ -3,8 +3,13 @@ import { lookupPortfolio, type PortfolioReply } from "@/lib/messagesLookup"
 
 type Message = { role: "user" | "assistant"; content: string; source?: PortfolioReply["source"] }
 
+const GREETING: Message = {
+  role: "assistant",
+  content: "Any questions about Adrian? I can help. He’s a Computer Science student graduating in May 2027.",
+}
+
 export default function MessagesContent() {
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<Message[]>([GREETING])
   const [draft, setDraft] = useState("")
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -20,7 +25,7 @@ export default function MessagesContent() {
     setDraft("")
     input.current?.focus()
   }
-  function clearConversation() { setMessages([]); setDraft(""); input.current?.focus() }
+  function clearConversation() { setMessages([GREETING]); setDraft(""); input.current?.focus() }
 
   return (
     <section
@@ -56,7 +61,7 @@ export default function MessagesContent() {
           <button
             type="button"
             onClick={clearConversation}
-            disabled={!messages.length && !draft}
+            disabled={messages.length === 1 && !draft}
             aria-label="Start a new conversation"
           >
             New conversation
@@ -71,23 +76,6 @@ export default function MessagesContent() {
 
         >
           <p className="messages-date">Your conversation</p>
-          {!messages.length && (
-            <div className="messages-welcome">
-              <span className="messages-monogram" aria-hidden="true">
-                AC
-              </span>
-              <h2>Any questions about Adrian?</h2>
-              <p>
-                I can help. Ask about his work, projects, or what he’s studying.
-              </p>
-              <small>
-                Replies show matching details from Adrian’s portfolio.
-                <br />
-                For a personal reply,{" "}
-                <a href="mailto:cardonaadrian101@gmail.com">email me</a>.
-              </small>
-            </div>
-          )}
           {messages.map((message, index) => (
             <div key={index} className={`messages-row ${message.role}`}>
               <p className="messages-bubble">{message.content}</p>

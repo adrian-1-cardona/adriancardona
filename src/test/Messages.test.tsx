@@ -7,6 +7,7 @@ import { lookupPortfolio } from "@/lib/messagesLookup"
 describe("Instant portfolio lookup", () => {
   it("is ready immediately without models or setup and answers from portfolio facts", () => {
     render(<MessagesContent />)
+    expect(screen.getByRole("log")).toHaveTextContent("Any questions about Adrian? I can help.")
     const input = screen.getByRole("textbox", { name: "Message Adrian's assistant" })
     fireEvent.change(input, { target: { value: "When is Adrian graduating and what is he studying?" } })
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled()
@@ -24,6 +25,7 @@ describe("Instant portfolio lookup", () => {
   it("does not invent facts absent from the portfolio", () => {
     expect(lookupPortfolio("What is Adrian's favorite pizza?").text).toContain("couldn’t find")
     expect(lookupPortfolio("What salary does he expect?").text).toContain("couldn’t find")
+    expect(lookupPortfolio("What salary does he expect?", "Tell me about research").text).toContain("couldn’t find")
   })
   it("clears a conversation and supports Enter to send", () => {
     render(<MessagesContent />)
@@ -32,7 +34,7 @@ describe("Instant portfolio lookup", () => {
     expect(screen.getByRole("link", { name: "View Education" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Start a new conversation" }))
     expect(screen.queryByRole("link", { name: "View Education" })).not.toBeInTheDocument()
-    expect(screen.getByText("Any questions about Adrian?")).toBeInTheDocument()
+    expect(screen.getByText(/Any questions about Adrian\? I can help/)).toBeInTheDocument()
   })
 })
 
